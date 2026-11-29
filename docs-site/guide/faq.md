@@ -142,7 +142,7 @@ See the [Starter Kits guide](/guide/starter-kits).
 
 ## Is inertiajs-java the official Inertia.js adapter?
 
-It is a **community project** — not officially maintained by the Inertia.js core team. However, it is the most feature-complete and rigorously tested Java implementation of the Inertia.js v3 protocol, verified by 11 normative TCK suites (69/69 contract checks, 92/92 official-client interop cells) on every CI push.
+It is a **community project** — not officially maintained by the Inertia.js core team. However, it is the most feature-complete and rigorously tested Java implementation of the Inertia.js v3 protocol, verified by 11 normative TCK suites (75/75 contract checks, 99/99 official-client interop cells) on every CI push.
 
 ## How does it compare to building a REST API?
 

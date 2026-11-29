@@ -6,7 +6,7 @@
 # Policy: docs/COMPATIBILITY_POLICY.md. Snapshot: specs/inertia-v3-baseline-2026-09-23.yaml.
 # v3 clients only; no legacy v1/v2 mode. CI fails on IMPLEMENTADO without test_ref.
 version: 1
-updated: 2026-11-09
+updated: 2026-11-29
 entries:
   - id: PROTO-001
     section: "Detection"
@@ -445,6 +445,54 @@ entries:
     test_ref: "TckSpringTest, TckQuarkusTest, TckReactiveTest, ValidationErrorsUnitTest, ValidationErrorsApiUnitTest"
     e2e_verified: [spring-mvc, quarkus-rest, quarkus-reactive]
     notes: "M2 wire on 3 transports (TCK); observed on all transports (Playwright validation + named-bag: Vue kitchen-sink, React/Svelte /e2e-probe + /e2e-probe-rx)"
+  - id: PROTO-PRE-01
+    section: "Precognition"
+    description: "Precognition request header aliases (Precognition, X-Inertia-Precognition)"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "InertiaHeaderExtractorTest, PrecognitionGuardTest"
+    notes: "Both spellings are accepted by both adapters; no X-Inertia header required"
+  - id: PROTO-PRE-02
+    section: "Precognition"
+    description: "Validate-only aliases and field filtering (Precognition-Validate-Only)"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "InertiaHeaderExtractorTest, ValidationIntegrationTest, ValidationQuarkusTest"
+    notes: "Aliases Precognition-Validate-Only and X-Inertia-Precognition-Validate-Fields; only requested fields appear in errors"
+  - id: PROTO-PRE-03
+    section: "Precognition"
+    description: "Successful precognition answers 204 with Precognition-Success: true"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "ValidationIntegrationTest, ValidationQuarkusTest, PrecognitionQuarkusTest"
+    notes: "Empty body; never redirects, flashes or renders the root template"
+  - id: PROTO-PRE-04
+    section: "Precognition"
+    description: "Failed precognition answers 422 with errors and Precognition: true"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "ValidationIntegrationTest, ValidationQuarkusTest"
+    notes: "Body is a validation payload, not a page object; shared with the normal submit rules"
+  - id: PROTO-PRE-05
+    section: "Precognition"
+    description: "Vary header includes Precognition on validation responses"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "VaryHeadersTest, PrecognitionQuarkusTest"
+    notes: "Keeps precognition and normal responses separated in shared caches"
+  - id: PROTO-PRE-06
+    section: "Precognition"
+    description: "Dry run: no mutation, flash or redirect on validate-only requests"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "PrecognitionGuardTest, RedirectProcessorUnitTest"
+    notes: "assertMutationsAllowed() blocks write paths before persistence"
   - id: PROTO-054A
     section: "Special"
     description: "merge/prepend/deepMerge wire metadata + matchPropsOn"

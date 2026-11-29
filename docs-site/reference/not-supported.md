@@ -106,10 +106,10 @@ the trusted server boundary. See [SSR](/guide/ssr#trust-boundary).
 The project avoids claiming "100% compatible". Compatibility is tracked as two
 separate measurements:
 
-- **C100 contract**: normative TCK cases green on all transports (69/69 in
-  `0.0.6`).
-- **I100 interop**: cells observed with real official clients (92/92 in
-  `0.0.6`).
+- **C100 contract**: normative TCK cases green on all transports (75/75 on the
+  current release branch).
+- **I100 interop**: cells observed with real official clients (99/99 on the
+  current release branch).
 
 A contract pass is not interop evidence. The generated matrix lives under
 `specs/` in the repository and is regenerated from the YAML suites. If a row is

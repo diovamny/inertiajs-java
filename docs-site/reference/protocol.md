@@ -173,8 +173,8 @@ The protocol is pinned by two independent suites:
 
 | Suite | Meaning | Result |
 |---|---|---|
-| C100 contract | Normative TCK cases green on all transports | 69/69 |
-| I100 interop | Cells observed with real official clients | 92/92 |
+| C100 contract | Normative TCK cases green on all transports | 75/75 |
+| I100 interop | Cells observed with real official clients | 99/99 |
 
 The generated matrix lives in the repository under `specs/` and is published in
 [Not Supported](/reference/not-supported) with the intentional gaps. A contract

@@ -6,6 +6,13 @@ affect application code and documentation.
 
 ## 0.0.7
 
+### Added
+
+- Dedicated Precognition rows in the conformance matrix and complete
+  Spring Boot and Quarkus examples in the adapter guides.
+- The same Live Props Playwright scenario now runs on Vue, React and Svelte
+  across Spring MVC, Quarkus REST and Quarkus Reactive.
+
 ### Fixed
 
 - `inertia.clear-history` is now documented and tested as a shared Spring and

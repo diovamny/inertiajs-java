@@ -9,7 +9,7 @@
 # client), generated starters (SSR). Quarkus kitchen-sink serves
 # /features/navigation/* via Reactive Routes (@Route), forms/data via JAX-RS.
 version: 1
-updated: 2026-11-09
+updated: 2026-11-29
 clients: [vue, react, svelte]
 transports: [spring-mvc, quarkus-rest, quarkus-reactive]
 fixtures:
@@ -86,7 +86,7 @@ scenarios:
   - id: E2E-11-live-props
     description: "liveProps wire metadata, private channel/event, simulate + partial reload freshness"
     spec: "e2e/live-props-contracts.spec.ts"
-    cells: [vue/spring-mvc, vue/quarkus-rest]
-    verified_cells: [vue/spring-mvc, vue/quarkus-rest]
+    cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
+    verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
-    notes: "LP-01..LP-04 plus the browser simulate/re-render proof run against both kitchen-sinks (Spring MVC and Quarkus JAX-RS). Reactive is certified at the wire level by 11-live-props.yaml and LivePropsReactiveQuarkusTest, but the demo route lives on JAX-RS so it is not claimed as an E2E reactive cell."
+    notes: "LP-01..LP-04 plus the browser simulate/re-render proof run unmodified on all 9 client x transport cells: Vue kitchen-sink (Spring MVC, Quarkus REST, Quarkus Reactive @Route) and public live-props probes in the React/Svelte demos (JAX-RS + Reactive Routes)."

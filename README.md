@@ -14,7 +14,7 @@ The server-side Inertia.js v3 adapter for Java. Build single-page Vue, React and
 
 **Key facts:**
 - 📦 Published on [Maven Central](https://central.sonatype.com/search?q=io.github.diovamny): `spring-inertia` & `quarkus-inertia`
-- 🧪 TCK-certified: 11 normative suites, 69/69 contract checks, 92/92 interop cells
+- 🧪 TCK-certified: 11 normative suites, 75/75 contract checks, 99/99 interop cells
 - ⚡ GraalVM Native Image ready (AOT compilation with pre-configured reflection metadata)
 - 🔴 Live Props: real-time channels, events, and throttling
 - 📖 [Full Documentation](https://diovamny.github.io/inertiajs-java/)
@@ -49,9 +49,9 @@ see C100/I100/R100 in the policy.
 | CSRF 303 + flash              | ✅  | ✅  | ✅  | ✅  |
 | Native Image (GraalVM)        | ✅  | ✅  | ✅  | ✅  |
 
-`*` Live Props E2E covers the Vue kitchen-sink on Spring MVC and Quarkus REST;
-the reactive transport is certified by the TCK (`11-live-props.yaml`) and
-`LivePropsReactiveQuarkusTest`.
+`*` Live Props E2E runs the same Playwright scenario on all nine client ×
+transport cells: Vue on Spring MVC, Quarkus REST and Quarkus Reactive, plus
+React and Svelte on all three transports through public probe fixtures.
 
 | inertiajs-java | Inertia.js client | Spring Boot | Quarkus | Java | Node.js (SSR) |
 |---|---|---|---|---|---|

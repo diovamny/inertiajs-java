@@ -2,6 +2,19 @@
 
 ## 0.0.7
 
+### Added
+
+- Precognition conformance section (`PROTO-PRE-01..06`) in the generated matrix,
+  plus complete Spring Boot and Quarkus examples in the adapter guides.
+- Live Props Playwright contracts now run unmodified on all nine client ×
+  transport cells: Vue/React/Svelte × Spring MVC, Quarkus REST and Quarkus
+  Reactive, using public probe fixtures for React and Svelte.
+
+### Changed
+
+- C100 contract count is 75/75 and I100 interop count is 99/99 after adding the
+  Precognition rows and the seven new Live Props E2E cells.
+
 ### Fixed
 
 - `inertia.clear-history` is documented and tested as a shared Spring/Quarkus

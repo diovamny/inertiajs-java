@@ -223,6 +223,49 @@ Add `quarkus-hibernate-validator`, annotate the parameter with `@Valid` and let
 the adapter map failures. Normal submits redirect back with `errors` and `old`;
 Precognition requests answer `422`.
 
+### Precognition
+
+A precognition visit is a read-only validation probe: it never redirects,
+flashes or renders the root template. The same `@Valid` rules serve both the
+real submit and the probe.
+
+```java
+@Path("/contacts")
+public class ContactsResource {
+
+    @Inject
+    Inertia inertia;
+
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Blocking
+    public Uni<Object> store(@Valid ContactForm form) {
+        PrecognitionGuard.assertMutationsAllowed(); // blocks validate-only writes
+        repository.create(form);
+        return inertia.redirect("/contacts").withFlash("success", "Created.");
+    }
+}
+```
+
+| Request | Status | Headers | Body |
+|---|---|---|---|
+| `Precognition: true`, valid | `204` | `Precognition: true`, `Precognition-Success: true`, `Vary: Precognition` | empty |
+| `Precognition: true`, invalid | `422` | `Precognition: true`, `Vary: Precognition` | `{"errors": {...}}` |
+| Normal submit, invalid | `303` back | `Vary: X-Inertia` | flash `errors` + `old` |
+
+Both `Precognition` / `X-Inertia-Precognition` and
+`Precognition-Validate-Only` / `X-Inertia-Precognition-Validate-Fields` are
+accepted; validate-only responses contain only the requested fields. Reactive
+Routes use the same handler; declare mutating reactive paths in
+`inertia.security.reactive-csrf-paths` when the security integration is active.
+
+```js
+const form = useForm('post', '/contacts', { name: '', email: '' })
+await form.validate('email')
+```
+
+See the full [Precognition guide](/guide/precognition) for details.
+
 ## Testing
 
 ```java

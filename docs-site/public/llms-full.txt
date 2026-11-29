@@ -496,7 +496,7 @@ See the [Starter Kits guide](/guide/starter-kits).
 
 ## Is inertiajs-java the official Inertia.js adapter?
 
-It is a **community project** — not officially maintained by the Inertia.js core team. However, it is the most feature-complete and rigorously tested Java implementation of the Inertia.js v3 protocol, verified by 11 normative TCK suites (69/69 contract checks, 92/92 official-client interop cells) on every CI push.
+It is a **community project** — not officially maintained by the Inertia.js core team. However, it is the most feature-complete and rigorously tested Java implementation of the Inertia.js v3 protocol, verified by 11 normative TCK suites (75/75 contract checks, 99/99 official-client interop cells) on every CI push.
 
 ## How does it compare to building a REST API?
 
@@ -664,6 +664,56 @@ public class ContactsController {
 Use `@Controller` rather than `@RestController` when returning view-like page
 objects; both work, but `@Controller` communicates intent and avoids accidental
 message conversion of `Object` returns.
+
+## Precognition
+
+Precognition reuses the same Bean Validation rules as a normal submit. The
+adapter reads both header spellings, runs the validation and answers with a
+dry-run response before the controller writes anything.
+
+```java
+@RestController
+@RequestMapping("/contacts")
+public class ContactsController {
+
+    private final Inertia inertia;
+    private final ContactRepository repository;
+
+    public ContactsController(Inertia inertia, ContactRepository repository) {
+        this.inertia = inertia;
+        this.repository = repository;
+    }
+
+    @PostMapping
+    public Object store(@Valid @RequestBody ContactForm form) {
+        PrecognitionGuard.assertMutationsAllowed(); // blocks validate-only writes
+        repository.create(form);
+        return inertia.redirect("/contacts")
+            .withFlash("success", "Contact created.");
+    }
+}
+```
+
+For `@Valid @RequestBody` or `@Validated` parameters the `PrecognitionHandler`
+maps failures automatically:
+
+| Request | Status | Headers | Body |
+|---|---|---|---|
+| `Precognition: true`, valid | `204` | `Precognition: true`, `Precognition-Success: true`, `Vary: Precognition` | empty |
+| `Precognition: true`, invalid | `422` | `Precognition: true`, `Vary: Precognition` | `{"errors": {...}}` |
+| Normal submit, invalid | `303` back | `Vary: X-Inertia` | flash `errors` + `old` |
+
+Both `Precognition` / `X-Inertia-Precognition` and
+`Precognition-Validate-Only` / `X-Inertia-Precognition-Validate-Fields` are
+accepted. Validate-only requests filter the response to the requested fields.
+
+```js
+const form = useForm('post', '/contacts', { name: '', email: '' })
+await form.validate('email') // sends Precognition + Precognition-Validate-Only
+```
+
+See the full [Precognition guide](/guide/precognition) for manual
+`BindingResult` handling and dry-run services.
 
 ## Typed results
 
@@ -1000,6 +1050,49 @@ inertia.security.reactive-csrf-paths=/contacts,/api
 Add `quarkus-hibernate-validator`, annotate the parameter with `@Valid` and let
 the adapter map failures. Normal submits redirect back with `errors` and `old`;
 Precognition requests answer `422`.
+
+### Precognition
+
+A precognition visit is a read-only validation probe: it never redirects,
+flashes or renders the root template. The same `@Valid` rules serve both the
+real submit and the probe.
+
+```java
+@Path("/contacts")
+public class ContactsResource {
+
+    @Inject
+    Inertia inertia;
+
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Blocking
+    public Uni<Object> store(@Valid ContactForm form) {
+        PrecognitionGuard.assertMutationsAllowed(); // blocks validate-only writes
+        repository.create(form);
+        return inertia.redirect("/contacts").withFlash("success", "Created.");
+    }
+}
+```
+
+| Request | Status | Headers | Body |
+|---|---|---|---|
+| `Precognition: true`, valid | `204` | `Precognition: true`, `Precognition-Success: true`, `Vary: Precognition` | empty |
+| `Precognition: true`, invalid | `422` | `Precognition: true`, `Vary: Precognition` | `{"errors": {...}}` |
+| Normal submit, invalid | `303` back | `Vary: X-Inertia` | flash `errors` + `old` |
+
+Both `Precognition` / `X-Inertia-Precognition` and
+`Precognition-Validate-Only` / `X-Inertia-Precognition-Validate-Fields` are
+accepted; validate-only responses contain only the requested fields. Reactive
+Routes use the same handler; declare mutating reactive paths in
+`inertia.security.reactive-csrf-paths` when the security integration is active.
+
+```js
+const form = useForm('post', '/contacts', { name: '', email: '' })
+await form.validate('email')
+```
+
+See the full [Precognition guide](/guide/precognition) for details.
 
 ## Testing
 
