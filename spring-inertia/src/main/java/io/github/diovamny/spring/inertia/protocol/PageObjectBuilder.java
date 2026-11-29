@@ -13,6 +13,8 @@ import io.github.diovamny.spring.inertia.api.RenderContext;
 import io.github.diovamny.spring.inertia.config.InertiaProperties;
 import io.github.diovamny.spring.inertia.internal.InertiaRequestContext;
 import io.github.diovamny.spring.inertia.internal.LazyProp;
+import io.github.diovamny.inertia.core.guardrail.GuardrailViolation;
+import io.github.diovamny.inertia.core.guardrail.PropGuardrail;
 import io.github.diovamny.inertia.core.model.DeferredProp;
 import io.github.diovamny.inertia.core.model.PageObject;
 import io.github.diovamny.inertia.core.model.ScrollProp;
@@ -28,6 +30,9 @@ import io.github.diovamny.spring.inertia.version.VersionProvider;
  */
 @RequestScope
 public class PageObjectBuilder {
+
+    private static final org.slf4j.Logger LOG =
+        org.slf4j.LoggerFactory.getLogger(PageObjectBuilder.class);
 
     public static final String CONTEXT_ERRORS = "inertia-validation-errors";
     public static final String CONTEXT_DEFERRED = "inertia-deferred-props";
@@ -64,6 +69,7 @@ public class PageObjectBuilder {
     private io.github.diovamny.inertia.core.head.HeadBuilder headBuilder;
     private io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics
         = io.github.diovamny.spring.inertia.metrics.InertiaMetrics.noop();
+    private PropGuardrail propGuardrail;
 
     /**
      * Attach the request-scoped head builder (called by auto-configuration;
@@ -81,6 +87,26 @@ public class PageObjectBuilder {
     public void setMetrics(io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics) {
         if (metrics != null) {
             this.metrics = metrics;
+        }
+    }
+
+    /** Attach the optional prop guardrail (no-op when {@code null}). */
+    public void setPropGuardrail(PropGuardrail propGuardrail) {
+        this.propGuardrail = propGuardrail;
+    }
+
+    private void applyPropGuardrail(String component, Map<String, Object> props) {
+        if (propGuardrail == null) {
+            return;
+        }
+        for (var violation : propGuardrail.inspect(component, props)) {
+            if (violation.severity() == GuardrailViolation.ViolationSeverity.ERROR) {
+                throw new InertiaJpaSerializationException(
+                    "[" + violation.code() + "] " + violation.message()
+                        + "\nRemediation: " + violation.remediationAdvice());
+            }
+            LOG.warn("[{}] {}\nRemediation: {}", violation.code(), violation.message(),
+                violation.remediationAdvice());
         }
     }
 
@@ -190,6 +216,7 @@ public class PageObjectBuilder {
             : component;
 
         applyServerHead(merged);
+        applyPropGuardrail(resolvedComponent, merged);
         var page = new PageObject(resolvedComponent, merged, url, version,
             flash,
             deferredProps.isEmpty() || partial ? null : deferredProps,

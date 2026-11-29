@@ -4,6 +4,11 @@
 
 ### Added
 
+- JPA prop guardrails: `inertia.guardrails.jpa.mode=warn|error|disabled` on both
+  adapters, with `[INERTIA-JPA-001]` diagnostics, fail-fast mode and an OSIV
+  startup warning in Spring. `inertia-core` stays JPA-agnostic.
+- Props security guide with records, projections and
+  `ProvidesInertiaProperties` patterns.
 - Precognition conformance section (`PROTO-PRE-01..06`) in the generated matrix,
   plus complete Spring Boot and Quarkus examples in the adapter guides.
 - Live Props Playwright contracts now run unmodified on all nine client ×

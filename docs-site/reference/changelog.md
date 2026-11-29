@@ -8,6 +8,9 @@ affect application code and documentation.
 
 ### Added
 
+- Diagnostic JPA prop guardrails (`inertia.guardrails.jpa.mode`) with warn,
+  error and disabled modes, plus an OSIV startup warning on Spring.
+- Props security guidance covering records, projections and context-aware DTOs.
 - Dedicated Precognition rows in the conformance matrix and complete
   Spring Boot and Quarkus examples in the adapter guides.
 - The same Live Props Playwright scenario now runs on Vue, React and Svelte

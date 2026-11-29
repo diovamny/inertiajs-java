@@ -573,4 +573,16 @@ public interface InertiaConfig {
     @WithName("session.enabled")
     @WithDefault("true")
     boolean sessionEnabled();
+
+    /**
+     * JPA entity guardrail mode: {@code warn} (default), {@code error} or
+     * {@code disabled}. Detects raw entities/proxies passed as props before
+     * the page object is serialized.
+     * <p>Property: {@code inertia.guardrails.jpa.mode}.</p>
+     *
+     * @return the configured mode, default {@code warn}
+     */
+    @WithName("guardrails.jpa.mode")
+    @WithDefault("warn")
+    String jpaGuardrailMode();
 }

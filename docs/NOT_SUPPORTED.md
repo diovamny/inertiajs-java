@@ -49,7 +49,10 @@ v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
 
 - **Configurable JPA guardrails**: serializing full JPA entities as props is
   discouraged (lazy-loading cascades, private-field leaks) — use
-  DTOs/records/projections. No automatic entity filter exists.
+  DTOs/records/projections. Automatic entity filtering is intentionally rejected
+  to prevent silent failures. Instead, `inertia.guardrails.jpa.mode=warn|error|disabled`
+  provides diagnostics and fail-fast detection, with OSIV warnings at startup.
+  See [Props Security](props-security-guide.md).
 - **Remote SSR sidecars**: supported only with explicit validation
   (`SsrEndpointPolicy`, fail-fast at startup); default posture is
   `localhost` (see `ssr-setup.md#trust-boundary`). Closes in M5.

@@ -43,6 +43,19 @@ public class InertiaConfigValidator {
         validateMaxPageBytes(config.maxPageBytes());
         validateSsrEndpoint();
         validateSession();
+        validateJpaGuardrail();
+    }
+
+    private void validateJpaGuardrail() {
+        var mode = config.jpaGuardrailMode();
+        if (mode == null || mode.isBlank()
+                || mode.equalsIgnoreCase("warn")
+                || mode.equalsIgnoreCase("error")
+                || mode.equalsIgnoreCase("disabled")) {
+            return;
+        }
+        throw new IllegalArgumentException(
+            "inertia.guardrails.jpa.mode must be warn, error or disabled, got: " + mode);
     }
 
     private void validateSession() {

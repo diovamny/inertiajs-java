@@ -72,6 +72,7 @@ class ErrorResponseFactoryUnitTest {
             @Override public boolean authPropsEnabled() { return false; }
             @Override public boolean bigintEnabled() { return false; }
             @Override public boolean sessionEnabled() { return true; }
+            @Override public String jpaGuardrailMode() { return "warn"; }
         };
         factory.versionProvider = () -> version;
         return factory;

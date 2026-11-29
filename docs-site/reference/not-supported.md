@@ -65,6 +65,17 @@ There is no automatic entity filter. Use DTOs, records or projections. This is a
 design choice: a silent filter that drops fields would make behavior harder to
 reason about than an explicit DTO.
 
+Instead, both adapters expose diagnostic guardrails:
+
+```properties
+inertia.guardrails.jpa.mode=warn   # default: log [INERTIA-JPA-001]
+inertia.guardrails.jpa.mode=error  # fail fast with InertiaJpaSerializationException
+inertia.guardrails.jpa.mode=disabled
+```
+
+Spring also warns about Open Session in View at startup. See
+[Props](/guide/props) and the repository guide `docs/props-security-guide.md`.
+
 ## Remote SSR sidecars
 
 Remote SSR is supported, but only with explicit validation
@@ -87,7 +98,7 @@ the trusted server boundary. See [SSR](/guide/ssr#trust-boundary).
 | Legacy v1/v2 protocol | Not supported | No opt-in; v3-pure only |
 | DevTools server endpoints | Not supported | ADR-007 |
 | Server-side frontend state | Out of scope | Client responsibility |
-| Automatic JPA entity filtering | Not implemented | Use DTOs |
+| Automatic JPA entity filtering | Not implemented | Diagnostic guardrails instead: `inertia.guardrails.jpa.mode` |
 | PIT mutation gate on Windows | Not blocking locally | Runs on Linux CI |
 | Remote SSR without allowlist | Rejected at startup | Security policy |
 | `data-page` on the mount div | Rejected | v3 contract |

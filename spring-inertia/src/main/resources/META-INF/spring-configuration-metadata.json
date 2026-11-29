@@ -54,6 +54,12 @@
       "description": "Whether prop keys are converted from camelCase to snake_case."
     },
     {
+      "name": "inertia.guardrails.jpa.mode",
+      "type": "java.lang.String",
+      "defaultValue": "warn",
+      "description": "Diagnostic guardrail for raw JPA entities/proxies in Inertia props: warn, error or disabled."
+    },
+    {
       "name": "inertia.csrf-enabled",
       "type": "java.lang.Boolean",
       "defaultValue": true,

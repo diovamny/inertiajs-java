@@ -14,6 +14,8 @@ import io.vertx.core.Vertx;
 import io.vertx.core.http.HttpServerRequest;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 
+import io.github.diovamny.inertia.core.guardrail.GuardrailViolation;
+import io.github.diovamny.inertia.core.guardrail.PropGuardrail;
 import io.github.diovamny.inertia.core.head.HeadBuilder;
 import io.github.diovamny.quarkus.inertia.api.ProvidesInertiaProperties;
 import io.github.diovamny.quarkus.inertia.api.RenderContext;
@@ -38,6 +40,9 @@ import io.github.diovamny.quarkus.inertia.version.VersionProvider;
 @ApplicationScoped
 public class PageObjectBuilder {
 
+    private static final org.jboss.logging.Logger LOG =
+        org.jboss.logging.Logger.getLogger(PageObjectBuilder.class);
+
     /** Session attribute carrying the preserve-fragment flag across a redirect. */
     public static final String SESSION_PRESERVE_FRAGMENT = "__inertia_preserve_fragment";
 
@@ -51,6 +56,7 @@ public class PageObjectBuilder {
     private final InertiaConfig config;
     private final Instance<ComponentTransformer> componentTransformer;
     private final Instance<UrlResolver> urlResolver;
+    private PropGuardrail propGuardrail;
 
     @Inject
     HeadBuilder headBuilder;
@@ -70,7 +76,8 @@ public class PageObjectBuilder {
             CurrentVertxRequest currentVertxRequest,
             InertiaConfig config,
             Instance<ComponentTransformer> componentTransformer,
-            Instance<UrlResolver> urlResolver) {
+            Instance<UrlResolver> urlResolver,
+            Instance<PropGuardrail> propGuardrail) {
         this.sharedData = sharedData;
         this.versionProvider = versionProvider;
         this.partialReloadProcessor = partialReloadProcessor;
@@ -81,6 +88,24 @@ public class PageObjectBuilder {
         this.config = config;
         this.componentTransformer = componentTransformer;
         this.urlResolver = urlResolver;
+        if (propGuardrail != null && propGuardrail.isResolvable()) {
+            this.propGuardrail = propGuardrail.get();
+        }
+    }
+
+    PageObjectBuilder(
+            SharedDataRegistry sharedData,
+            VersionProvider versionProvider,
+            PartialReloadProcessor partialReloadProcessor,
+            OncePropRegistry oncePropRegistry,
+            MergePropProcessor mergePropProcessor,
+            FlashStore flashStore,
+            CurrentVertxRequest currentVertxRequest,
+            InertiaConfig config,
+            Instance<ComponentTransformer> componentTransformer,
+            Instance<UrlResolver> urlResolver) {
+        this(sharedData, versionProvider, partialReloadProcessor, oncePropRegistry, mergePropProcessor,
+            flashStore, currentVertxRequest, config, componentTransformer, urlResolver, null);
     }
 
     PageObjectBuilder(
@@ -93,7 +118,27 @@ public class PageObjectBuilder {
             CurrentVertxRequest currentVertxRequest,
             InertiaConfig config) {
         this(sharedData, versionProvider, partialReloadProcessor, oncePropRegistry, mergePropProcessor,
-            flashStore, currentVertxRequest, config, null, null);
+            flashStore, currentVertxRequest, config, null, null, null);
+    }
+
+    /** Attach an optional prop guardrail (no-op when {@code null}). */
+    public void setPropGuardrail(PropGuardrail propGuardrail) {
+        this.propGuardrail = propGuardrail;
+    }
+
+    private void applyPropGuardrail(String component, Map<String, Object> props) {
+        if (propGuardrail == null) {
+            return;
+        }
+        for (var violation : propGuardrail.inspect(component, props)) {
+            if (violation.severity() == GuardrailViolation.ViolationSeverity.ERROR) {
+                throw new InertiaJpaSerializationException(
+                    "[" + violation.code() + "] " + violation.message()
+                        + "\nRemediation: " + violation.remediationAdvice());
+            }
+            LOG.warnf("[%s] %s%nRemediation: %s", violation.code(), violation.message(),
+                violation.remediationAdvice());
+        }
     }
 
     // ========================================================================
@@ -254,6 +299,8 @@ public class PageObjectBuilder {
         state.matchPropsOnOut = matchPropsOn.isEmpty() ? null : matchPropsOn;
         state.sharedKeys = sharedData.getSharedKeys();
         state.meta = sharedData.hasMeta() ? sharedData.getMeta() : null;
+
+        applyPropGuardrail(state.resolvedComponent, state.allProps);
 
         state.encryptHistoryVal = encryptHistory();
         state.clearHistoryVal = clearHistory();

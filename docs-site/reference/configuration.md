@@ -26,6 +26,7 @@ properties are grouped in the sections that follow.
 | `inertia.clear-history` | `false` | ✅ | ✅ | Ask the client to clear history state on the next visit. |
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |
 | `inertia.bigint-enabled` | `false` | ✅ | ✅ | Serialize unsafe 64-bit integers as `{"$bigint":"..."}` markers. |
+| `inertia.guardrails.jpa.mode` | `warn` | ✅ | ✅ | Diagnostic guardrail for raw JPA entities/proxies in props: `warn`, `error` or `disabled`. |
 | `inertia.csrf-enabled` | `true` | ✅ | ✅ | Legacy CSRF flag; maps to `security.mode` when that is unset. |
 | `inertia.root-view` | _(unset)_ | ✅ | ✅ | Explicit root view name; defaults to `root-template`. |
 | `inertia.flash-keys` | _(empty)_ | ✅ | ✅ | Comma-separated session keys flashed on every page. |

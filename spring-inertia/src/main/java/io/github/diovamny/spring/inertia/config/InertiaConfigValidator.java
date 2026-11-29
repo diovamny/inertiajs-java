@@ -7,6 +7,9 @@ package io.github.diovamny.spring.inertia.config;
  */
 public class InertiaConfigValidator {
 
+    private static final org.slf4j.Logger LOG =
+        org.slf4j.LoggerFactory.getLogger(InertiaConfigValidator.class);
+
     private static final String[] STRATEGIES = {"sha256", "vite-manifest", "custom"};
 
     public InertiaConfigValidator(InertiaProperties properties) {
@@ -23,6 +26,34 @@ public class InertiaConfigValidator {
         validateCsrfRefreshPolicy(properties.getCsrfRefreshPolicy());
         validateSecurity(properties, environment);
         validateSsrEndpoint(properties);
+        validateJpaGuardrail(properties, environment);
+    }
+
+    private static void validateJpaGuardrail(InertiaProperties properties,
+            org.springframework.core.env.Environment environment) {
+        var mode = properties.getGuardrails().getJpa().getMode();
+        if (mode != null && !mode.isBlank()
+                && !mode.equalsIgnoreCase("warn")
+                && !mode.equalsIgnoreCase("error")
+                && !mode.equalsIgnoreCase("disabled")) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.mode must be warn, error or disabled, got: " + mode);
+        }
+        if (mode != null && mode.equalsIgnoreCase("disabled")) {
+            return;
+        }
+        if (environment == null
+                || !io.github.diovamny.inertia.core.guardrail.JpaEntityGuardrail.isJpaPresent()) {
+            return;
+        }
+        var osiv = environment.getProperty("spring.jpa.open-in-view");
+        boolean osivActive = osiv == null || Boolean.parseBoolean(osiv);
+        if (osivActive) {
+            LOG.info("[INERTIA-DIAG-002] Spring Open Session in View (OSIV) is ENABLED. "
+                + "Inertia serializes props in the web layer; raw JPA entities can trigger "
+                + "N+1 lazy queries. Set spring.jpa.open-in-view=false and map to DTOs "
+                + "or projections.");
+        }
     }
 
     private static void validateSsrEndpoint(InertiaProperties properties) {

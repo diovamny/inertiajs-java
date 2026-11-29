@@ -295,6 +295,38 @@ public class InertiaProperties {
         return security;
     }
 
+    /** Diagnostic guardrails applied to resolved Inertia props. */
+    private final Guardrails guardrails = new Guardrails();
+
+    public Guardrails getGuardrails() {
+        return guardrails;
+    }
+
+    /** Guardrail settings, prefix {@code inertia.guardrails}. */
+    public static class Guardrails {
+
+        private final Jpa jpa = new Jpa();
+
+        public Jpa getJpa() {
+            return jpa;
+        }
+
+        /** JPA entity detection settings, prefix {@code inertia.guardrails.jpa}. */
+        public static class Jpa {
+
+            /** {@code warn} (default), {@code error} or {@code disabled}. */
+            private String mode = "warn";
+
+            public String getMode() {
+                return mode;
+            }
+
+            public void setMode(String mode) {
+                this.mode = mode;
+            }
+        }
+    }
+
     /** Additional session keys that must be flashed with every page. */
     private List<String> flashKeys = List.of();
 

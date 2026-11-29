@@ -193,6 +193,12 @@ public class TestController {
         return inertia.render("BigIntPage", Map.of("id", Long.MAX_VALUE, "safe", 42L));
     }
 
+    @GetMapping("/jpa-guardrail")
+    public Object jpaGuardrail() {
+        return inertia.render("JpaGuardPage", Map.of(
+            "users", new JpaGuardrailTestConfig.RawUserEntity()));
+    }
+
     @GetMapping("/history-default")
     public Object historyDefault() {
         return inertia.render("HistoryPage", Map.of());

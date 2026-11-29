@@ -296,6 +296,14 @@ mvc.perform(post("/contacts").header("X-Inertia", "true").with(user("alice")))
 Add a test proving the controller is **not** invoked when CSRF fails. Asserting
 only the status code can hide a filter-order regression.
 
+## Props and persistence boundaries
+
+Entities from JPA/Hibernate are persistence objects, not view models. Never
+serialize them directly: set `inertia.guardrails.jpa.mode=error` in CI to catch
+accidental leaks, keep `warn` locally, and map entities to records, projections
+or `ProvidesInertiaProperties` DTOs. See
+[Props](/guide/props#props-security) for the full contract.
+
 ## Checklist
 
 - [ ] Exactly one CSRF owner is active.

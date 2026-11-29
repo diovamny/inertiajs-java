@@ -325,6 +325,19 @@ InertiaPage.fromJson(response.asString())
     .assertDeferredProps("stats");
 ```
 
+## Props security
+
+Do not pass JPA entities or Hibernate proxies directly as props: lazy
+associations cause N+1 queries or `LazyInitializationException`, and entities
+often contain fields that were never meant for the browser. Map to records,
+projections or `ProvidesInertiaProperties` DTOs instead.
+
+Both adapters expose `inertia.guardrails.jpa.mode=warn|error|disabled`. In
+`warn` mode the adapter logs `[INERTIA-JPA-001]` with remediation advice;
+`error` fails the render before serialization. See
+[Not Supported](/reference/not-supported#configurable-jpa-guardrails) and the
+repository guide `docs/props-security-guide.md`.
+
 See [Testing](/guide/testing) for the full DSL, [Live Props](/guide/live-props)
 for real-time values and [Partial Reloads](/guide/partial-reloads) for the
 request protocol.
