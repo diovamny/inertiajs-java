@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 class PageObjectUnitTest {
@@ -121,6 +123,15 @@ class PageObjectUnitTest {
         assertThat(page.clearHistory()).isFalse();
         assertThat(page.preserveFragment()).isFalse();
         assertThat(page.preserveBigIntegers()).isNull();
+    }
+
+    @Test
+    void shouldSerializeHistoryBooleansAsExplicitFalse() throws Exception {
+        var page = new PageObject("Home", Map.of(), "/", "v1");
+        var json = new ObjectMapper().writeValueAsString(page);
+        assertThat(json).contains("\"encryptHistory\":false");
+        assertThat(json).contains("\"clearHistory\":false");
+        assertThat(json).contains("\"preserveFragment\":false");
     }
 
     @Test

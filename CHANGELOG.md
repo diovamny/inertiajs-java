@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.7
+
+### Fixed
+
+- `inertia.clear-history` is documented and tested as a shared Spring/Quarkus
+  property; the per-request API (`setClearHistory` / `clearHistory`) overrides
+  the global value. Both adapters serialize the history flags as explicit
+  booleans.
+
 ## 0.0.6
 
 ### Added

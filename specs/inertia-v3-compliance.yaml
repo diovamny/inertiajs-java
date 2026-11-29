@@ -274,8 +274,8 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "Inertia.setClearHistory() (Spring), Inertia.clearHistory() (Quarkus)"
-    notes: "API + properties"
+    test_ref: "ClearHistoryPerResponseIntegrationTest, ClearHistoryGlobalIntegrationTest (Spring); HistoryFlagsQuarkusTest, ClearHistoryGlobalQuarkusTest (Quarkus)"
+    notes: "API + properties; per-request value wins over the global flag"
   - id: PROTO-034
     section: "State"
     description: "encryptHistory configurable per-request"

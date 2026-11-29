@@ -4,6 +4,14 @@ Release notes for the Inertia.js Java adapters. The canonical history lives in
 `CHANGELOG.md` at the repository root; this page summarizes the changes that
 affect application code and documentation.
 
+## 0.0.7
+
+### Fixed
+
+- `inertia.clear-history` is now documented and tested as a shared Spring and
+  Quarkus property. The per-request API (`setClearHistory` / `clearHistory`)
+  overrides the global value, including `false` over a global `true`.
+
 ## 0.0.6
 
 ### Added

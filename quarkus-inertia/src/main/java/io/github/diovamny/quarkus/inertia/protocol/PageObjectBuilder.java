@@ -255,9 +255,9 @@ public class PageObjectBuilder {
         state.sharedKeys = sharedData.getSharedKeys();
         state.meta = sharedData.hasMeta() ? sharedData.getMeta() : null;
 
-        state.encryptHistoryVal = encryptHistory() ? Boolean.TRUE : null;
-        state.clearHistoryVal = clearHistory() ? Boolean.TRUE : null;
-        state.preserveFragmentVal = preserveFragment() ? Boolean.TRUE : null;
+        state.encryptHistoryVal = encryptHistory();
+        state.clearHistoryVal = clearHistory();
+        state.preserveFragmentVal = preserveFragment();
         state.preserveBigIntegersVal = preserveBigIntegers();
         return state;
     }

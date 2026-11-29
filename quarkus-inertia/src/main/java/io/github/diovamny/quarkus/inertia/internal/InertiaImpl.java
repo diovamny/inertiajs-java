@@ -800,25 +800,6 @@ public class InertiaImpl implements Inertia {
         return rc != null ? rc.session() : null;
     }
 
-    boolean isEncryptHistory() {
-        var ctx = io.vertx.core.Vertx.currentContext();
-        if (ctx != null) {
-            var val = io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals.get(
-                ctx, "inertia-encrypt-history");
-            if (val != null) return (Boolean) val;
-        }
-        return config.encryptHistory();
-    }
-
-    boolean isClearHistory() {
-        var ctx = io.vertx.core.Vertx.currentContext();
-        if (ctx != null) {
-            return io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals.isTrue(
-                ctx, "inertia-clear-history");
-        }
-        return false;
-    }
-
     boolean isPreserveFragment() {
         var ctx = io.vertx.core.Vertx.currentContext();
         if (ctx != null) {

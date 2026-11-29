@@ -18,7 +18,7 @@ each property.
 | `inertia.version-strategy` | `sha256` | ✅ | ✅ | Asset version: `sha256`, `vite-manifest`, or fixed via `version-custom`. Precedence: `version-custom` > `vite-manifest` > `sha256` > fallback. |
 | `inertia.version-custom` | _(unset)_ | ✅ | ✅ | Fixed version string; wins over the strategy when set. |
 | `inertia.encrypt-history` | `false` | ✅ | ✅ | The client must encrypt history state. |
-| `inertia.clear-history` | `false` | ✅ | ➖ | Clear the client history on the next visit (Spring only). |
+| `inertia.clear-history` | `false` | ✅ | ✅ | Ask the client to clear history state on the next visit. |
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |
 | `inertia.bigint-enabled` | `false` | ✅ | ✅ | Serialize unsafe 64-bit integers (and `BigInteger` values beyond 2^53 − 1) as `{"$bigint":"..."}` markers plus `preserveBigIntegers: true` on the page. Can be overridden per response with `inertia.preserveBigIntegers(true/false)`. |
 | `inertia.csrf-enabled` | `true` | ✅ | ✅ | XSRF-TOKEN cookie synchronization. Invalid Inertia visits fail with `303` + `Location` + flash (same default in Spring and Quarkus); non-Inertia requests pass through in the Spring adapter and keep legacy `419` in the Quarkus reactive pre-handler. |
@@ -35,6 +35,11 @@ each property.
 | `inertia.use-qute` | `false` | ➖ | ✅ | Quarkus only: render the root template with Qute (needs `quarkus-qute`). |
 | `inertia.convention-routing-enabled` | `false` | ✅ | ✅ | Auto-resolve component names by convention. |
 | `inertia.convention-routing-prefix` | _(empty)_ | ✅ | ✅ | Prefix prepended to auto-resolved component names. |
+
+Both adapters read `inertia.clear-history` (default `false`). The per-request
+API overrides the global value: `setClearHistory(boolean)` in Spring and
+`clearHistory(boolean)` in Quarkus. Passing `false` disables a global `true`
+for that response. The same precedence applies to `inertia.encrypt-history`.
 
 Example:
 

@@ -47,7 +47,7 @@ Important: this file is now evidence-based and generated. Claims of 100% compati
 | 30 | Special | merge/prepend/deepMerge metadata | Protocol | TESTED | ✅ | ✅ | — | MergePropProcessorTest (both) | Client-side merge |
 | 31 | Special | scroll props metadata | Protocol | TESTED | ✅ | ✅ | — | InertiaPageTest (both) | Scroll metadata preserved |
 | 32 | Special | rescue marks failed deferred/cached props | Protocol | TESTED | ✅ | ✅ | — | DeferredPropsIntegrationTest, SharedDataRegistryUnitTest | rescuedProps metadata |
-| 33 | State | clearHistory configurable per-request | Protocol | TESTED | ✅ | ✅ | — | Inertia.setClearHistory() (Spring), Inertia.clearHistory() (Quarkus) | API + properties |
+| 33 | State | clearHistory configurable per-request | Protocol | TESTED | ✅ | ✅ | — | ClearHistoryPerResponseIntegrationTest, ClearHistoryGlobalIntegrationTest (Spring); HistoryFlagsQuarkusTest, ClearHistoryGlobalQuarkusTest (Quarkus) | API + properties; per-request value wins over the global flag |
 | 34 | State | encryptHistory configurable per-request | Protocol | TESTED | ✅ | ✅ | — | Inertia.setEncryptHistory() (both) | API + properties |
 | 35 | State | preserveFragment configurable per-request | Protocol | TESTED | ✅ | ✅ | — | Inertia.preserveFragment() (both) | API |
 | 36 | CSRF | XSRF-TOKEN cookie on all responses | Protocol | TESTED | ✅ | ✅ | — | InertiaCsrfFilterTest (Spring), CsrfQuarkusTest (Quarkus) | Cookie emitted always, validated on mutating |

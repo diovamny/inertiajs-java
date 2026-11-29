@@ -193,6 +193,23 @@ public class TestController {
         return inertia.render("BigIntPage", Map.of("id", Long.MAX_VALUE, "safe", 42L));
     }
 
+    @GetMapping("/history-default")
+    public Object historyDefault() {
+        return inertia.render("HistoryPage", Map.of());
+    }
+
+    @GetMapping("/history-clear-on")
+    public Object historyClearOn() {
+        inertia.setClearHistory(true);
+        return inertia.render("HistoryPage", Map.of());
+    }
+
+    @GetMapping("/history-clear-off")
+    public Object historyClearOff() {
+        inertia.setClearHistory(false);
+        return inertia.render("HistoryPage", Map.of());
+    }
+
     @GetMapping("/live")
     public Object live() {
         inertia.live("order", TestController::resolveLiveOrder,

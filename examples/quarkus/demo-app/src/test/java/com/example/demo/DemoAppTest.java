@@ -224,9 +224,9 @@ class DemoAppTest {
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("encryptHistory", nullValue())
-                .body("clearHistory", nullValue())
-                .body("preserveFragment", nullValue());
+                .body("encryptHistory", equalTo(false))
+                .body("clearHistory", equalTo(false))
+                .body("preserveFragment", equalTo(false));
     }
 
     @Test @Order(26)
@@ -321,8 +321,7 @@ class DemoAppTest {
                 .body("$", not(hasKey("prependProps")))
                 .body("$", not(hasKey("deepMergeProps")))
                 .body("$", not(hasKey("onceProps")))
-                .body("$", not(hasKey("deferredProps")))
-                .body("$", not(hasKey("encryptHistory")));
+                .body("$", not(hasKey("deferredProps")));
     }
 
     @Test @Order(35)
@@ -620,9 +619,9 @@ class DemoAppTest {
             .when().get("/employees")
             .then()
                 .statusCode(200)
-                .body("encryptHistory", nullValue())
-                .body("clearHistory", nullValue())
-                .body("preserveFragment", nullValue());
+                .body("encryptHistory", equalTo(false))
+                .body("clearHistory", equalTo(false))
+                .body("preserveFragment", equalTo(false));
     }
 
     // ──────────────────────────────────────────────
@@ -957,7 +956,7 @@ class DemoAppTest {
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("encryptHistory", nullValue());
+                .body("encryptHistory", equalTo(false));
     }
 
     @Test @Order(101)
@@ -967,7 +966,7 @@ class DemoAppTest {
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("clearHistory", nullValue());
+                .body("clearHistory", equalTo(false));
     }
 
     @Test @Order(102)
@@ -977,7 +976,7 @@ class DemoAppTest {
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("preserveFragment", nullValue());
+                .body("preserveFragment", equalTo(false));
     }
 
     @Test @Order(103)
@@ -987,9 +986,9 @@ class DemoAppTest {
             .when().get("/employees")
             .then()
                 .statusCode(200)
-                .body("encryptHistory", nullValue())
-                .body("clearHistory", nullValue())
-                .body("preserveFragment", nullValue());
+                .body("encryptHistory", equalTo(false))
+                .body("clearHistory", equalTo(false))
+                .body("preserveFragment", equalTo(false));
     }
 
     @Test @Order(104)

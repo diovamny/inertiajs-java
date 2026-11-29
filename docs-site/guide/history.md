@@ -22,8 +22,17 @@ inertia.encrypt-history=true
 inertia.clear-history=true
 ```
 
-`inertia.clear-history` is Spring-only in configuration; both adapters expose
-the per-request API. Use the API when the behavior depends on the page:
+Both adapters read `inertia.clear-history` from configuration. The per-request
+API overrides the global value; passing `false` disables a global `true` for
+that response.
+
+| Source | Precedence |
+|---|---|
+| Per-request API (`setClearHistory` / `clearHistory`) | Highest |
+| `inertia.clear-history` | Medium |
+| Default | `false` |
+
+Use the API when the behavior depends on the page:
 
 ::: code-group
 
@@ -85,7 +94,8 @@ return inertia.render("Docs/Show", Map.of("doc", doc));
 ```
 
 The page result is produced after these setters, so the flags appear on the
-serialized page object exactly once.
+serialized page object exactly once. Both adapters serialize the three history
+flags as explicit booleans, so clients see `false` instead of a missing field.
 
 ## Encrypt history
 

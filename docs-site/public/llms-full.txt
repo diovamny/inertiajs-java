@@ -2929,7 +2929,7 @@ properties are grouped in the sections that follow.
 | `inertia.version-strategy` | `sha256` | ✅ | ✅ | Asset version strategy: `sha256`, `vite-manifest` or `custom`. |
 | `inertia.version-custom` | _(unset)_ | ✅ | ✅ | Fixed version string; wins over the strategy. |
 | `inertia.encrypt-history` | `false` | ✅ | ✅ | Ask the client to encrypt history state. |
-| `inertia.clear-history` | `false` | ✅ | ➖ | Clear client history on the next visit (Spring only). |
+| `inertia.clear-history` | `false` | ✅ | ✅ | Ask the client to clear history state on the next visit. |
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |
 | `inertia.bigint-enabled` | `false` | ✅ | ✅ | Serialize unsafe 64-bit integers as `{"$bigint":"..."}` markers. |
 | `inertia.csrf-enabled` | `true` | ✅ | ✅ | Legacy CSRF flag; maps to `security.mode` when that is unset. |
@@ -2946,6 +2946,11 @@ properties are grouped in the sections that follow.
 | `inertia.use-qute` | `false` | ➖ | ✅ | Quarkus only: render the root template with Qute. |
 | `inertia.convention-routing-enabled` | `false` | ✅ | ✅ | Resolve component names by convention. |
 | `inertia.convention-routing-prefix` | _(empty)_ | ✅ | ✅ | Prefix prepended to auto-resolved component names. |
+
+Both adapters read `inertia.clear-history` (default `false`). The per-request
+API overrides the global value: `setClearHistory(boolean)` in Spring and
+`clearHistory(boolean)` in Quarkus. Passing `false` disables a global `true`
+for that response. The same precedence applies to `inertia.encrypt-history`.
 
 Both frameworks support relaxed binding from environment variables: replace
 dots and hyphens with underscores and upper-case the name, for example
