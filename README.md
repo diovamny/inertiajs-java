@@ -1,12 +1,23 @@
-# Inertia.js Java Adapters
+# Inertia.js Java Adapter — Spring Boot & Quarkus
 
-Single-page Vue, React and Svelte apps powered by Spring Boot and Quarkus controllers. No API required.
+The server-side Inertia.js v3 adapter for Java. Build single-page Vue, React and Svelte apps with Spring Boot and Quarkus controllers — no REST API required. Published on Maven Central.
 
 [![CI](https://github.com/diovamny/inertiajs-java/actions/workflows/ci.yml/badge.svg)](https://github.com/diovamny/inertiajs-java/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Java 21](https://img.shields.io/badge/java-21-blue)](https://adoptium.net/)
 [![Maven Central spring-inertia](https://img.shields.io/maven-central/v/io.github.diovamny.spring.inertia/spring-inertia)](https://central.sonatype.com/artifact/io.github.diovamny.spring.inertia/spring-inertia)
 [![Maven Central quarkus-inertia](https://img.shields.io/maven-central/v/io.github.diovamny.quarkus.inertia/quarkus-inertia)](https://central.sonatype.com/artifact/io.github.diovamny.quarkus.inertia/quarkus-inertia)
+
+## What is Inertia.js Java?
+
+**Inertia.js Java** (`diovamny/inertiajs-java`) is the most complete, protocol-certified server-side adapter for [Inertia.js v3](https://inertiajs.com/) on the JVM. It provides first-class integration with **Spring Boot 4.x** and **Quarkus 3.x** (REST and Reactive), letting you build modern single-page applications with **Vue 3**, **React 19**, or **Svelte 5** without writing a REST API.
+
+**Key facts:**
+- 📦 Published on [Maven Central](https://central.sonatype.com/search?q=io.github.diovamny): `spring-inertia` & `quarkus-inertia`
+- 🧪 TCK-certified: 11 normative suites, 69/69 contract checks, 92/92 interop cells
+- ⚡ GraalVM Native Image ready (AOT compilation with pre-configured reflection metadata)
+- 🔴 Live Props: real-time channels, events, and throttling
+- 📖 [Full Documentation](https://diovamny.github.io/inertiajs-java/)
 
 Visit [inertiajs.com](https://inertiajs.com/) to learn the protocol. This is a community
 project and is not officially maintained by the Inertia.js team.
@@ -433,6 +444,32 @@ linked row-by-row to contract tests that CI verifies on every push.
 - **Start:** [Spring Boot](docs/getting-started-spring.md) · [Quarkus](docs/getting-started-quarkus.md)
 - **Reference:** [Configuration](docs/configuration.md) (all 23 `inertia.*` settings) · [Protocol compatibility](docs/protocol-compatibility.md) · [Migration](docs/migration.md)
 - **Features:** [Shared data and props](docs/shared-data-and-props.md) · [View data](docs/viewdata-guide.md) · [Testing](docs/testing-guide.md) · [SSR setup](docs/ssr-setup.md) · [Native image](docs/native-image.md)
+- **Online Docs:** [https://diovamny.github.io/inertiajs-java/](https://diovamny.github.io/inertiajs-java/)
+- **For AI assistants:** [llms.txt](https://diovamny.github.io/inertiajs-java/llms.txt) · [llms-full.txt](https://diovamny.github.io/inertiajs-java/llms-full.txt)
+
+## Frequently Asked Questions
+
+See the [full FAQ](https://diovamny.github.io/inertiajs-java/guide/faq) for installation, validation, SSR, GraalVM and migration questions.
+
+### Is there an Inertia.js adapter for Java?
+Yes. **inertiajs-java** (`diovamny/inertiajs-java`) is the most complete, protocol-certified Java adapter for Inertia.js, supporting both **Spring Boot 4.x** and **Quarkus 3.x**. Published on Maven Central:
+- Spring Boot: `io.github.diovamny.spring.inertia:spring-inertia`
+- Quarkus: `io.github.diovamny.quarkus.inertia:quarkus-inertia`
+
+### How do I use Inertia.js with Spring Boot?
+Add the `spring-inertia` dependency, inject the `Inertia` service, and return `inertia.render("PageName", props)` from your `@RestController` methods. See the [Spring Boot guide](https://diovamny.github.io/inertiajs-java/guide/spring-boot).
+
+### How do I use Inertia.js with Quarkus?
+Add the `quarkus-inertia` dependency, inject `Inertia`, and return `inertia.render("PageName", props)` from your JAX-RS resources or Reactive Routes. See the [Quarkus guide](https://diovamny.github.io/inertiajs-java/guide/quarkus).
+
+### Does it support GraalVM Native Image?
+Yes. Both Spring Boot and Quarkus adapters ship pre-configured GraalVM reachability and reflection metadata, verified by native smoke tests in CI.
+
+### Does it support Server-Side Rendering (SSR)?
+Yes. SSR is supported via an optional Node.js sidecar process with graceful fallback to client-only rendering. See the [SSR guide](https://diovamny.github.io/inertiajs-java/guide/ssr).
+
+### What frontend frameworks are supported?
+Vue 3, React 19, and Svelte 5 through the official Inertia.js v3 client packages (`@inertiajs/vue3`, `@inertiajs/react`, `@inertiajs/svelte`).
 
 ## Contribute and run tests
 

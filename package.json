@@ -14,7 +14,9 @@
     "verify:pit-exclusions": "node scripts/check-pit-exclusions.mjs",
     "verify:metadata": "node scripts/check-versions.mjs && node scripts/check-client-versions.mjs && node scripts/generate-compatibility-matrix.mjs && node scripts/check-conformance-matrix.mjs",
     "verify:all": "npm run verify:metadata",
-    "docs:build": "node scripts/build-docs-site.mjs",
+    "docs:llms": "node scripts/generate-llms-full.mjs",
+    "docs:check": "node scripts/check-seo-artifacts.mjs",
+    "docs:build": "node scripts/generate-llms-full.mjs && node scripts/build-docs-site.mjs && node scripts/check-seo-artifacts.mjs",
     "docs:dev": "vitepress dev docs-site",
     "docs:preview": "vitepress preview docs-site"
   },

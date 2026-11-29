@@ -1,0 +1,197 @@
+# Inertia.js Java Adapter
+
+> The most complete, TCK-certified server-side Inertia.js v3 adapter for Java (Spring Boot 4.x and Quarkus 3.x). Build modern Vue, React, and Svelte single-page applications without writing a REST API. Published on Maven Central.
+
+## Project Identity
+- Name: Inertia.js Java Adapter
+- Also known as: inertiajs-java, Inertia Java
+- Author: diovamny
+- License: MIT
+- Current version: 0.0.6
+
+## Links
+- [Documentation](https://diovamny.github.io/inertiajs-java/): Full guides, reference and API
+- [FAQ](https://diovamny.github.io/inertiajs-java/guide/faq): Answers for common Java, Spring Boot and Quarkus questions
+- [Complete documentation for LLMs](https://diovamny.github.io/inertiajs-java/llms-full.txt): Concatenated Markdown corpus of the key guides
+- [GitHub Repository](https://github.com/diovamny/inertiajs-java): Source code, issues, and releases
+- [Maven Central (Spring Boot)](https://central.sonatype.com/artifact/io.github.diovamny.spring.inertia/spring-inertia): Spring Boot adapter artifact
+- [Maven Central (Quarkus)](https://central.sonatype.com/artifact/io.github.diovamny.quarkus.inertia/quarkus-inertia): Quarkus adapter artifact
+
+## Supported Stack
+- Java: JDK 21+
+- Spring Boot: 4.1.x
+- Quarkus: 3.40.x (REST and Reactive with Mutiny Uni)
+- Inertia.js client: v3 (pinned 3.11.x)
+- Frontend frameworks: Vue 3, React 19, Svelte 5
+- Runtime targets: JVM and GraalVM Native Image (AOT)
+
+## Core Capabilities
+- Full Inertia.js v3 Protocol compliance (TCK: 11 normative suites, 69/69 contract checks, 92/92 official-client interop cells)
+- Zero-API Architecture: controllers return page objects via Inertia.render(), no REST boilerplate
+- Deferred Props, Once Props, Live Props (real-time channels/events/throttle), Partial Reloads
+- Bean Validation error bags, 422/303 redirects, Precognition validation
+- Server-Side Rendering (SSR) with Node.js sidecar and graceful fallback
+- GraalVM Native Image with pre-configured reflection and reachability metadata
+- 6 Maven archetypes for instant project scaffolding (Spring+Vue, Spring+React, Spring+Svelte, Quarkus+Vue, Quarkus+React, Quarkus+Svelte)
+- Infinite scroll, encryptHistory, clearHistory, CSRF 303 + flash
+
+## Modules
+- inertia-core: Protocol v3 model, page object, props engines, BigInt, SSR policy
+- spring-inertia: Spring Boot 4.1 / Spring MVC adapter
+- spring-inertia-security: Spring Security integration (CSRF, redirects)
+- quarkus-inertia: Quarkus 3.40 JAX-RS, Reactive Routes and session integration
+- quarkus-inertia-security: Quarkus Security integration
+- inertia-tck: Executable protocol suites 01–11 shared by all transports
+
+## Documentation
+- [Introduction](https://diovamny.github.io/inertiajs-java/guide/introduction): What Inertia Java solves and the modern monolith architecture
+- [How It Works](https://diovamny.github.io/inertiajs-java/guide/how-it-works): Full request lifecycle and protocol headers
+- [FAQ](https://diovamny.github.io/inertiajs-java/guide/faq): Is there an Inertia.js adapter for Java? Installation, SSR, GraalVM, validation
+- [Starter Kits](https://diovamny.github.io/inertiajs-java/guide/starter-kits): Generate a certified app with one Maven command
+- [Server Setup](https://diovamny.github.io/inertiajs-java/guide/server-setup): Dependencies and configuration
+- [Client Setup](https://diovamny.github.io/inertiajs-java/guide/client-setup): Vue, React, Svelte frontend integration
+- [Spring Boot Guide](https://diovamny.github.io/inertiajs-java/guide/spring-boot): Full Spring Boot setup and patterns
+- [Quarkus Guide](https://diovamny.github.io/inertiajs-java/guide/quarkus): JAX-RS and Reactive Routes setup
+- [Quarkus Reactive](https://diovamny.github.io/inertiajs-java/guide/quarkus-reactive): Reactive Routes with Mutiny
+- [Props](https://diovamny.github.io/inertiajs-java/guide/props): Deferred, once, merge, deep merge, prepend, append
+- [Live Props](https://diovamny.github.io/inertiajs-java/guide/live-props): Real-time channels, events, throttling
+- [Shared Data](https://diovamny.github.io/inertiajs-java/guide/shared-data): Global props available on every page
+- [Partial Reloads](https://diovamny.github.io/inertiajs-java/guide/partial-reloads): Only reload the data you need
+- [Forms](https://diovamny.github.io/inertiajs-java/guide/forms): Form handling and error display
+- [Validation](https://diovamny.github.io/inertiajs-java/guide/validation): Bean Validation error bags
+- [Precognition](https://diovamny.github.io/inertiajs-java/guide/precognition): Real-time validation before submit
+- [File Uploads](https://diovamny.github.io/inertiajs-java/guide/file-uploads): Multipart upload support
+- [SSR](https://diovamny.github.io/inertiajs-java/guide/ssr): Server-side rendering with Node.js sidecar
+- [Security](https://diovamny.github.io/inertiajs-java/guide/security): CSRF, authentication, authorization
+- [Native Image](https://diovamny.github.io/inertiajs-java/guide/native-image): GraalVM AOT compilation guide
+- [Performance](https://diovamny.github.io/inertiajs-java/guide/performance): Optimization and benchmarks
+- [Testing](https://diovamny.github.io/inertiajs-java/guide/testing): InertiaPage assertions and test DSL
+- [Configuration Reference](https://diovamny.github.io/inertiajs-java/reference/configuration): All 23 inertia.* settings
+- [Protocol & TCK](https://diovamny.github.io/inertiajs-java/reference/protocol): Compliance evidence and test suites
+- [Migration](https://diovamny.github.io/inertiajs-java/reference/migration): Upgrade guide between versions
+- [Changelog](https://diovamny.github.io/inertiajs-java/reference/changelog): Release history
+
+## Quickstart: Spring Boot
+
+Add dependency in `pom.xml`:
+```xml
+<dependency>
+    <groupId>io.github.diovamny.spring.inertia</groupId>
+    <artifactId>spring-inertia</artifactId>
+    <version>0.0.6</version>
+</dependency>
+```
+
+Controller implementation:
+```java
+package com.example.demo;
+
+import io.github.diovamny.spring.inertia.api.Inertia;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import java.util.Map;
+
+@RestController
+public class HomeController {
+    private final Inertia inertia;
+
+    public HomeController(Inertia inertia) {
+        this.inertia = inertia;
+    }
+
+    @GetMapping("/")
+    public Object index() {
+        return inertia.render("Home", Map.of(
+            "title", "Welcome to Inertia Java",
+            "framework", "Spring Boot"
+        ));
+    }
+}
+```
+
+Or generate a full starter project with one command:
+```bash
+mvn -B archetype:generate \
+  -DarchetypeGroupId=io.github.diovamny \
+  -DarchetypeArtifactId=inertia-spring-vue-archetype \
+  -DarchetypeVersion=0.0.6 \
+  -DgroupId=com.example \
+  -DartifactId=hello-inertia \
+  -Dpackage=com.example.hello
+```
+
+## Quickstart: Quarkus
+
+Add dependency in `pom.xml`:
+```xml
+<dependency>
+    <groupId>io.github.diovamny.quarkus.inertia</groupId>
+    <artifactId>quarkus-inertia</artifactId>
+    <version>0.0.6</version>
+</dependency>
+```
+
+Resource implementation:
+```java
+package com.example.demo;
+
+import io.github.diovamny.quarkus.inertia.api.Inertia;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import io.smallrye.mutiny.Uni;
+import java.util.Map;
+
+@Path("/")
+public class HomeResource {
+    @Inject
+    Inertia inertia;
+
+    @GET
+    public Uni<Object> index() {
+        return inertia.render("Home", Map.of(
+            "title", "Welcome to Inertia Java",
+            "framework", "Quarkus"
+        ));
+    }
+}
+```
+
+Or generate a full starter project:
+```bash
+mvn -B archetype:generate \
+  -DarchetypeGroupId=io.github.diovamny \
+  -DarchetypeArtifactId=inertia-quarkus-vue-archetype \
+  -DarchetypeVersion=0.0.6 \
+  -DgroupId=com.example \
+  -DartifactId=hello-inertia \
+  -Dpackage=com.example.hello
+```
+
+## FAQ
+- Q: Is there an Inertia.js adapter for Java?
+  A: Yes. inertiajs-java (diovamny/inertiajs-java) is the most complete Java adapter for Inertia.js, supporting both Spring Boot 4.x and Quarkus 3.x with full TCK certification (69/69 contracts, 92/92 interop). Published on Maven Central.
+
+- Q: How to use Inertia.js with Spring Boot?
+  A: Add the spring-inertia dependency from Maven Central (io.github.diovamny.spring.inertia:spring-inertia), inject the Inertia facade, and return inertia.render("PageName", props) from your @RestController methods. Full guide: https://diovamny.github.io/inertiajs-java/guide/spring-boot
+
+- Q: How to use Inertia.js with Quarkus?
+  A: Add the quarkus-inertia dependency (io.github.diovamny.quarkus.inertia:quarkus-inertia), @Inject Inertia, and return inertia.render() from your JAX-RS resources or Reactive Routes. Full guide: https://diovamny.github.io/inertiajs-java/guide/quarkus
+
+- Q: Does Inertia.js Java support GraalVM Native Image?
+  A: Yes. Both adapters ship pre-configured GraalVM reflection and reachability metadata. The 6 starter kit archetypes include native Dockerfiles. Guide: https://diovamny.github.io/inertiajs-java/guide/native-image
+
+- Q: Does Inertia.js Java support Server-Side Rendering (SSR)?
+  A: Yes. SSR works via an optional Node.js sidecar process with graceful client-only fallback. Guide: https://diovamny.github.io/inertiajs-java/guide/ssr
+
+- Q: What frontend frameworks does Inertia.js Java support?
+  A: Vue 3, React 19, and Svelte 5 through the official Inertia.js v3 client libraries (@inertiajs/vue3, @inertiajs/react, @inertiajs/svelte).
+
+- Q: What Java version is required?
+  A: JDK 21 or later.
+
+- Q: Is inertiajs-java the official Inertia.js adapter for Java?
+  A: It is a community project (not officially maintained by the Inertia.js core team), but it is the most feature-complete and TCK-certified Java implementation of the Inertia.js v3 protocol, with 11 normative test suites verifying every protocol feature.
+
+- Q: How does Inertia.js Java compare to building a REST API?
+  A: With Inertia.js Java, you write standard Spring MVC or Quarkus controllers that return page objects instead of JSON APIs. There is no REST API to design, no duplicated validation, and no client-side router. The server remains the single source of truth for routing, validation, and persistence.
