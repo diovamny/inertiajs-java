@@ -49,7 +49,7 @@ scenarios:
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
-    notes: "Append observed on both stacks. Fase E: deferred exclusion+metadata, except-once omission + client retention, merge-append-dedup-by-id proven on React/Svelte x Spring/REST (15/15 x4); rescue and scroll client depth verified on Spring MVC + Quarkus REST (2026-11-09: X-Force-Success rescue slot, cursor append, window.scrollY restored after goBack())"
+    notes: "Append observed on both stacks. Fase E: deferred exclusion+metadata, except-once omission + client retention, merge-append-dedup-by-id proven on React/Svelte x Spring/REST (15/15 x4); rescue and scroll client depth verified on Spring MVC + Quarkus REST (2026-11-29: X-Force-Success rescue slot, cursor append, documentScrollPosition saved in history state and appended rows restored after goBack())"
   - id: E2E-06-instant-visits
     description: "sharedProps persist/update/exclude/collision (PROTO-057B)"
     spec: "e2e/inertia-contracts.spec.ts + e2e/feature-matrix.spec.ts (/e2e-probe)"
