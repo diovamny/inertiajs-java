@@ -18,6 +18,7 @@ class SsrEndpointValidatorTest {
         when(config.versionStrategy()).thenReturn("sha256");
         when(config.csrfRefreshPolicy()).thenReturn("always");
         when(config.maxPageBytes()).thenReturn(33554432L);
+        when(config.pageSizeWarningBytes()).thenReturn(2097152L);
         when(config.securityMode()).thenReturn(Optional.empty());
         when(config.securityFailOnFallback()).thenReturn(false);
         when(config.securityAllowDisabledInProduction()).thenReturn(false);

@@ -60,4 +60,44 @@ class SecurityGuardsTest {
         assertEquals("{}", PageSizeGuard.check("{}", -1));
         assertNull(PageSizeGuard.check(null, 1024));
     }
+
+    @Test
+    void warningThresholdDoesNotFailTheRender() {
+        var json = "x".repeat(2048);
+        assertEquals(json, PageSizeGuard.check(json, 4096, 1024, "Users/Index",
+            io.github.diovamny.inertia.core.spi.PageMetricsRecorder.noop()));
+    }
+
+    @Test
+    void metricsRecorderReceivesPageSizesAndOversizedPages() {
+        var recorder = new RecordingPageMetrics();
+        PageSizeGuard.check("x".repeat(2048), 4096, 1024, "Users/Index", recorder);
+        assertEquals(2048L, recorder.sizeBytes);
+        assertEquals("Users/Index", recorder.sizeComponent);
+
+        assertThrows(PageTooLargeException.class,
+            () -> PageSizeGuard.check("x".repeat(2048), 1024, -1, "Users/Index", recorder));
+        assertEquals(1, recorder.oversizedCount);
+        assertEquals("Users/Index", recorder.oversizedComponent);
+    }
+
+    private static class RecordingPageMetrics
+            implements io.github.diovamny.inertia.core.spi.PageMetricsRecorder {
+        long sizeBytes;
+        String sizeComponent;
+        int oversizedCount;
+        String oversizedComponent;
+
+        @Override
+        public void recordPageSize(String component, long bytes) {
+            sizeComponent = component;
+            sizeBytes = bytes;
+        }
+
+        @Override
+        public void recordOversizedPage(String component, long bytes, long maxBytes) {
+            oversizedComponent = component;
+            oversizedCount++;
+        }
+    }
 }

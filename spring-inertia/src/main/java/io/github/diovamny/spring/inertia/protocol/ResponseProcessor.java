@@ -37,6 +37,7 @@ public class ResponseProcessor {
 
     private io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics
         = io.github.diovamny.spring.inertia.metrics.InertiaMetrics.noop();
+    private boolean pageSizeHeadersEnabled;
 
     public ResponseProcessor(PageObjectBuilder pageObjectBuilder, JsonProvider jsonProvider,
             HtmlRenderer htmlRenderer, InertiaProperties properties) {
@@ -54,6 +55,11 @@ public class ResponseProcessor {
         if (metrics != null) {
             this.metrics = metrics;
         }
+    }
+
+    /** Enable development-only {@code X-Inertia-Page-Bytes} response headers. */
+    public void setPageSizeHeadersEnabled(boolean enabled) {
+        this.pageSizeHeadersEnabled = enabled;
     }
 
     /**
@@ -123,8 +129,14 @@ public class ResponseProcessor {
             "X-Inertia", "X-Inertia-Version", "X-Inertia-Partial-Component",
             "X-Inertia-Partial-Data", "X-Inertia-Partial-Except");
         applyCustomHeaders(headers);
+        var rawJson = jsonProvider.toJson(page);
         var body = io.github.diovamny.inertia.core.security.PageSizeGuard.check(
-            jsonProvider.toJson(page), properties.getMaxPageBytes());
+            rawJson, properties.getMaxPageBytes(), properties.getPageSizeWarningBytes(),
+            page.component(), metrics);
+        if (pageSizeHeadersEnabled) {
+            headers.set("X-Inertia-Page-Bytes",
+                Long.toString(io.github.diovamny.inertia.core.security.PageSizeGuard.utf8Bytes(rawJson)));
+        }
         return new InertiaResponse(HttpStatusCode.valueOf(status), headers, body);
     }
 

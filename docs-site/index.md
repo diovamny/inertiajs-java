@@ -32,6 +32,10 @@ features:
     details: Automatic error mapping, named error bags, multi-message arrays and Precognition without extra glue.
 ---
 
+::: warning Inertia.js v3+ only
+This adapter requires `@inertiajs/vue3`, `@inertiajs/react` or `@inertiajs/svelte` >= 3.0.0. Legacy v1.x/v2.x clients (`<div data-page>`) are not supported. See the [client migration guide](https://github.com/diovamny/inertiajs-java/blob/main/docs/migration-from-inertia-v1-v2.md).
+:::
+
 <div class="home-section">
 
 ## The modern monolith, now for Java

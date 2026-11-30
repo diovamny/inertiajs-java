@@ -2,7 +2,11 @@
 
 The server-side Inertia.js v3 adapter for Java. Build single-page Vue, React and Svelte apps with Spring Boot and Quarkus controllers — no REST API required. Published on Maven Central.
 
+> [!IMPORTANT]
+> **Client requirement:** this adapter is **Inertia.js v3+ only** (`@inertiajs/vue3`, `@inertiajs/react`, `@inertiajs/svelte` >= 3.0.0). It does **not** support legacy v1.x/v2.x clients (`<div data-page>`). Migrating an existing app? See the [v1/v2 → v3 client migration guide](docs/migration-from-inertia-v1-v2.md).
+
 [![CI](https://github.com/diovamny/inertiajs-java/actions/workflows/ci.yml/badge.svg)](https://github.com/diovamny/inertiajs-java/actions/workflows/ci.yml)
+[![Inertia Client](https://img.shields.io/badge/Inertia%20Client-v3.x%20Only-blue)](https://inertiajs.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Java 21](https://img.shields.io/badge/java-21-blue)](https://adoptium.net/)
 [![Maven Central spring-inertia](https://img.shields.io/maven-central/v/io.github.diovamny.spring.inertia/spring-inertia)](https://central.sonatype.com/artifact/io.github.diovamny.spring.inertia/spring-inertia)

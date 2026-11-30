@@ -95,7 +95,7 @@ the trusted server boundary. See [SSR](/guide/ssr#trust-boundary).
 
 | Area | Status | Notes |
 |---|---|---|
-| Legacy v1/v2 protocol | Not supported | No opt-in; v3-pure only |
+| Legacy v1/v2 client template | Not supported | Rejected at render time; migration guide in repo `docs/migration-from-inertia-v1-v2.md` |
 | DevTools server endpoints | Not supported | ADR-007 |
 | Server-side frontend state | Out of scope | Client responsibility |
 | Automatic JPA entity filtering | Not implemented | Diagnostic guardrails instead: `inertia.guardrails.jpa.mode` |

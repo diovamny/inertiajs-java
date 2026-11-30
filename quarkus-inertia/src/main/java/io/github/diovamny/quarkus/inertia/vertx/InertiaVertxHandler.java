@@ -111,7 +111,8 @@ public class InertiaVertxHandler {
      *
      * <p>Failed Inertia visits are answered with {@code 303} back to the
      * same-origin referer (or the configured fallback) carrying a generic
-     * flash message; other requests keep the legacy {@code 419}.</p>
+     * flash message; other requests pass through unless
+     * {@code inertia.security.non-inertia-csrf-action=reject-419}.</p>
      */
     private boolean handleCsrf(RoutingContext rc) {
         // Adapter-owned validation only: in framework mode quarkus-rest-csrf
@@ -146,10 +147,16 @@ public class InertiaVertxHandler {
                         config.securityCsrfFailurePath());
                 responseWriter.write(rc, Response.status(Response.Status.SEE_OTHER)
                     .header("Location", target).build());
-            } else {
-                responseWriter.write(rc, Response.status(419).entity("CSRF token mismatch").build());
+                return true;
             }
-            return true;
+            if (io.github.diovamny.inertia.core.security.NonInertiaCsrfAction
+                    .parse(config.securityNonInertiaCsrfAction())
+                    == io.github.diovamny.inertia.core.security.NonInertiaCsrfAction.REJECT_419) {
+                responseWriter.write(rc, Response.status(419).entity("CSRF token mismatch").build());
+                return true;
+            }
+            // Unified default: non-Inertia requests pass through to native security.
+            return false;
         }
         return false;
     }

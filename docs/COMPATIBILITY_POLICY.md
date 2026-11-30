@@ -11,6 +11,9 @@ Scope: `0.0.6`, branch `release-0.0.6`. Single source of truth for what
 - The legacy v1/v2 `<div data-page>` template is intentionally unsupported,
   not even opt-in. There is no legacy mode, no `2.x` support row.
 - Server APIs are v3-only. No `legacy` flag will be added to inflate a score.
+- A root template still containing `<div data-page=...>` is rejected at render
+  time with `InertiaLegacyTemplateException`. See
+  [client migration](migration-from-inertia-v1-v2.md).
 
 ## 2. Stable transports (Reactive Routes is stable since the previous release)
 
@@ -21,6 +24,11 @@ Reactive graduation completed with the Fase F fixes (no event-loop blocking,
 no split package) together with full I100; the 30-day clock was replaced by
 fixes-now plus `reactive-stress` evidence (decision 2026-09-24, recorded
 here instead of silent compliance).
+
+**CSRF scope:** the adapter CSRF bridge owns Inertia visits only. State-changing
+requests without `X-Inertia: true` pass through on all three transports; native
+Spring/Quarkus security owns them. `inertia.security.non-inertia-csrf-action=reject-419`
+is an explicit opt-in for applications that want the old reactive pre-handler posture.
 
 ## 3. The three measurements (C100 / I100 / R100)
 

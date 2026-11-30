@@ -4,6 +4,12 @@
 
 ### Added
 
+- Unified CSRF posture: non-Inertia state-changing requests pass through on
+  Spring MVC, Quarkus REST and Quarkus Reactive; `reject-419` is opt-in.
+- Page-size early warning (`inertia.page-size-warning-bytes`), Micrometer
+  metrics and dev `X-Inertia-Page-Bytes` headers.
+- v3-only compatibility banner and a client migration guide for v1/v2 apps;
+  legacy `<div data-page>` templates fail fast at render time.
 - JPA prop guardrails: `inertia.guardrails.jpa.mode=warn|error|disabled` on both
   adapters, with `[INERTIA-JPA-001]` diagnostics, fail-fast mode and an OSIV
   startup warning in Spring. `inertia-core` stays JPA-agnostic.

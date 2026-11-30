@@ -349,6 +349,17 @@ public interface InertiaConfig {
     String securityCsrfFailurePath();
 
     /**
+     * How state-changing non-Inertia requests are treated by the adapter CSRF
+     * bridge. Default {@code pass-through}: framework security owns them.
+     * <p>Property: {@code inertia.security.non-inertia-csrf-action}.</p>
+     *
+     * @return {@code pass-through} or {@code reject-419}
+     */
+    @WithName("security.non-inertia-csrf-action")
+    @WithDefault("pass-through")
+    String securityNonInertiaCsrfAction();
+
+    /**
      * Flash key carrying the CSRF-expiry message.
      * <p>Property: {@code inertia.security.csrf-flash-key}.</p>
      *
@@ -512,6 +523,16 @@ public interface InertiaConfig {
     @WithName("max-page-bytes")
     @WithDefault("33554432")
     long maxPageBytes();
+
+    /**
+     * Early-warning page size in bytes. Negative disables the warning.
+     * <p>Property: {@code inertia.page-size-warning-bytes}.</p>
+     *
+     * @return the warning threshold, default {@code 2097152} (2 MiB)
+     */
+    @WithName("page-size-warning-bytes")
+    @WithDefault("2097152")
+    long pageSizeWarningBytes();
 
     /**
      * Whether the ETag lazy-response optimization is enabled.

@@ -84,7 +84,7 @@ fields are omitted when empty, so a simple page stays small.
 | `304` | Conditional request matched the ETag |
 | `409` | Version mismatch, external redirect on an Inertia visit, or authentication challenge |
 | `413` | Serialized page exceeds `inertia.max-page-bytes` |
-| `419` | Legacy CSRF failure on non-Inertia Quarkus requests |
+| `419` | Opt-in CSRF failure for non-Inertia requests (`reject-419`); default pass-through |
 | `422` | Validation failure on a Precognition request |
 | `500` | Error page (`inertia.error-status`) |
 

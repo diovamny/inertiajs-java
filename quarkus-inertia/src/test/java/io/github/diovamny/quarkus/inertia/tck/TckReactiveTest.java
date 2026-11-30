@@ -49,7 +49,7 @@ class TckReactiveTest {
         "get-issues-xsrf-cookie",
         "inertia-post-without-token-is-rejected",
         "inertia-post-with-wrong-token-is-rejected",
-        "plain-post-without-token-diverges",
+        "plain-post-without-token-passes-through",
         "invalid-submit-redirects-back",
         "invalid-submit-flashes-errors",
         "named-bag-submit-redirects-back",

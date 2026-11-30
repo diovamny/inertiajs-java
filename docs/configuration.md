@@ -22,7 +22,8 @@ each property.
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |
 | `inertia.bigint-enabled` | `false` | ✅ | ✅ | Serialize unsafe 64-bit integers (and `BigInteger` values beyond 2^53 − 1) as `{"$bigint":"..."}` markers plus `preserveBigIntegers: true` on the page. Can be overridden per response with `inertia.preserveBigIntegers(true/false)`. |
 | `inertia.guardrails.jpa.mode` | `warn` | ✅ | ✅ | Diagnostic guardrail for raw JPA entities/proxies in props: `warn`, `error` or `disabled`. See [props security](props-security-guide.md). |
-| `inertia.csrf-enabled` | `true` | ✅ | ✅ | XSRF-TOKEN cookie synchronization. Invalid Inertia visits fail with `303` + `Location` + flash (same default in Spring and Quarkus); non-Inertia requests pass through in the Spring adapter and keep legacy `419` in the Quarkus reactive pre-handler. |
+| `inertia.csrf-enabled` | `true` | ✅ | ✅ | XSRF-TOKEN cookie synchronization. Invalid Inertia visits fail with `303` + `Location` + flash on all transports. |
+| `inertia.security.non-inertia-csrf-action` | `pass-through` | ✅ | ✅ | Non-Inertia state-changing requests pass through on all transports; `reject-419` is an opt-in for Quarkus reactive pre-handlers. |
 | `inertia.root-view` | _(unset)_ | ✅ | ✅ | Explicit view name for the root view; defaults to `root-template`. |
 | `inertia.flash-keys` | _(empty)_ | ✅ | ✅ | Comma-separated session keys flashed with every page. |
 | `inertia.session.enabled` | `true` | ➖ | ✅ | Quarkus only: auto-register a Vert.x `SessionHandler` for flash and session-based CSRF. Set `false` (WARN at startup) when the application registers its own `SessionHandler`. Spring requires nothing: the HTTP session is available out of the box. |
@@ -32,6 +33,7 @@ each property.
 | `inertia.error-component` | `ErrorPage` | ✅ | ✅ | Component rendered for error pages. |
 | `inertia.error-details-enabled` | `false` | ✅ | ✅ | Include exception details in error responses (development only). |
 | `inertia.max-page-bytes` | `33554432` (32 MiB) | ✅ | ✅ | Max serialized page size; larger pages fail closed with `413` (`-1` disables). |
+| `inertia.page-size-warning-bytes` | `2097152` (2 MiB) | ✅ | ✅ | Early warning threshold; emits `[INERTIA-PERF-WARN]` before the hard limit (`-1` disables). |
 | `inertia.lazy-etag-enabled` | `true` | ✅ | ✅ | ETag / `304` handling. |
 | `inertia.use-qute` | `false` | ➖ | ✅ | Quarkus only: render the root template with Qute (needs `quarkus-qute`). |
 | `inertia.convention-routing-enabled` | `false` | ✅ | ✅ | Auto-resolve component names by convention. |

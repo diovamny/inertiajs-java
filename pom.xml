@@ -5,7 +5,7 @@
   <version>0.0.6</version>
   <packaging>pom</packaging>
   <name>Inertia.js Java Ecosystem</name>
-  <description>Inertia.js v3 server-side adapter for Java: Spring Boot 4.1 and Quarkus 3.40. Build Vue, React and Svelte SPAs without a REST API.</description>
+  <description>Inertia.js v3+ only server-side adapter for Java: Spring Boot 4.1 and Quarkus 3.40. Build Vue, React and Svelte SPAs without a REST API. No v1/v2 client compatibility.</description>
   <!-- Repository: https://github.com/diovamny/inertiajs-java -->
   <url>https://diovamny.github.io/inertiajs-java/</url>
     <licenses>

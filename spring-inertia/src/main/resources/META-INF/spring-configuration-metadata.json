@@ -54,6 +54,12 @@
       "description": "Whether prop keys are converted from camelCase to snake_case."
     },
     {
+      "name": "inertia.security.non-inertia-csrf-action",
+      "type": "java.lang.String",
+      "defaultValue": "pass-through",
+      "description": "Adapter CSRF policy for state-changing non-Inertia requests: pass-through or reject-419."
+    },
+    {
       "name": "inertia.guardrails.jpa.mode",
       "type": "java.lang.String",
       "defaultValue": "warn",

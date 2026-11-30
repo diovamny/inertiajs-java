@@ -199,8 +199,11 @@ quarkus.rest-csrf.token-header-name=X-XSRF-TOKEN
 quarkus.rest-csrf.cookie-http-only=false
 ```
 
-With that list, a `POST /contacts` without a valid `X-XSRF-TOKEN` answers `419`
-(or the configured failure) instead of reaching the handler. The official client
+With that list, framework CSRF owns those `@Route` prefixes. An Inertia visit
+without a valid `X-XSRF-TOKEN` answers `303 + flash`; a non-Inertia write passes
+through the adapter by default and is rejected by the framework's own policy.
+Set `inertia.security.non-inertia-csrf-action=reject-419` only if you want the
+adapter pre-handler to answer `419` for non-Inertia writes. The official client
 echoes the cookie automatically.
 
 Rules:
@@ -236,7 +239,7 @@ application-scoped and shared by every request.
 |---|---|---|---|
 | Handshake, partials, deferred, once | ✅ | ✅ | ✅ |
 | Redirects `302`/`303`/`409` and versioning | ✅ | ✅ | ✅ |
-| CSRF `303` + flash, `419` | ✅ | ✅ | ✅ |
+| CSRF `303` + flash, non-Inertia pass-through | ✅ | ✅ | ✅ |
 | Validation bags and multi-message arrays | ✅ | ✅ | ✅ |
 | Merge, append, nested routes, reset | ✅ | ✅ | ✅ |
 | Scroll metadata and infinite-scroll intent | ✅ | ✅ | ✅ |

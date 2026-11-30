@@ -195,7 +195,8 @@ java.time.Duration.ofSeconds(10);
     }
 
     private String renderTemplate(PageObject page, String json, String ssrBody, String ssrHead) {
-        io.github.diovamny.inertia.core.security.PageSizeGuard.check(json, config.maxPageBytes());
+        io.github.diovamny.inertia.core.security.PageSizeGuard.check(json,
+            config.maxPageBytes(), config.pageSizeWarningBytes(), page.component(), metrics);
         if (useQute()) {
             return renderWithQute(page, json, ssrBody, ssrHead);
         }
@@ -226,6 +227,7 @@ java.time.Duration.ofSeconds(10);
 
     private String renderWithPlaceholders(PageObject page, String json, String ssrBody, String ssrHead) {
         String template = getTemplateForCurrentRequest();
+        io.github.diovamny.inertia.core.compat.LegacyBootstrapDetector.assertNotLegacyTemplate(template);
         // v3-pure: the page object travels exactly once, in the script tag.
         // The legacy __INERTIA_PAGE__ placeholder (v1/v2 data-page attribute)
         // is blanked, exactly like the Spring adapter does.

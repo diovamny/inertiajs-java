@@ -176,6 +176,9 @@ public class InertiaProperties {
         /** Safe fallback path for CSRF-failure redirects (default {@code /}). */
         private String csrfFailurePath = "/";
 
+        /** Non-Inertia CSRF policy: {@code pass-through} or {@code reject-419}. */
+        private String nonInertiaCsrfAction = "pass-through";
+
         /** Flash key carrying the CSRF-expiry message. */
         private String csrfFlashKey = "error";
 
@@ -240,6 +243,14 @@ public class InertiaProperties {
 
         public void setCsrfFailurePath(String csrfFailurePath) {
             this.csrfFailurePath = csrfFailurePath;
+        }
+
+        public String getNonInertiaCsrfAction() {
+            return nonInertiaCsrfAction;
+        }
+
+        public void setNonInertiaCsrfAction(String nonInertiaCsrfAction) {
+            this.nonInertiaCsrfAction = nonInertiaCsrfAction;
         }
 
         public String getCsrfFlashKey() {
@@ -369,6 +380,9 @@ public class InertiaProperties {
 
     /** Max serialized page size in bytes (413 beyond it; negative disables). */
     private long maxPageBytes = 33554432L;
+
+    /** Early-warning page size in bytes (negative disables the warning). */
+    private long pageSizeWarningBytes = 2097152L;
 
     /** Whether to include exception details in error responses. */
     private boolean errorDetailsEnabled = false;
@@ -686,6 +700,14 @@ public class InertiaProperties {
 
     public void setMaxPageBytes(long maxPageBytes) {
         this.maxPageBytes = maxPageBytes;
+    }
+
+    public long getPageSizeWarningBytes() {
+        return pageSizeWarningBytes;
+    }
+
+    public void setPageSizeWarningBytes(long pageSizeWarningBytes) {
+        this.pageSizeWarningBytes = pageSizeWarningBytes;
     }
 
     public boolean isErrorDetailsEnabled() {

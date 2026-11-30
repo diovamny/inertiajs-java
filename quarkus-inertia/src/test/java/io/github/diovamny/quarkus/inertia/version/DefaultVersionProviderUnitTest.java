@@ -45,6 +45,7 @@ class DefaultVersionProviderUnitTest {
             @Override public String errorComponent() { return "ErrorPage"; }
             @Override public boolean lazyEtagEnabled() { return true; }
             @Override public long maxPageBytes() { return 33554432L; }
+            @Override public long pageSizeWarningBytes() { return 2097152L; }
             @Override public Optional<java.util.List<String>> ssrExcludePaths() { return Optional.empty(); }
             @Override public boolean useQute() { return false; }
             @Override public boolean errorDetailsEnabled() { return false; }
@@ -57,6 +58,7 @@ class DefaultVersionProviderUnitTest {
             @Override public String securityLoginUrl() { return "/login"; }
             @Override public String securityForbiddenComponent() { return "Errors/Forbidden"; }
             @Override public String securityCsrfFailurePath() { return "/"; }
+            @Override public String securityNonInertiaCsrfAction() { return "pass-through"; }
             @Override public String securityCsrfFlashKey() { return "error"; }
             @Override public String securityCsrfFlashMessage() { return "La página expiró. Vuelve a intentarlo."; }
             @Override public String securityCookieSameSite() { return "Lax"; }

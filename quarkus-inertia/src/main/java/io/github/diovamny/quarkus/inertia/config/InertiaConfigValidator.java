@@ -41,6 +41,7 @@ public class InertiaConfigValidator {
         validateSecurity();
         validateCsrfRefreshPolicy(config.csrfRefreshPolicy());
         validateMaxPageBytes(config.maxPageBytes());
+        validatePageSizeWarningBytes(config.pageSizeWarningBytes());
         validateSsrEndpoint();
         validateSession();
         validateJpaGuardrail();
@@ -75,6 +76,14 @@ public class InertiaConfigValidator {
         io.github.diovamny.inertia.core.ssr.SsrEndpointPolicy.validate(
             config.ssrUrl(), config.ssrRemoteEnabled(),
             config.ssrAllowedHosts().orElse(java.util.List.of()));
+    }
+
+    private static void validatePageSizeWarningBytes(long warningBytes) {
+        if (warningBytes != -1 && warningBytes <= 0) {
+            throw new IllegalArgumentException(
+                "inertia.page-size-warning-bytes must be -1 (disable) or a positive byte count, got: "
+                    + warningBytes);
+        }
     }
 
     private static void validateMaxPageBytes(long maxPageBytes) {

@@ -22,7 +22,13 @@ v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
   (server-side only); sidecar-reported browser details travel inside render
   payloads, not in the classification.
 - **Legacy v1/v2 root template** (`<div data-page>`): intentionally
-  unsupported, not even opt-in (v3-pure, −59% bootstrap bytes). No legacy API.
+  unsupported, not even opt-in (v3-pure, −59% bootstrap bytes). It is rejected
+  at render time with `InertiaLegacyTemplateException`. Migration path:
+  [client upgrade guide](migration-from-inertia-v1-v2.md). No legacy API.
+- **Automatic 419 for non-Inertia CSRF failures**: removed from the default
+  posture. All transports pass non-Inertia writes through to native framework
+  security; `inertia.security.non-inertia-csrf-action=reject-419` restores the
+  old reactive behavior explicitly.
 
 ## Transports and platforms (Reactive Routes is stable since the previous release)
 

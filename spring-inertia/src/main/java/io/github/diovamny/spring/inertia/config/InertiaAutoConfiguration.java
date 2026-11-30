@@ -196,9 +196,13 @@ public class InertiaAutoConfiguration {
     @Scope(value = WebApplicationContext.SCOPE_REQUEST, proxyMode = ScopedProxyMode.TARGET_CLASS)
     public ResponseProcessor responseProcessor(PageObjectBuilder pageObjectBuilder,
             JsonProvider jsonProvider, HtmlRenderer htmlRenderer, InertiaProperties properties,
-            io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics) {
+            io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics,
+            org.springframework.core.env.Environment environment) {
         var processor = new ResponseProcessor(pageObjectBuilder, jsonProvider, htmlRenderer, properties);
         processor.setMetrics(metrics);
+        boolean devOrTest = java.util.Arrays.stream(environment.getActiveProfiles())
+            .anyMatch(p -> "dev".equalsIgnoreCase(p) || "test".equalsIgnoreCase(p));
+        processor.setPageSizeHeadersEnabled(devOrTest);
         return processor;
     }
 

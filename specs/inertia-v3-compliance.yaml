@@ -315,7 +315,7 @@ entries:
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
     test_ref: "CsrfIntegrationTest (Spring), CsrfQuarkusTest (Quarkus)"
-    notes: "303 + Location + flash on Inertia visits in both adapters; 419 only for non-Inertia requests in the Quarkus reactive pre-handler (Spring adapter passes non-Inertia through); never X-Inertia-Location on CSRF"
+    notes: "303 + Location + flash on Inertia visits in all transports; non-Inertia state-changing requests pass through everywhere by default (inertia.security.non-inertia-csrf-action=reject-419 is opt-in); never X-Inertia-Location on CSRF"
   - id: PROTO-039
     section: "HTML"
     description: "Safe JSON encoding in script context"

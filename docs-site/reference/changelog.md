@@ -8,6 +8,10 @@ affect application code and documentation.
 
 ### Added
 
+- Unified non-Inertia CSRF pass-through across all transports, with opt-in
+  `reject-419`.
+- Page-size early warning, Micrometer metrics and dev-only page-byte headers.
+- Explicit v3-only banner and a v1/v2 client migration guide.
 - Diagnostic JPA prop guardrails (`inertia.guardrails.jpa.mode`) with warn,
   error and disabled modes, plus an OSIV startup warning on Spring.
 - Props security guidance covering records, projections and context-aware DTOs.

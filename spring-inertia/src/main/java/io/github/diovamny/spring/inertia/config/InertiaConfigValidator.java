@@ -21,6 +21,7 @@ public class InertiaConfigValidator {
         validateVersionStrategy(properties.getVersionStrategy());
         validateStatus(properties.getErrorStatus());
         validateMaxPageBytes(properties.getMaxPageBytes());
+        validatePageSizeWarningBytes(properties.getPageSizeWarningBytes());
         validateRootTemplate(properties.getRootTemplate());
         validateRootView(properties.getRootView());
         validateCsrfRefreshPolicy(properties.getCsrfRefreshPolicy());
@@ -159,6 +160,14 @@ public class InertiaConfigValidator {
             throw new IllegalArgumentException(
                 "inertia.max-page-bytes must be -1 (disable) or a positive byte count, got: "
                     + maxPageBytes);
+        }
+    }
+
+    private static void validatePageSizeWarningBytes(long warningBytes) {
+        if (warningBytes != -1 && warningBytes <= 0) {
+            throw new IllegalArgumentException(
+                "inertia.page-size-warning-bytes must be -1 (disable) or a positive byte count, got: "
+                    + warningBytes);
         }
     }
 
