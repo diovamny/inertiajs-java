@@ -36,15 +36,36 @@ inertia.guardrails.jpa.mode=error  # throws InertiaJpaSerializationException
 inertia.guardrails.jpa.mode=disabled
 ```
 
+Both adapters also expose the same traversal options:
+
+```properties
+inertia.guardrails.jpa.depth=shallow     # or recursive
+inertia.guardrails.jpa.max-depth=5       # 1-10, recursive only
+inertia.guardrails.jpa.collection-sample-limit=5  # 1-100, recursive only
+```
+
 Behavior:
 
-- The inspection checks only the **top-level props map** and samples the
-  **first element** of a collection or array: O(K) per page, where K is the
-  number of root prop keys. It never drains a lazy collection.
+- Both adapters inspect **after all props have been resolved** — deferred,
+  optional and live props included — and immediately before the `PageObject`
+  is created. An entity produced by a `Supplier` cannot bypass the guardrail.
+- With `depth=shallow` (default) the inspection checks the **top-level props
+  map** and samples the **first element** of a collection or array: O(K) per
+  page, where K is the number of root prop keys.
+- With `depth=recursive` it walks nested maps, collections, arrays and Java
+  record components up to `max-depth`, sampling at most
+  `collection-sample-limit` elements per collection. Cycles are detected by
+  object identity.
+- An uninitialized Hibernate `PersistentCollection` is reported immediately;
+  the guardrail never calls `iterator()`, `size()` or `toArray()` on it, so it
+  cannot cause N+1 queries or `LazyInitializationException`.
+- Detection uses canonical annotation FQCNs (`Entity`, `Table`,
+  `MappedSuperclass`, `Embeddable`) across the class hierarchy and typed
+  Hibernate interfaces, not fragile class-name heuristics.
 - `warn` emits `[INERTIA-JPA-001]` with remediation advice and still renders.
-- `error` throws before the page object is serialized; CI and tests fail fast.
-- `disabled` is a single boolean comparison (the production default posture if
-  you deliberately choose it).
+- `error` throws `InertiaJpaSerializationException` before serialization; CI
+  and tests fail fast.
+- `disabled` is a single boolean comparison.
 - `inertia-core` has no JPA/Hibernate dependency. Detection is conditional on
   those classes being present, so JDBC, jOOQ, MongoDB and R2DBC apps pay
   nothing.
@@ -132,5 +153,6 @@ partial reload that requests them.
 - [ ] DTOs/records/projections expose only fields the client needs.
 - [ ] `spring.jpa.open-in-view=false` in production services.
 - [ ] `inertia.guardrails.jpa.mode=error` in CI/test profiles.
+- [ ] `inertia.guardrails.jpa.depth=recursive` when props contain nested DTOs.
 - [ ] Bidirectional relations are mapped explicitly, never serialized whole.
 - [ ] Write paths use `PrecognitionGuard.assertMutationsAllowed()` where relevant.

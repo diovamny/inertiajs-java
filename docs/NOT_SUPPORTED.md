@@ -1,6 +1,6 @@
 # What is NOT supported (yet) and why
 
-Honest scope for `0.0.6` (branch `release-0.0.6`). Each item links its tracking row in
+Honest scope for `0.0.7` (branch `release-0.0.7`). Each item links its tracking row in
 [`specs/inertia-v3-compliance.yaml`](../specs/inertia-v3-compliance.yaml)
 or its release task. Policy: [`COMPATIBILITY_POLICY.md`](COMPATIBILITY_POLICY.md).
 v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
@@ -9,14 +9,16 @@ v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
 
 - **Explicit `append()` API** (`PROTO-054B`, `TESTED`): `MergePlan` +
   `mergeable().append().prepend().matchOn()` con TCK en 3 transportes y
-  E2E Vue/Spring; resto de celdas E2E en M4b.
+  verificado en todas las celdas E2E (`E2E-05`). No se soportan sintaxis no
+  normativas ni mutaciones directas sin `MergePlan`.
 - **Multiple messages per field** (`PROTO-053B`, `TESTED`): `ValidationErrors`
-  + `inertia.validation.all-errors` (default `false` = legacy
+  + `inertia.validation.all-errors` (default `false` = compatibilidad
   `Map<field, message>`; `true` = arrays ordenados) en flash, bags y
-  Precognition, mismo JSON en 3 transportes; E2E Vue/Spring verde, resto en M4b.
+  Precognition, con el mismo JSON en los 3 transportes y verificado en todas las
+  celdas E2E (`E2E-04`).
 - **Instant-visits `sharedProps` client behavior** (`PROTO-057B`,
-  `IMPLEMENTADO`): el campo se serializa (`PROTO-057A`); observado por
-  cliente oficial solo en Vue/Spring (M4a); E2E completo en M4b.
+  `E2E_VERIFICADO`): el campo se serializa (`PROTO-057A`) y el comportamiento del
+  cliente oficial se encuentra verificado en las 9 celdas E2E (`E2E-06`).
 - **`browserApi` / `sourceLocation` in SSR failures**: local failures
   classify as `unreachable / timeout / error-status / unknown` with hints
   (server-side only); sidecar-reported browser details travel inside render
@@ -30,14 +32,14 @@ v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
   security; `inertia.security.non-inertia-csrf-action=reject-419` restores the
   old reactive behavior explicitly.
 
-## Transports and platforms (Reactive Routes is stable since the previous release)
+## Transports and platforms (Reactive Routes is stable)
 
 - **Quarkus Reactive Routes**: stable target, same contract as Spring MVC and
   Quarkus REST. Graduation completed with the Fase F fixes (no event-loop
-  blocking, no split package) plus full I100 — no 30-day wait, fixes now.
-  Evidence: TCK on 3 transports + `reactive-stress` green, E2E Vue cells in
-  M4b. Any remaining divergence is a `NO_APLICA` row with justification or
-  an open P0/P1 bug — see [reactive parity](reactive-parity.md).
+  blocking, no split package) plus full I100. Evidence: TCK on 3 transports +
+  `reactive-stress` green, and verified in all 9 E2E cells. Any remaining
+  divergence is a `NO_APLICA` row with justification or an open P0/P1 bug — see
+  [reactive parity](reactive-parity.md).
 - **Inertia DevTools Server Protocol**: intentionally out of scope. The
   Inertia DevTools browser extension defines server endpoints and internal
   hook introspection (`/__inertia_devtools`, request-correlation headers,
@@ -61,7 +63,7 @@ v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
   See [Props Security](props-security-guide.md).
 - **Remote SSR sidecars**: supported only with explicit validation
   (`SsrEndpointPolicy`, fail-fast at startup); default posture is
-  `localhost` (see `ssr-setup.md#trust-boundary`). Closes in M5.
+  `localhost` (see `ssr-setup.md#trust-boundary`).
 - **PIT mutation gate on Windows dev machines**: the PIT coverage minion
-  aborts locally (tracked); the release gate runs it blocking on Linux CI
-  (M8 makes PIT + SCA fail-closed with SBOM per release).
+  aborts locally on some Windows setups; the release gate runs it blocking on Linux CI
+  with SBOM generated per release.

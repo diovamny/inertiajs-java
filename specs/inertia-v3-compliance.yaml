@@ -1,4 +1,4 @@
-# Inertia.js v3 protocol compliance — single source of truth (release-0.0.6, P100-01).
+# Inertia.js v3 protocol compliance — single source of truth (release-0.0.7, P100-01).
 # docs/protocol-compatibility.md is GENERATED from this file by
 # scripts/generate-compatibility-matrix.mjs. Do not edit the markdown by hand.
 # Statuses: NO_EVALUADO | PARCIAL | IMPLEMENTADO | TCK_VERIFICADO (TESTED alias)

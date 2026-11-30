@@ -13,6 +13,21 @@ Artifacts are published to Maven Central as `io.github.diovamny.spring.inertia`
 and `io.github.diovamny.quarkus.inertia` (group `io.github.diovamny`). Bump the version
 in your `pom.xml`; no code changes are needed for patch releases.
 
+## 0.0.6 → 0.0.7
+
+- **Unified CSRF posture**: Non-Inertia state-changing requests pass through on
+  Spring MVC, Quarkus REST and Quarkus Reactive; `inertia.security.non-inertia-csrf-action=reject-419`
+  is an explicit opt-in for applications that require the previous behavior.
+- **JPA prop guardrails**: `inertia.guardrails.jpa.mode=warn|error|disabled` on both
+  adapters, providing `[INERTIA-JPA-001]` diagnostics, fail-fast error mode, and
+  an OSIV startup warning in Spring.
+- **Page-size early warning**: Configurable `inertia.page-size-warning-bytes`,
+  accompanied by Micrometer metrics and dev `X-Inertia-Page-Bytes` headers.
+- **v3-only root template fail-fast**: Legacy `<div data-page>` templates are
+  strictly rejected at render time with `InertiaLegacyTemplateException`.
+- **Precognition conformance & Live Props paridad**: Precognition rows (`PROTO-PRE-01..06`)
+  and full Live Props verification on all 9 client × transport cells.
+
 ## 0.0.5 → 0.0.6
 
 - **Quarkus session auto-provisioned (behavior change)**: `quarkus-inertia`
@@ -119,9 +134,9 @@ SSR contract suite on 2026-09-25: server-render + hydrate + CSR fallback).
 mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.3.1:generate \
   -DarchetypeCatalog=local \
   -DarchetypeGroupId=io.github.diovamny \
-  -DarchetypeArtifactId=inertia-spring-react-archetype -DarchetypeVersion=0.0.6 \
+  -DarchetypeArtifactId=inertia-spring-react-archetype -DarchetypeVersion=0.0.7 \
   -DgroupId=com.acme -DartifactId=hello-inertia -Dpackage=com.acme.hello \
-  -DappName="Hello Inertia" -DinertiaAdapterVersion=0.0.6 \
+  -DappName="Hello Inertia" -DinertiaAdapterVersion=0.0.7 \
   -DjavaVersion=21 -DframeworkVersion=4.1.1
 cd hello-inertia/src/main/webui && npm install && npm run build && npm run build:ssr
 ```

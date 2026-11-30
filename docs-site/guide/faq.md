@@ -17,7 +17,7 @@ Install it with:
 <dependency>
     <groupId>io.github.diovamny.spring.inertia</groupId>
     <artifactId>spring-inertia</artifactId>
-    <version>0.0.6</version>
+    <version>0.0.7</version>
 </dependency>
 ```
 
@@ -25,7 +25,7 @@ Install it with:
 <dependency>
     <groupId>io.github.diovamny.quarkus.inertia</groupId>
     <artifactId>quarkus-inertia</artifactId>
-    <version>0.0.6</version>
+    <version>0.0.7</version>
 </dependency>
 ```
 
@@ -116,7 +116,7 @@ See the [Validation guide](/guide/validation) and [Forms guide](/guide/forms).
 
 ## What are Live Props?
 
-Live Props (introduced in v0.0.6) bring real-time data updates to your Inertia pages. The adapter supports:
+Live Props bring real-time data updates to your Inertia pages. The adapter supports:
 
 - **Public, private, and presence channels**
 - **Event listeners** for server-pushed updates

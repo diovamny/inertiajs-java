@@ -606,4 +606,28 @@ public interface InertiaConfig {
     @WithName("guardrails.jpa.mode")
     @WithDefault("warn")
     String jpaGuardrailMode();
+
+    /**
+     * JPA guardrail traversal: {@code shallow} (default) or {@code recursive}.
+     * <p>Property: {@code inertia.guardrails.jpa.depth}.</p>
+     */
+    @WithName("guardrails.jpa.depth")
+    @WithDefault("shallow")
+    String jpaGuardrailDepth();
+
+    /**
+     * Maximum nesting depth for recursive JPA inspection (1-10).
+     * <p>Property: {@code inertia.guardrails.jpa.max-depth}.</p>
+     */
+    @WithName("guardrails.jpa.max-depth")
+    @WithDefault("5")
+    int jpaGuardrailMaxDepth();
+
+    /**
+     * Elements sampled per collection by recursive JPA inspection (1-100).
+     * <p>Property: {@code inertia.guardrails.jpa.collection-sample-limit}.</p>
+     */
+    @WithName("guardrails.jpa.collection-sample-limit")
+    @WithDefault("5")
+    int jpaGuardrailCollectionSampleLimit();
 }

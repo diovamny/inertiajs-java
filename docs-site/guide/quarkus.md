@@ -20,7 +20,7 @@ CSRF.
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <dependency>
@@ -48,7 +48,7 @@ Quarkus binds the same `inertia.*` prefix as Spring. Do **not** write
 
 ## Auto-provisioned Vert.x session
 
-Since 0.0.6 the adapter registers a Vert.x `SessionHandler` with
+The adapter registers a Vert.x `SessionHandler` with
 `order(-2)` on every router when `inertia.session.enabled=true` (the default).
 The handler uses a `LocalSessionStore` and makes flash messages and
 session-based CSRF work without manual wiring.

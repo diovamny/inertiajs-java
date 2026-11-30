@@ -66,6 +66,24 @@
       "description": "Diagnostic guardrail for raw JPA entities/proxies in Inertia props: warn, error or disabled."
     },
     {
+      "name": "inertia.guardrails.jpa.depth",
+      "type": "java.lang.String",
+      "defaultValue": "shallow",
+      "description": "Guardrail traversal depth: shallow (top-level) or recursive (bounded nested inspection)."
+    },
+    {
+      "name": "inertia.guardrails.jpa.max-depth",
+      "type": "java.lang.Integer",
+      "defaultValue": 5,
+      "description": "Maximum nesting depth for recursive JPA guardrail inspection (1-10)."
+    },
+    {
+      "name": "inertia.guardrails.jpa.collection-sample-limit",
+      "type": "java.lang.Integer",
+      "defaultValue": 5,
+      "description": "Number of collection elements sampled by the recursive JPA guardrail (1-100)."
+    },
+    {
       "name": "inertia.csrf-enabled",
       "type": "java.lang.Boolean",
       "defaultValue": true,

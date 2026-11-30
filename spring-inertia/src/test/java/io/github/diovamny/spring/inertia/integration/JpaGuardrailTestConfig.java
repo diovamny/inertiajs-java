@@ -1,9 +1,6 @@
 package io.github.diovamny.spring.inertia.integration;
 
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import jakarta.persistence.Entity;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -25,14 +22,13 @@ public class JpaGuardrailTestConfig {
     @Bean
     @Primary
     public PropGuardrail forcedJpaGuardrail(InertiaProperties properties) {
+        var jpa = properties.getGuardrails().getJpa();
         return new JpaEntityGuardrail(
-            JpaEntityGuardrail.parse(properties.getGuardrails().getJpa().getMode()), true);
-    }
-
-    /** Test-only stand-in for jakarta.persistence.Entity (same simple name). */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.TYPE)
-    public @interface Entity {
+            JpaEntityGuardrail.parse(jpa.getMode()),
+            JpaEntityGuardrail.parseDepth(jpa.getDepth()),
+            jpa.getMaxDepth(),
+            jpa.getCollectionSampleLimit(),
+            true);
     }
 
     @Entity

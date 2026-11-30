@@ -70,7 +70,7 @@ Add the optional integration artifact:
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia-security</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 ```
 
@@ -154,7 +154,7 @@ the authorization barrier.
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia-security</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <dependency>

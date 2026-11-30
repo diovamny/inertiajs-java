@@ -75,6 +75,9 @@ class InertiaConfigUnitTest {
             @Override public boolean bigintEnabled() { return false; }
             @Override public boolean sessionEnabled() { return true; }
             @Override public String jpaGuardrailMode() { return "warn"; }
+            @Override public String jpaGuardrailDepth() { return "shallow"; }
+            @Override public int jpaGuardrailMaxDepth() { return 5; }
+            @Override public int jpaGuardrailCollectionSampleLimit() { return 5; }
         };
     }
 

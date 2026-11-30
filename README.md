@@ -59,7 +59,7 @@ React and Svelte on all three transports through public probe fixtures.
 
 | inertiajs-java | Inertia.js client | Spring Boot | Quarkus | Java | Node.js (SSR) |
 |---|---|---|---|---|---|
-| 0.0.6 | 3.11.0 (pinned) | 4.1.x | 3.40.x | 21+ | 20+ |
+| 0.0.7 | 3.11.0 (pinned) | 4.1.x | 3.40.x | 21+ | 20+ |
 
 ## Your controllers. Your routes. Modern components.
 
@@ -185,8 +185,8 @@ public class ContactsRouter {
 > JDBC, Panache blocking); with a reactive client (Hibernate Reactive,
 > MongoDB reactive, REST calls) leave it off.
 >
-> Quarkus Reactive Routes graduates stable inside `0.0.6` (same contract as
-> > Spring MVC and Quarkus REST). The G-17 request-context isolation fix ships
+> Quarkus Reactive Routes is stable (same contract as
+> Spring MVC and Quarkus REST). The G-17 request-context isolation fix ships
 > > with a permanent concurrency regression suite (`InertiaContextLocalsTest`
 > > plus `ReactiveStressTest`) and the `reactive-stress` profile; graduation
 > > completes with the Fase F fixes + full E2E matrix
@@ -372,7 +372,7 @@ sessions and validation on the server.
 <dependency>
       <groupId>io.github.diovamny.spring.inertia</groupId>
       <artifactId>spring-inertia</artifactId>
-      <version>0.0.6</version>
+      <version>0.0.7</version>
 </dependency>
 ```
 
@@ -380,7 +380,7 @@ sessions and validation on the server.
 <dependency>
       <groupId>io.github.diovamny.quarkus.inertia</groupId>
       <artifactId>quarkus-inertia</artifactId>
-      <version>0.0.6</version>
+      <version>0.0.7</version>
 </dependency>
 ```
 
@@ -419,7 +419,7 @@ React 19, TypeScript, Vite, tests and an optional native `Dockerfile`:
 
 | Starter | Command |
 |---|---|
-| Spring Boot + Vue 3 | `mvn -B archetype:generate -DarchetypeGroupId=io.github.diovamny -DarchetypeArtifactId=inertia-spring-vue-archetype -DarchetypeVersion=0.0.6 -DgroupId=com.example -DartifactId=hello-inertia -Dpackage=com.example.hello` |
+| Spring Boot + Vue 3 | `mvn -B archetype:generate -DarchetypeGroupId=io.github.diovamny -DarchetypeArtifactId=inertia-spring-vue-archetype -DarchetypeVersion=0.0.7 -DgroupId=com.example -DartifactId=hello-inertia -Dpackage=com.example.hello` |
 | Spring Boot + React 19 | Same with `-DarchetypeArtifactId=inertia-spring-react-archetype` |
 | Spring Boot + Svelte 5 | Same with `-DarchetypeArtifactId=inertia-spring-svelte-archetype` |
 | Quarkus + Vue 3 | Same with `-DarchetypeArtifactId=inertia-quarkus-vue-archetype` |

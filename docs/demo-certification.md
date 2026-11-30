@@ -1,4 +1,4 @@
-# Demo certification (release-0.0.6, Fase C)
+# Demo certification (release-0.0.7, Fase C)
 
 Every demo must pass, per demo: `package` (Java + `npm ci` + `vite build`
 with pinned clients) → boot → `GET` probe path returns the v3 HTML shell
@@ -71,7 +71,7 @@ wire/partial/lazy contract is certified by `11-live-props.yaml` and
 - Missing Spring Boot BOM in `spring-pingcrm-react` (no managed Hibernate →
   `ClassNotFoundException: net.bytebuddy` at boot); aligned with
   `spring-pingcrm` (`spring-boot-dependencies` 4.1.0).
-- `spring-pingcrm(-react|-svelte)` use `<inertia.version>0.0.6</inertia.version>`
+- `spring-pingcrm(-react|-svelte)` use `<inertia.version>0.0.7</inertia.version>`
   pins like the other demos (checked by `check-versions.mjs` §4, extended).
 - `spring-pingcrm-react|svelte` registered in `examples/spring/pom.xml`
   (were reactor orphans).

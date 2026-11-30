@@ -6,8 +6,7 @@ refresh them. The value is real data, not a subscription token: the resolver
 runs on the initial visit and again whenever a selected partial reload asks
 for it.
 
-Live props were introduced in **0.0.6** and require `@inertiajs/*` **3.11.0**
-on the client.
+Live props require `@inertiajs/*` **3.11.0** on the client.
 
 ## Declaring a live prop
 

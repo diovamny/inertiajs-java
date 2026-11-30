@@ -266,7 +266,6 @@ export default withMermaid(
             {
               text: 'Live Props',
               link: '/guide/live-props',
-              badge: { text: '0.0.6', type: 'tip' },
             },
             { text: 'Partial Reloads', link: '/guide/partial-reloads' },
           ],

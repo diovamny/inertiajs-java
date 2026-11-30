@@ -271,7 +271,7 @@ jobs:
           cache: maven
 
       - name: Install adapters (resolve locally, not from Central)
-        # Same as e2e job: demos need inertia-parent/adapters 0.0.6 installed,
+        # Same as e2e job: demos need inertia-parent/adapters 0.0.7 installed,
         # otherwise the job only passes on a warm Maven cache.
         run: ./mvnw -B -q -DskipTests install
 
@@ -414,12 +414,12 @@ jobs:
           -DarchetypeCatalog=local
           -DarchetypeGroupId=io.github.diovamny
           -DarchetypeArtifactId=${{ matrix.archetype }}
-          -DarchetypeVersion=0.0.6
+          -DarchetypeVersion=0.0.7
           -DgroupId=com.acme
           -DartifactId=hello-inertia
           -Dpackage=com.acme.hello
           -DappName="Hello Inertia"
-          -DinertiaAdapterVersion=0.0.6
+          -DinertiaAdapterVersion=0.0.7
           -DjavaVersion=21
           -DframeworkVersion=${{ matrix.framework-version }}
         working-directory: /tmp
@@ -701,7 +701,7 @@ jobs:
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
       - name: Install adapters (resolve locally, not from Central)
-        # Demos resolve inertia-parent/adapters 0.0.6, which are not published
+        # Demos resolve inertia-parent/adapters 0.0.7, which are not published
         # to Central yet; install the current reactor first (same as examples
         # job). Without this the job only passes on a warm Maven cache.
         run: ./mvnw -B -q -DskipTests install
@@ -831,12 +831,12 @@ jobs:
           -DarchetypeCatalog=local
           -DarchetypeGroupId=io.github.diovamny
           -DarchetypeArtifactId=${{ matrix.archetype }}
-          -DarchetypeVersion=0.0.6
+          -DarchetypeVersion=0.0.7
           -DgroupId=com.acme
           -DartifactId=hello-inertia
           -Dpackage=com.acme.hello
           -DappName="Hello Inertia"
-          -DinertiaAdapterVersion=0.0.6
+          -DinertiaAdapterVersion=0.0.7
           -DjavaVersion=21
           -DframeworkVersion=${{ matrix.framework-version }}
         working-directory: /tmp

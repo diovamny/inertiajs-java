@@ -7,7 +7,7 @@
 - Also known as: inertiajs-java, Inertia Java
 - Author: diovamny
 - License: MIT
-- Current version: 0.0.6
+- Current version: 0.0.7
 
 ## Links
 - [Documentation](https://diovamny.github.io/inertiajs-java/): Full guides, reference and API
@@ -26,7 +26,7 @@
 - Runtime targets: JVM and GraalVM Native Image (AOT)
 
 ## Core Capabilities
-- Full Inertia.js v3 Protocol compliance (TCK: 11 normative suites, 69/69 contract checks, 92/92 official-client interop cells)
+- Full Inertia.js v3 Protocol compliance (TCK: 11 normative suites, 75/75 contract checks, 99/99 official-client interop cells)
 - Zero-API Architecture: controllers return page objects via Inertia.render(), no REST boilerplate
 - Deferred Props, Once Props, Live Props (real-time channels/events/throttle), Partial Reloads
 - Bean Validation error bags, 422/303 redirects, Precognition validation
@@ -78,7 +78,7 @@ Add dependency in `pom.xml`:
 <dependency>
     <groupId>io.github.diovamny.spring.inertia</groupId>
     <artifactId>spring-inertia</artifactId>
-    <version>0.0.6</version>
+    <version>0.0.7</version>
 </dependency>
 ```
 
@@ -114,7 +114,7 @@ Or generate a full starter project with one command:
 mvn -B archetype:generate \
   -DarchetypeGroupId=io.github.diovamny \
   -DarchetypeArtifactId=inertia-spring-vue-archetype \
-  -DarchetypeVersion=0.0.6 \
+  -DarchetypeVersion=0.0.7 \
   -DgroupId=com.example \
   -DartifactId=hello-inertia \
   -Dpackage=com.example.hello
@@ -127,7 +127,7 @@ Add dependency in `pom.xml`:
 <dependency>
     <groupId>io.github.diovamny.quarkus.inertia</groupId>
     <artifactId>quarkus-inertia</artifactId>
-    <version>0.0.6</version>
+    <version>0.0.7</version>
 </dependency>
 ```
 
@@ -162,7 +162,7 @@ Or generate a full starter project:
 mvn -B archetype:generate \
   -DarchetypeGroupId=io.github.diovamny \
   -DarchetypeArtifactId=inertia-quarkus-vue-archetype \
-  -DarchetypeVersion=0.0.6 \
+  -DarchetypeVersion=0.0.7 \
   -DgroupId=com.example \
   -DartifactId=hello-inertia \
   -Dpackage=com.example.hello

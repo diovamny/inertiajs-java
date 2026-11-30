@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.diovamny</groupId>
   <artifactId>inertia-parent</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
   <packaging>pom</packaging>
   <name>Inertia.js Java Ecosystem</name>
   <description>Inertia.js v3+ only server-side adapter for Java: Spring Boot 4.1 and Quarkus 3.40. Build Vue, React and Svelte SPAs without a REST API. No v1/v2 client compatibility.</description>

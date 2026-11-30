@@ -28,6 +28,10 @@
 
 ### Fixed
 
+- JPA guardrail now runs in Quarkus after supplier and live-prop resolution,
+  matching Spring. Recursive mode detects nested entities, uses canonical JPA
+  annotations and typed Hibernate interfaces, and never iterates uninitialized
+  `PersistentCollection` values.
 - `inertia.clear-history` is documented and tested as a shared Spring/Quarkus
   property; the per-request API (`setClearHistory` / `clearHistory`) overrides
   the global value. Both adapters serialize the history flags as explicit

@@ -19,6 +19,10 @@ class SsrEndpointValidatorTest {
         when(config.csrfRefreshPolicy()).thenReturn("always");
         when(config.maxPageBytes()).thenReturn(33554432L);
         when(config.pageSizeWarningBytes()).thenReturn(2097152L);
+        when(config.jpaGuardrailMode()).thenReturn("warn");
+        when(config.jpaGuardrailDepth()).thenReturn("shallow");
+        when(config.jpaGuardrailMaxDepth()).thenReturn(5);
+        when(config.jpaGuardrailCollectionSampleLimit()).thenReturn(5);
         when(config.securityMode()).thenReturn(Optional.empty());
         when(config.securityFailOnFallback()).thenReturn(false);
         when(config.securityAllowDisabledInProduction()).thenReturn(false);

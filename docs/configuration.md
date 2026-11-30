@@ -22,6 +22,9 @@ each property.
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |
 | `inertia.bigint-enabled` | `false` | ✅ | ✅ | Serialize unsafe 64-bit integers (and `BigInteger` values beyond 2^53 − 1) as `{"$bigint":"..."}` markers plus `preserveBigIntegers: true` on the page. Can be overridden per response with `inertia.preserveBigIntegers(true/false)`. |
 | `inertia.guardrails.jpa.mode` | `warn` | ✅ | ✅ | Diagnostic guardrail for raw JPA entities/proxies in props: `warn`, `error` or `disabled`. See [props security](props-security-guide.md). |
+| `inertia.guardrails.jpa.depth` | `shallow` | ✅ | ✅ | `shallow` inspects root props; `recursive` walks nested maps, collections and records. |
+| `inertia.guardrails.jpa.max-depth` | `5` | ✅ | ✅ | Maximum nesting depth in recursive mode (1-10). |
+| `inertia.guardrails.jpa.collection-sample-limit` | `5` | ✅ | ✅ | Elements sampled per collection in recursive mode (1-100). |
 | `inertia.csrf-enabled` | `true` | ✅ | ✅ | XSRF-TOKEN cookie synchronization. Invalid Inertia visits fail with `303` + `Location` + flash on all transports. |
 | `inertia.security.non-inertia-csrf-action` | `pass-through` | ✅ | ✅ | Non-Inertia state-changing requests pass through on all transports; `reject-419` is an opt-in for Quarkus reactive pre-handlers. |
 | `inertia.root-view` | _(unset)_ | ✅ | ✅ | Explicit view name for the root view; defaults to `root-template`. |

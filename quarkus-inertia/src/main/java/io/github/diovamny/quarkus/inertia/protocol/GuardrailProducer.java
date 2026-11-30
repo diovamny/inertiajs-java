@@ -18,6 +18,11 @@ public class GuardrailProducer {
     @Produces
     @ApplicationScoped
     public PropGuardrail propGuardrail() {
-        return new JpaEntityGuardrail(JpaEntityGuardrail.parse(config.jpaGuardrailMode()));
+        return new JpaEntityGuardrail(
+            JpaEntityGuardrail.parse(config.jpaGuardrailMode()),
+            JpaEntityGuardrail.parseDepth(config.jpaGuardrailDepth()),
+            config.jpaGuardrailMaxDepth(),
+            config.jpaGuardrailCollectionSampleLimit(),
+            JpaEntityGuardrail.isJpaPresent());
     }
 }

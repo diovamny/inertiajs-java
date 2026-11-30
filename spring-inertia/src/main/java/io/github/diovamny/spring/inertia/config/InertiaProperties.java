@@ -328,12 +328,45 @@ public class InertiaProperties {
             /** {@code warn} (default), {@code error} or {@code disabled}. */
             private String mode = "warn";
 
+            /** {@code shallow} (default) or {@code recursive}. */
+            private String depth = "shallow";
+
+            /** Maximum nesting depth in recursive mode (1-10). */
+            private int maxDepth = 5;
+
+            /** Elements sampled per collection in recursive mode (1-100). */
+            private int collectionSampleLimit = 5;
+
             public String getMode() {
                 return mode;
             }
 
             public void setMode(String mode) {
                 this.mode = mode;
+            }
+
+            public String getDepth() {
+                return depth;
+            }
+
+            public void setDepth(String depth) {
+                this.depth = depth;
+            }
+
+            public int getMaxDepth() {
+                return maxDepth;
+            }
+
+            public void setMaxDepth(int maxDepth) {
+                this.maxDepth = maxDepth;
+            }
+
+            public int getCollectionSampleLimit() {
+                return collectionSampleLimit;
+            }
+
+            public void setCollectionSampleLimit(int collectionSampleLimit) {
+                this.collectionSampleLimit = collectionSampleLimit;
             }
         }
     }

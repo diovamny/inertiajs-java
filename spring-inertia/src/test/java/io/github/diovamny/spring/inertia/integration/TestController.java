@@ -199,6 +199,25 @@ public class TestController {
             "users", new JpaGuardrailTestConfig.RawUserEntity()));
     }
 
+    @GetMapping("/jpa-guardrail-deferred")
+    public Object jpaGuardrailDeferred() {
+        return ((io.github.diovamny.spring.inertia.api.InertiaRender)
+            inertia.render("JpaGuardPage", Map.of("safe", "yes")))
+            .defer("default", "entity", JpaGuardrailTestConfig.RawUserEntity::new);
+    }
+
+    @GetMapping("/jpa-guardrail-live")
+    public Object jpaGuardrailLive() {
+        inertia.live("entity", JpaGuardrailTestConfig.RawUserEntity::new);
+        return inertia.render("JpaGuardPage", Map.of("safe", "yes"));
+    }
+
+    @GetMapping("/jpa-guardrail-nested")
+    public Object jpaGuardrailNested() {
+        return inertia.render("JpaGuardPage", Map.of(
+            "user", Map.of("profile", new JpaGuardrailTestConfig.RawUserEntity())));
+    }
+
     @GetMapping("/history-default")
     public Object historyDefault() {
         return inertia.render("HistoryPage", Map.of());

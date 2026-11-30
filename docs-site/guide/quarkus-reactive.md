@@ -5,7 +5,7 @@ programming model: `@RouteBase` and `@Route` on a CDI bean, with handlers
 running on the Vert.x event loop. The Inertia contract is identical to Spring
 MVC and Quarkus REST — the transport differs, not the protocol.
 
-Reactive Routes are a **stable** target in 0.0.6. They are covered by the same
+Reactive Routes are a **stable** target in 0.0.7. They are covered by the same
 TCK suites, the same validation bags and the same CSRF rules as the other two
 transports.
 
@@ -26,7 +26,7 @@ request regardless of how the route was registered.
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <dependency>
@@ -222,7 +222,7 @@ Vert.x context locals are shared across requests on the same event loop and are
 visible to `@Blocking` workers. A naive implementation can leak headers, flash
 data or CSRF state between concurrent requests.
 
-0.0.6 ships the G-17 fix: `InertiaContextLocals` resolves through a
+The adapter ships the G-17 fix: `InertiaContextLocals` resolves through a
 request-scoped holder first, then the Vert.x local, then `CurrentVertxRequest`,
 then the CDI `RoutingContext`. Worker threads never read the shared map. The
 permanent regression guard is `ReactiveStressTest`, which runs eight identities

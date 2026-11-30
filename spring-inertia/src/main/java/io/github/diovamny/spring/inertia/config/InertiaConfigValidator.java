@@ -40,6 +40,23 @@ public class InertiaConfigValidator {
             throw new IllegalArgumentException(
                 "inertia.guardrails.jpa.mode must be warn, error or disabled, got: " + mode);
         }
+        var jpa = properties.getGuardrails().getJpa();
+        var depth = jpa.getDepth();
+        if (depth != null && !depth.isBlank()
+                && !depth.equalsIgnoreCase("shallow")
+                && !depth.equalsIgnoreCase("recursive")) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.depth must be shallow or recursive, got: " + depth);
+        }
+        if (jpa.getMaxDepth() < 1 || jpa.getMaxDepth() > 10) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.max-depth must be between 1 and 10, got: " + jpa.getMaxDepth());
+        }
+        if (jpa.getCollectionSampleLimit() < 1 || jpa.getCollectionSampleLimit() > 100) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.collection-sample-limit must be between 1 and 100, got: "
+                    + jpa.getCollectionSampleLimit());
+        }
         if (mode != null && mode.equalsIgnoreCase("disabled")) {
             return;
         }

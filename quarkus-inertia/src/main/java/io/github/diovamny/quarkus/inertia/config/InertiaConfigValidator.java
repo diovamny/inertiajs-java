@@ -49,14 +49,31 @@ public class InertiaConfigValidator {
 
     private void validateJpaGuardrail() {
         var mode = config.jpaGuardrailMode();
-        if (mode == null || mode.isBlank()
-                || mode.equalsIgnoreCase("warn")
-                || mode.equalsIgnoreCase("error")
-                || mode.equalsIgnoreCase("disabled")) {
-            return;
+        if (mode != null && !mode.isBlank()
+                && !mode.equalsIgnoreCase("warn")
+                && !mode.equalsIgnoreCase("error")
+                && !mode.equalsIgnoreCase("disabled")) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.mode must be warn, error or disabled, got: " + mode);
         }
-        throw new IllegalArgumentException(
-            "inertia.guardrails.jpa.mode must be warn, error or disabled, got: " + mode);
+        var depth = config.jpaGuardrailDepth();
+        if (depth != null && !depth.isBlank()
+                && !depth.equalsIgnoreCase("shallow")
+                && !depth.equalsIgnoreCase("recursive")) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.depth must be shallow or recursive, got: " + depth);
+        }
+        if (config.jpaGuardrailMaxDepth() < 1 || config.jpaGuardrailMaxDepth() > 10) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.max-depth must be between 1 and 10, got: "
+                    + config.jpaGuardrailMaxDepth());
+        }
+        if (config.jpaGuardrailCollectionSampleLimit() < 1
+                || config.jpaGuardrailCollectionSampleLimit() > 100) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.collection-sample-limit must be between 1 and 100, got: "
+                    + config.jpaGuardrailCollectionSampleLimit());
+        }
     }
 
     private void validateSession() {

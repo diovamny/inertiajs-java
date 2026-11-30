@@ -22,14 +22,14 @@ working app in one command, start with [Starter Kits](/guide/starter-kits).
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <!-- Optional: Spring Security integration -->
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia-security</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 ```
 
@@ -37,7 +37,7 @@ working app in one command, start with [Starter Kits](/guide/starter-kits).
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <!-- JSON provider used by page responses -->
@@ -54,13 +54,13 @@ working app in one command, start with [Starter Kits](/guide/starter-kits).
 ```
 
 ```groovy [Gradle · Spring Boot]
-implementation 'io.github.diovamny.spring.inertia:spring-inertia:0.0.6'
+implementation 'io.github.diovamny.spring.inertia:spring-inertia:0.0.7'
 // optional
-implementation 'io.github.diovamny.spring.inertia:spring-inertia-security:0.0.6'
+implementation 'io.github.diovamny.spring.inertia:spring-inertia-security:0.0.7'
 ```
 
 ```groovy [Gradle · Quarkus]
-implementation 'io.github.diovamny.quarkus.inertia:quarkus-inertia:0.0.6'
+implementation 'io.github.diovamny.quarkus.inertia:quarkus-inertia:0.0.7'
 implementation 'io.quarkus:quarkus-rest-jackson'
 // only for reactive routes
 implementation 'io.quarkus:quarkus-reactive-routes'
@@ -69,7 +69,7 @@ implementation 'io.quarkus:quarkus-reactive-routes'
 :::
 
 The adapter depends on `inertia-core` at the same version; Maven resolves it
-transitively. If you manage versions explicitly, pin `inertia-core` to `0.0.6`
+transitively. If you manage versions explicitly, pin `inertia-core` to `0.0.7`
 as well.
 
 ## Minimal configuration

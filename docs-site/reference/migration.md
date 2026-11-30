@@ -18,18 +18,37 @@ Artifacts are published to Maven Central under the group
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 ```
 
 For most projects only the version changes. The sections below list behavior
 changes that may require action.
+
+## 0.0.6 → 0.0.7
+
+### Unified CSRF posture
+
+Non-Inertia state-changing requests pass through to native Spring Security or
+Quarkus Security. Applications requiring the previous reactive behavior can opt in with
+`inertia.security.non-inertia-csrf-action=reject-419`.
+
+### JPA prop guardrails
+
+`inertia.guardrails.jpa.mode` defaults to `warn`, emitting `[INERTIA-JPA-001]`
+diagnostics whenever full JPA entities are passed as page props. Set to `error` for
+fail-fast validation.
+
+### Page-size early warning
+
+Configurable `inertia.page-size-warning-bytes` warns when serialized page JSON exceeds
+the threshold, emitting dev headers and Micrometer metrics.
 
 ## 0.0.5 → 0.0.6
 
@@ -192,7 +211,7 @@ new adapter, change the `inertia-adapter.version` property:
 
 ```xml
 <properties>
-  <inertia-adapter.version>0.0.6</inertia-adapter.version>
+  <inertia-adapter.version>0.0.7</inertia-adapter.version>
 </properties>
 ```
 
@@ -209,9 +228,9 @@ mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.3.1:generate \
   -DarchetypeCatalog=local \
   -DarchetypeGroupId=io.github.diovamny \
   -DarchetypeArtifactId=inertia-spring-react-archetype \
-  -DarchetypeVersion=0.0.6 \
+  -DarchetypeVersion=0.0.7 \
   -DgroupId=com.acme -DartifactId=hello-inertia -Dpackage=com.acme.hello \
-  -DappName="Hello Inertia" -DinertiaAdapterVersion=0.0.6 \
+  -DappName="Hello Inertia" -DinertiaAdapterVersion=0.0.7 \
   -DjavaVersion=21 -DframeworkVersion=4.1.1
 ```
 

@@ -1,7 +1,7 @@
 # Not Supported
 
 This page documents what the Java adapters intentionally do **not** implement in
-`0.0.6`, and why. The scope is v3 only: there is no legacy v1/v2 mode and no
+`0.0.7`, and why. The scope is v3 only: there is no legacy v1/v2 mode and no
 `2.x` compatibility layer.
 
 An unsupported feature is not necessarily a missing feature. Some are deliberate

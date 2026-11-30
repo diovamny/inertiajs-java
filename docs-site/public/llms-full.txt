@@ -371,7 +371,7 @@ Install it with:
 <dependency>
     <groupId>io.github.diovamny.spring.inertia</groupId>
     <artifactId>spring-inertia</artifactId>
-    <version>0.0.6</version>
+    <version>0.0.7</version>
 </dependency>
 ```
 
@@ -379,7 +379,7 @@ Install it with:
 <dependency>
     <groupId>io.github.diovamny.quarkus.inertia</groupId>
     <artifactId>quarkus-inertia</artifactId>
-    <version>0.0.6</version>
+    <version>0.0.7</version>
 </dependency>
 ```
 
@@ -470,7 +470,7 @@ See the [Validation guide](/guide/validation) and [Forms guide](/guide/forms).
 
 ## What are Live Props?
 
-Live Props (introduced in v0.0.6) bring real-time data updates to your Inertia pages. The adapter supports:
+Live Props bring real-time data updates to your Inertia pages. The adapter supports:
 
 - **Public, private, and presence channels**
 - **Event listeners** for server-pushed updates
@@ -539,14 +539,14 @@ detection, partial reloads, versioning, validation, CSRF and the root template.
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <!-- Optional: Spring Security integration -->
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia-security</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 ```
 
@@ -848,7 +848,7 @@ CSRF.
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <dependency>
@@ -876,7 +876,7 @@ Quarkus binds the same `inertia.*` prefix as Spring. Do **not** write
 
 ## Auto-provisioned Vert.x session
 
-Since 0.0.6 the adapter registers a Vert.x `SessionHandler` with
+The adapter registers a Vert.x `SessionHandler` with
 `order(-2)` on every router when `inertia.session.enabled=true` (the default).
 The handler uses a `LocalSessionStore` and makes flash messages and
 session-based CSRF work without manual wiring.
@@ -1483,9 +1483,11 @@ associations cause N+1 queries or `LazyInitializationException`, and entities
 often contain fields that were never meant for the browser. Map to records,
 projections or `ProvidesInertiaProperties` DTOs instead.
 
-Both adapters expose `inertia.guardrails.jpa.mode=warn|error|disabled`. In
-`warn` mode the adapter logs `[INERTIA-JPA-001]` with remediation advice;
-`error` fails the render before serialization. See
+Both adapters expose `inertia.guardrails.jpa.mode=warn|error|disabled` plus
+`depth=shallow|recursive`, `max-depth` and `collection-sample-limit`. The check
+runs after deferred and live props are resolved, so lazily produced entities
+are also caught. In `warn` mode the adapter logs `[INERTIA-JPA-001]` with
+remediation advice; `error` fails the render before serialization. See
 [Not Supported](/reference/not-supported#configurable-jpa-guardrails) and the
 repository guide `docs/props-security-guide.md`.
 
@@ -1505,8 +1507,7 @@ refresh them. The value is real data, not a subscription token: the resolver
 runs on the initial visit and again whenever a selected partial reload asks
 for it.
 
-Live props were introduced in **0.0.6** and require `@inertiajs/*` **3.11.0**
-on the client.
+Live props require `@inertiajs/*` **3.11.0** on the client.
 
 ## Declaring a live prop
 
@@ -2817,7 +2818,7 @@ reduce memory, at the cost of a long build.
 
 The release pipeline generates a starter, builds the native binary and boots it:
 
-1. Generate the archetype (`0.0.6`).
+1. Generate the archetype (`0.0.7`).
 2. `npm install && npm run build` for the frontend.
 3. `./mvnw package -DskipTests -Pnative`.
 4. Boot the binary.
@@ -2993,7 +2994,7 @@ easy to measure; throughput differences depend on the workload.
 
 ## Checklist
 
-- [ ] The starter was generated with version `0.0.6`.
+- [ ] The starter was generated with version `0.0.7`.
 - [ ] Frontend builds inside the builder image (network available).
 - [ ] `-Pnative` completes and the binary boots.
 - [ ] Initial HTML and Inertia JSON are asserted over HTTP.
@@ -3039,6 +3040,9 @@ properties are grouped in the sections that follow.
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |
 | `inertia.bigint-enabled` | `false` | ✅ | ✅ | Serialize unsafe 64-bit integers as `{"$bigint":"..."}` markers. |
 | `inertia.guardrails.jpa.mode` | `warn` | ✅ | ✅ | Diagnostic guardrail for raw JPA entities/proxies in props: `warn`, `error` or `disabled`. |
+| `inertia.guardrails.jpa.depth` | `shallow` | ✅ | ✅ | `shallow` inspects root props; `recursive` inspects nested maps, collections and records. |
+| `inertia.guardrails.jpa.max-depth` | `5` | ✅ | ✅ | Maximum nesting depth in recursive mode (1-10). |
+| `inertia.guardrails.jpa.collection-sample-limit` | `5` | ✅ | ✅ | Elements sampled per collection in recursive mode (1-100). |
 | `inertia.csrf-enabled` | `true` | ✅ | ✅ | Legacy CSRF flag; maps to `security.mode` when that is unset. |
 | `inertia.security.non-inertia-csrf-action` | `pass-through` | ✅ | ✅ | Non-Inertia state-changing requests pass through on all transports; `reject-419` is opt-in. |
 | `inertia.root-view` | _(unset)_ | ✅ | ✅ | Explicit root view name; defaults to `root-template`. |

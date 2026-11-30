@@ -1,6 +1,6 @@
-# Compatibility policy — Inertia.js Java (release-0.0.6)
+# Compatibility policy — Inertia.js Java (release-0.0.7)
 
-Scope: `0.0.6`, branch `release-0.0.6`. Single source of truth for what
+Scope: `0.0.7`, branch `release-0.0.7`. Single source of truth for what
 "compatible" means. Replaces informal "58/59" claims.
 
 ## 1. Only Inertia v3 — no v2 client, no legacy API
@@ -15,10 +15,10 @@ Scope: `0.0.6`, branch `release-0.0.6`. Single source of truth for what
   time with `InertiaLegacyTemplateException`. See
   [client migration](migration-from-inertia-v1-v2.md).
 
-## 2. Stable transports (Reactive Routes is stable since the previous release)
+## 2. Stable transports (Reactive Routes is stable)
 
 `Spring MVC`, `Quarkus REST` and `Quarkus Reactive Routes` are all stable
-targets in `0.0.6` and must reach the same contract. Differences must be a
+targets in `0.0.7` and must reach the same contract. Differences must be a
 justified `NO_APLICA` row or an open P0/P1 bug — never a hidden doc note.
 Reactive graduation completed with the Fase F fixes (no event-loop blocking,
 no split package) together with full I100; the 30-day clock was replaced by

@@ -22,6 +22,8 @@ affect application code and documentation.
 
 ### Fixed
 
+- JPA guardrail timing is now identical in Spring and Quarkus; recursive
+  detection, canonical annotations and safe lazy-collection handling added.
 - `inertia.clear-history` is now documented and tested as a shared Spring and
   Quarkus property. The per-request API (`setClearHistory` / `clearHistory`)
   overrides the global value, including `false` over a global `true`.

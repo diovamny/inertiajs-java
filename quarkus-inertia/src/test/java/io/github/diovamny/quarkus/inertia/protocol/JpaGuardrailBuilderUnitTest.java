@@ -5,11 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import java.util.Map;
+
+import jakarta.persistence.Entity;
 
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import io.vertx.core.http.HttpServerRequest;
@@ -24,11 +22,6 @@ import io.github.diovamny.quarkus.inertia.config.InertiaConfig;
 import io.github.diovamny.quarkus.inertia.version.VersionProvider;
 
 class JpaGuardrailBuilderUnitTest {
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.TYPE)
-    @interface Entity {
-    }
 
     @Entity
     static class RawEntity {

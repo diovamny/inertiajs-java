@@ -300,8 +300,6 @@ public class PageObjectBuilder {
         state.sharedKeys = sharedData.getSharedKeys();
         state.meta = sharedData.hasMeta() ? sharedData.getMeta() : null;
 
-        applyPropGuardrail(state.resolvedComponent, state.allProps);
-
         state.encryptHistoryVal = encryptHistory();
         state.clearHistoryVal = clearHistory();
         state.preserveFragmentVal = preserveFragment();
@@ -315,6 +313,9 @@ public class PageObjectBuilder {
      * head/flash/metadata and applies partial, always-prop and camelize stages.
      */
     private PageObject finish(Assembly state, Map<String, Object> resolvedProps) {
+        // Parity with Spring: inspect the fully resolved props, after suppliers
+        // and live props have run, and immediately before the PageObject exists.
+        applyPropGuardrail(state.resolvedComponent, resolvedProps);
         var rescuedProps = sharedData.hasRescuedProps()
             ? sharedData.getActuallyRescuedProps()
             : null;

@@ -40,7 +40,7 @@ Java adapter and the official client.
 | `mergeProps` / `prependProps` / `deepMergeProps` | Merge intent per key |
 | `matchPropsOn` | Dedup keys for merged collections |
 | `scrollProps` | Infinite-scroll metadata |
-| `liveProps` | Live channel/event/throttle metadata (0.0.6) |
+| `liveProps` | Live channel/event/throttle metadata |
 | `sharedProps` | Shared props snapshot (omitted when empty) |
 | `rescuedProps` | Deferred/cached props that failed and were rescued |
 

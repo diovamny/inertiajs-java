@@ -39,4 +39,30 @@ class JpaGuardrailErrorIntegrationTest {
             .isInstanceOf(InertiaJpaSerializationException.class)
             .hasMessageContaining("[INERTIA-JPA-001]");
     }
+
+    @Test
+    void detectsEntityProducedByDeferredResolver() throws Exception {
+        var result = mockMvc.perform(get("/jpa-guardrail-deferred")
+                .header("X-Inertia", "true")
+                .header("X-Inertia-Version", "test-version")
+                .header("X-Inertia-Partial-Component", "JpaGuardPage")
+                .header("X-Inertia-Partial-Data", "entity"))
+            .andExpect(status().isInternalServerError())
+            .andReturn();
+
+        assertThat(result.getResolvedException())
+            .isInstanceOf(InertiaJpaSerializationException.class);
+    }
+
+    @Test
+    void detectsEntityProducedByLiveProp() throws Exception {
+        var result = mockMvc.perform(get("/jpa-guardrail-live")
+                .header("X-Inertia", "true")
+                .header("X-Inertia-Version", "test-version"))
+            .andExpect(status().isInternalServerError())
+            .andReturn();
+
+        assertThat(result.getResolvedException())
+            .isInstanceOf(InertiaJpaSerializationException.class);
+    }
 }

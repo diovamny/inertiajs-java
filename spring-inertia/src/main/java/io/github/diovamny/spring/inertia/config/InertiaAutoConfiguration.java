@@ -71,8 +71,13 @@ public class InertiaAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public PropGuardrail inertiaPropGuardrail(InertiaProperties properties) {
+        var jpa = properties.getGuardrails().getJpa();
         return new JpaEntityGuardrail(
-            JpaEntityGuardrail.parse(properties.getGuardrails().getJpa().getMode()));
+            JpaEntityGuardrail.parse(jpa.getMode()),
+            JpaEntityGuardrail.parseDepth(jpa.getDepth()),
+            jpa.getMaxDepth(),
+            jpa.getCollectionSampleLimit(),
+            io.github.diovamny.inertia.core.guardrail.JpaEntityGuardrail.isJpaPresent());
     }
 
     @Bean
@@ -197,9 +202,11 @@ public class InertiaAutoConfiguration {
     public ResponseProcessor responseProcessor(PageObjectBuilder pageObjectBuilder,
             JsonProvider jsonProvider, HtmlRenderer htmlRenderer, InertiaProperties properties,
             io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics,
-            org.springframework.core.env.Environment environment) {
+            org.springframework.core.env.Environment environment,
+            ObjectProvider<PropGuardrail> propGuardrail) {
         var processor = new ResponseProcessor(pageObjectBuilder, jsonProvider, htmlRenderer, properties);
         processor.setMetrics(metrics);
+        processor.setPropGuardrail(propGuardrail.getIfAvailable());
         boolean devOrTest = java.util.Arrays.stream(environment.getActiveProfiles())
             .anyMatch(p -> "dev".equalsIgnoreCase(p) || "test".equalsIgnoreCase(p));
         processor.setPageSizeHeadersEnabled(devOrTest);

@@ -3,7 +3,7 @@ layout: home
 hero:
   name: Inertia.js Java
   text: Build single-page apps with Vue, React or Svelte — without writing a REST API.
-  tagline: v0.0.6 · JDK 21+ · Spring Boot 4.1 & Quarkus 3.40 · C100 75/75 · I100 99/99
+  tagline: v0.0.7 · JDK 21+ · Spring Boot 4.1 & Quarkus 3.40 · C100 75/75 · I100 99/99
   actions:
     - theme: brand
       text: Get Started
@@ -205,7 +205,7 @@ export default function Index({ contacts }: { contacts: Contact[] }) {
 mvn -B archetype:generate \
   -DarchetypeGroupId=io.github.diovamny \
   -DarchetypeArtifactId=inertia-spring-vue-archetype \
-  -DarchetypeVersion=0.0.6 \
+  -DarchetypeVersion=0.0.7 \
   -DgroupId=com.example \
   -DartifactId=hello-inertia \
   -Dpackage=com.example.hello
@@ -226,20 +226,21 @@ variants use `-react-archetype` and `-svelte-archetype`.
 
 <div class="home-section">
 
-## What's new in 0.0.6
+## What's new in 0.0.7
 
-- **Live Props** — resolve props on demand and let the official client refresh
-  them over public, private or presence channels. See [Live Props](/guide/live-props).
-- **BigInt precision** — opt in globally or per response and keep 64-bit IDs
-  intact. See [Responses & BigInt](/guide/responses#bigint-and-64-bit-ids).
-- **Official SSR runtime** — `createServer` from `@inertiajs/*/server`, with
-  `npm run build:ssr` and the sidecar on `:13714`. See [SSR](/guide/ssr).
-- **Quarkus Vert.x session** — flash messages and CSRF work out of the box via
-  `inertia.session.enabled=true`. See [Quarkus](/guide/quarkus#auto-provisioned-vertx-session).
-- **Contact CRUD starters** — six certified archetypes with `ErrorPage`,
-  `useForm` and integration tests. See [Starter Kits](/guide/starter-kits).
-- **ADR-007** — the DevTools server protocol is intentionally out of scope. See
-  [Not Supported](/reference/not-supported).
+- **Unified CSRF posture** — non-Inertia state-changing requests pass through on
+  Spring MVC, Quarkus REST and Quarkus Reactive; `reject-419` is opt-in.
+- **JPA prop guardrails** — detect lazy cascades and accidental leaks with
+  `inertia.guardrails.jpa.mode=warn|error|disabled`, fail-fast mode and OSIV
+  startup diagnostics. See [Security](/guide/security).
+- **Page-size early warning** — monitor response payloads with
+  `inertia.page-size-warning-bytes` and dev `X-Inertia-Page-Bytes` headers.
+- **v3-only root template validation** — legacy `<div data-page>` fails fast at
+  render time with `InertiaLegacyTemplateException`.
+- **Precognition conformance** — normative protocol section (`PROTO-PRE-01..06`)
+  verified across all transports. See [Precognition](/guide/precognition).
+- **Live Props across 9 cells** — verified on Vue, React and Svelte across
+  Spring MVC, Quarkus REST and Quarkus Reactive.
 
 <div class="pill-row">
   <span class="pill">Java 21+</span>

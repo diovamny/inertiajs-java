@@ -1,4 +1,4 @@
-# Quarkus Reactive Routes — parity matrix (release-0.0.6, M7)
+# Quarkus Reactive Routes — parity matrix (release-0.0.7)
 
 Reactive Routes (`@RouteBase` + `@Route`) is a stable target since the
 previous release: same contract as Spring MVC and Quarkus REST. No
