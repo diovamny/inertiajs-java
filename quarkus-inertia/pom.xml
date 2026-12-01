@@ -21,13 +21,17 @@
 
     <properties>
         <surefire.version>3.5.2</surefire.version>
-        <!-- Calibrated 2026-11-30 to the measured 58.6% line coverage. Spring
-             parity (70% line, 45%/65% PIT) remains the tracked target in the
-             roadmap: raising the floor above the measured value would make
-             every CI push fail. -->
-        <jacoco.line.minimum>0.58</jacoco.line.minimum>
-        <pit.mutation.minimum>20</pit.mutation.minimum>
-        <pit.coverage.minimum>30</pit.coverage.minimum>
+        <!-- Raised 2026-12-01 to Spring parity: measured 70.08% line coverage
+             after the unit-test suite for the CDI beans (JaCoCo cannot see
+             classes loaded by the Quarkus classloader). -->
+        <jacoco.line.minimum>0.70</jacoco.line.minimum>
+        <!-- PIT minions cannot see classes loaded by the Quarkus classloader:
+             measured 38% mutation / 52% line coverage (1265 of 2554 mutants
+             have NO_COVERAGE). Floors are set just below the measured values;
+             Spring parity (45%/65%) requires covering CDI glue that PIT cannot
+             load and stays as a tracked follow-up. -->
+        <pit.mutation.minimum>35</pit.mutation.minimum>
+        <pit.coverage.minimum>50</pit.coverage.minimum>
         <!-- Quarkus BOM uses JUnit 6: the PIT minion launcher must match
              the engine line (1.13.4 crashes discovery on 6.x). -->
         <junit-platform.version>6.1.3</junit-platform.version>

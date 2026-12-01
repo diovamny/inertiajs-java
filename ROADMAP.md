@@ -28,9 +28,11 @@ and [compatibility policy](docs/COMPATIBILITY_POLICY.md).
   captured; Live Props add `encrypted-private` channels and parameterized names.
 - Release gate: CI and Native Image checks must be green for the exact commit
   SHA before `release.yml` may publish; release builds no longer skip tests.
-- Quarkus unit-test coverage extended; floors calibrated to the measured
-  58.6% line coverage (PIT 20%/30%). Closing the remaining gap to Spring
-  parity (70% line, 45%/65% PIT) is the first post-0.0.7 quality task.
+- Quarkus JaCoCo floor raised to Spring parity: 70% (measured 70.08%) after
+  adding pure unit coverage for the CDI beans that the Quarkus classloader
+  hides from the agent. PIT floors raised to 35% mutation / 50% line from
+  20%/30% (measured 38%/52%); closing the last gap to Spring's 45%/65% needs
+  coverage of CDI glue that PIT minions cannot load and remains a follow-up.
 - `0.0.7` is a pre-1.0 stabilization release: `1.0.0` only after the full
   v3.11 remediation plan is closed and verified.
 - Publish `0.0.7` to Maven Central (namespace `io.github.diovamny`) with signed

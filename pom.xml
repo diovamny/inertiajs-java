@@ -340,7 +340,7 @@
               <mutationThreshold>${pit.mutation.minimum}</mutationThreshold>
               <coverageThreshold>${pit.coverage.minimum}</coverageThreshold>
               <failWhenNoMutationsFound>false</failWhenNoMutationsFound>
-              <threads>2</threads>
+              <threads>8</threads>
               <!-- P100-14: the coverage minion needs explicit opens on JDK 17+
                    (it aborted with UNKNOWN_ERROR before running a single
                    mutant without them). Verified locally on JDK 21. -->

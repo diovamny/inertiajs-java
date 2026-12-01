@@ -33,6 +33,11 @@
 - CI and Native Image Tests trigger on `release-*` branches and tags; the
   release workflow requires green checks for the exact commit SHA and no longer
   deploys with `-DskipTests`.
+- Quarkus JaCoCo floor raised to Spring parity: 70% (measured 70.08%, from
+  58%) backed by pure unit tests for `InertiaImpl`, `ResponseProcessor`,
+  `JsonResponseProcessor`, `CachedPropStore`, `OncePropRegistry` and friends.
+  PIT floors raised to 35%/50% (measured 38%/52%) because minions cannot load
+  Quarkus CDI classes; Spring's 45%/65% remains a tracked follow-up.
 
 ### Fixed
 
