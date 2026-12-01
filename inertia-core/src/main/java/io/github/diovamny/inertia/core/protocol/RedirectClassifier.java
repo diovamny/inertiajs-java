@@ -68,6 +68,15 @@ public final class RedirectClassifier {
     }
 
     /**
+     * Whether a method's redirect must be {@code 303 See Other} (Inertia
+     * 3.11: PUT, PATCH, DELETE and QUERY). Shared so both adapters classify
+     * {@code QUERY} identically without duplicating method lists.
+     */
+    public static boolean requiresSeeOther(String method) {
+        return StateChangingMethods.requiresSeeOther(method);
+    }
+
+    /**
      * Resolve the back-navigation target, preferring the referer.
      *
      * @param referer the {@code Referer} header, if any

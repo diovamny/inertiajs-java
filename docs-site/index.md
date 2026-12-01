@@ -3,7 +3,7 @@ layout: home
 hero:
   name: Inertia.js Java
   text: Build single-page apps with Vue, React or Svelte — without writing a REST API.
-  tagline: v0.0.7 · JDK 21+ · Spring Boot 4.1 & Quarkus 3.40 · C100 75/75 · I100 99/99
+  tagline: v0.0.7 · JDK 21+ · Spring Boot 4.1 & Quarkus 3.40 · C100 79/79 · I100 99/99
   actions:
     - theme: brand
       text: Get Started
@@ -14,7 +14,7 @@ hero:
 features:
   - icon: 🧪
     title: Protocol-First TCK
-    details: 11 normative suites, 75/75 contract checks and 99/99 official-client interop cells — including Live Props on all nine cells and BigInt.
+    details: Own v3.11 conformance suite, 79/79 contract checks and 99/99 official-client interop cells — including Live Props, Precognition, serverHead and BigInt.
   - icon: ⚡
     title: v3-Pure Bootstrap
     details: The page object travels once, in a script tag. 59% smaller initial HTML than the legacy double payload.

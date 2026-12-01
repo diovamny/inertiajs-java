@@ -232,9 +232,7 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
     }
 
     static boolean isPutPatchDelete(String method) {
-        return "PUT".equalsIgnoreCase(method) ||
-               "PATCH".equalsIgnoreCase(method) ||
-               "DELETE".equalsIgnoreCase(method);
+        return io.github.diovamny.inertia.core.protocol.StateChangingMethods.requiresSeeOther(method);
     }
 
     private boolean isExternalRedirect(ContainerRequestContext request, String location) {

@@ -749,7 +749,7 @@ public class PageObjectBuilder {
             return props;
         }
         var copy = new LinkedHashMap<>(props);
-        copy.put("head", headBuilder.toPropList());
+        copy.put("head", headBuilder.toHtmlList());
         return copy;
     }
 

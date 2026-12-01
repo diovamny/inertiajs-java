@@ -20,11 +20,19 @@
 - Live Props Playwright contracts now run unmodified on all nine client ×
   transport cells: Vue/React/Svelte × Spring MVC, Quarkus REST and Quarkus
   Reactive, using public probe fixtures for React and Svelte.
+- v3.11 interoperability: `serverHead` string payloads with `data-inertia`,
+  `QUERY` 303 normalization, `X-Socket-Id` capture, `encrypted-private` channels
+  and parameterized channel names. Playwright now certifies `serverHead` on the
+  Vue, React and Svelte official clients, plus a broker-driven Live Props
+  partial reload with no manual client call.
 
 ### Changed
 
-- C100 contract count is 75/75 and I100 interop count is 99/99 after adding the
-  Precognition rows and the seven new Live Props E2E cells.
+- C100 contract count is 79/79 and I100 interop count is 99/99 after adding the
+  Precognition rows, the seven new Live Props E2E cells and the v3.11 rows.
+- CI and Native Image Tests trigger on `release-*` branches and tags; the
+  release workflow requires green checks for the exact commit SHA and no longer
+  deploys with `-DskipTests`.
 
 ### Fixed
 

@@ -1,5 +1,5 @@
 <script>
-  import { router, useForm, usePage } from '@inertiajs/svelte'
+  import { Link, router, useForm, usePage } from '@inertiajs/svelte'
 
   let page = usePage()
 
@@ -73,6 +73,7 @@
 <div class="mx-auto max-w-3xl p-8">
   <h1 class="mb-2 text-3xl font-bold">E2E Probe</h1>
   <p data-testid="probe-greeting" class="mb-6 text-gray-600">{greeting}</p>
+  <Link href="/e2e-probe/server-head" class="mb-6 block text-indigo-600 underline">Server Head</Link>
 
   {#if success}
     <p data-testid="probe-flash" class="mb-6 rounded bg-green-500 p-3 text-white">{success}</p>

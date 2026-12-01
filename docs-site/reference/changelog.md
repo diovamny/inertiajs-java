@@ -22,6 +22,8 @@ affect application code and documentation.
 
 ### Fixed
 
+- v3.11 interoperability: `serverHead` HTML strings, `QUERY` 303 redirects,
+  `X-Socket-Id`, encrypted-private Live Props channels and parameterized names.
 - JPA guardrail timing is now identical in Spring and Quarkus; recursive
   detection, canonical annotations and safe lazy-collection handling added.
 - `inertia.clear-history` is now documented and tested as a shared Spring and

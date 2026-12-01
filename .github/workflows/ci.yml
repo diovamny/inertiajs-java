@@ -2,9 +2,11 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'release-*' ]
+    tags: [ 'v*' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, 'release-*' ]
+  workflow_dispatch:
 
 jobs:
   unit-and-quality:
@@ -603,6 +605,33 @@ jobs:
             health-url: http://localhost:8080/actuator/health
             jar: spring-kitchen-sink-*.jar
             spec: live-props-contracts.spec.ts
+          - demo: live-props-broker-spring
+            module: examples/spring/spring-kitchen-sink
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/actuator/health
+            jar: spring-kitchen-sink-*.jar
+            spec: live-props-broker.spec.ts
+          - demo: server-head-vue
+            module: examples/spring/spring-kitchen-sink
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/actuator/health
+            jar: spring-kitchen-sink-*.jar
+            spec: server-head-vue.spec.ts
+            jvm-args: '-Dinertia.server-head=true'
+          - demo: server-head-react
+            module: examples/spring/spring-pingcrm-react
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/login
+            jar: spring-pingcrm-react-*.jar
+            spec: server-head-react.spec.ts
+            jvm-args: '-Dinertia.server-head=true'
+          - demo: server-head-svelte
+            module: examples/spring/spring-pingcrm-svelte
+            base-url: http://localhost:8181
+            health-url: http://localhost:8181/login
+            jar: spring-pingcrm-svelte-*.jar
+            spec: server-head-svelte.spec.ts
+            jvm-args: '-Dinertia.server-head=true'
           - demo: live-props-quarkus
             module: examples/quarkus/kitchen-sink
             base-url: http://localhost:8081
@@ -724,7 +753,7 @@ jobs:
         run: |
           JAR=$(ls target/${{ matrix.jar }} | grep -v '\.original$' | head -n 1)
           echo "Starting $JAR"
-          nohup java -jar "$JAR" > "$GITHUB_WORKSPACE/e2e-app.log" 2>&1 &
+          nohup java ${{ matrix.jvm-args }} -jar "$JAR" > "$GITHUB_WORKSPACE/e2e-app.log" 2>&1 &
           echo $! > "$GITHUB_WORKSPACE/e2e-app.pid"
 
       - name: Wait for health endpoint

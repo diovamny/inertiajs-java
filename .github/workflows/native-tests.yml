@@ -6,11 +6,11 @@ name: Native Image Tests
 # compiles it with a GraalVM JDK, boots the binary and curls it.
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'release-*' ]
     # Every release tag must prove the native smoke too (Fase 3 gate).
     tags: [ 'v*' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, 'release-*' ]
   workflow_dispatch:
 
 jobs:

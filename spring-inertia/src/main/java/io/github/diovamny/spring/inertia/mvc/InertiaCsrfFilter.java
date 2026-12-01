@@ -56,8 +56,8 @@ public class InertiaCsrfFilter extends OncePerRequestFilter {
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain) throws ServletException, IOException {
         var method = request.getMethod();
-        var stateChanging = "POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method)
-            || "PATCH".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method);
+        var stateChanging = io.github.diovamny.inertia.core.protocol.StateChangingMethods
+            .isStateChanging(method);
         var isInertia = isInertiaRequest(request);
 
         if (stateChanging && isInertia) {

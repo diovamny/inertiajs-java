@@ -18,7 +18,7 @@ The server-side Inertia.js v3 adapter for Java. Build single-page Vue, React and
 
 **Key facts:**
 - 📦 Published on [Maven Central](https://central.sonatype.com/search?q=io.github.diovamny): `spring-inertia` & `quarkus-inertia`
-- 🧪 TCK-certified: 11 normative suites, 75/75 contract checks, 99/99 interop cells
+- 🧪 Alta compatibilidad v3.11 verificada por suite de conformidad propia: 11 normativas, 75/75 contratos y 99/99 celdas E2E (no sello del equipo central de Inertia.js)
 - ⚡ GraalVM Native Image ready (AOT compilation with pre-configured reflection metadata)
 - 🔴 Live Props: real-time channels, events, and throttling
 - 📖 [Full Documentation](https://diovamny.github.io/inertiajs-java/)

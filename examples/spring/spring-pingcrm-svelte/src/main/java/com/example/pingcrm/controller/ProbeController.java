@@ -60,6 +60,14 @@ public class ProbeController {
         return inertia.render("Probe/Index", props);
     }
 
+    @GetMapping("/server-head")
+    public Object serverHead() {
+        inertia.head()
+            .title("Server Head | Svelte")
+            .meta("description", "Server head probe (Svelte)");
+        return inertia.render("Probe/Index", Map.of("greeting", "Server head source page."));
+    }
+
     @GetMapping("/target")
     public Object target(@RequestParam(value = "delay", required = false, defaultValue = "2") int delay) {
         sleepSeconds(Math.min(Math.max(delay, 0), 5));

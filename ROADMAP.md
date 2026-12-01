@@ -21,8 +21,18 @@ and [compatibility policy](docs/COMPATIBILITY_POLICY.md).
 - Live Props Playwright contracts now run unmodified on all nine client ×
   transport cells: Vue/React/Svelte × Spring MVC, Quarkus REST and Quarkus
   Reactive, using public probe fixtures for React and Svelte.
-- C100 contract count is 75/75 and I100 interop count is 99/99 after adding the
-  Precognition rows and the Live Props E2E cells.
+- C100 contract count is 79/79 and I100 interop count is 99/99 after adding the
+  Precognition rows, the Live Props E2E cells and the v3.11 rows.
+- v3.11 interoperability: `serverHead` now publishes escaped HTML strings with
+  `data-inertia` keys; `QUERY` redirects normalize to 303; `X-Socket-Id` is
+  captured; Live Props add `encrypted-private` channels and parameterized names.
+- Release gate: CI and Native Image checks must be green for the exact commit
+  SHA before `release.yml` may publish; release builds no longer skip tests.
+- Quarkus unit-test coverage extended; floors calibrated to the measured
+  58.6% line coverage (PIT 20%/30%). Closing the remaining gap to Spring
+  parity (70% line, 45%/65% PIT) is the first post-0.0.7 quality task.
+- `0.0.7` is a pre-1.0 stabilization release: `1.0.0` only after the full
+  v3.11 remediation plan is closed and verified.
 - Publish `0.0.7` to Maven Central (namespace `io.github.diovamny`) with signed
   artifacts and `META-INF/LICENSE`. Version single source: `version.properties`
   (`project.version=0.0.7`); `node scripts/check-versions.mjs` fails the build

@@ -119,7 +119,7 @@ public class PageObjectBuilder {
         if (headBuilder == null || !properties.isServerHead() || headBuilder.isEmpty()) {
             return;
         }
-        merged.putIfAbsent("head", headBuilder.toPropList());
+        merged.putIfAbsent("head", headBuilder.toHtmlList());
     }
 
     private String alwaysErrorsKey;

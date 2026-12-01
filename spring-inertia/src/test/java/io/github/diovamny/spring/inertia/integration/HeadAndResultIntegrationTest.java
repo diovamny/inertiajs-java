@@ -34,10 +34,12 @@ class HeadAndResultIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(inertia().component("HeadPage"))
             .andExpect(jsonPath("$.props.head", hasSize(3)))
-            .andExpect(jsonPath("$.props.head[0].key", equalTo("title")))
-            .andExpect(jsonPath("$.props.head[0].attributes.text", equalTo("Hi | App")))
-            .andExpect(jsonPath("$.props.head[1].key", equalTo("meta-description")))
-            .andExpect(jsonPath("$.props.head[2].key", equalTo("link-canonical")));
+            .andExpect(jsonPath("$.props.head[0]", equalTo(
+                "<title data-inertia=\"title\">Hi | App</title>")))
+            .andExpect(jsonPath("$.props.head[1]", equalTo(
+                "<meta name=\"description\" content=\"d\" data-inertia=\"meta-description\">")))
+            .andExpect(jsonPath("$.props.head[2]", equalTo(
+                "<link rel=\"canonical\" href=\"https://example.com/h\" data-inertia=\"link-canonical\">")));
     }
 
     @Test

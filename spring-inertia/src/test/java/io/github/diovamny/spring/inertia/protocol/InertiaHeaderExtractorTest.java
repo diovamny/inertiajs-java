@@ -41,6 +41,7 @@ class InertiaHeaderExtractorTest {
         request.addHeader("X-Inertia-Precognition", "true");
         request.addHeader("X-Inertia-Precognition-Validate-Fields", "email");
         request.addHeader("X-Inertia-Error-Bag", "login");
+        request.addHeader("X-Socket-Id", "socket-42");
 
         extractor.extract(request);
 
@@ -55,6 +56,8 @@ class InertiaHeaderExtractorTest {
         assertEquals("true", request.getAttribute(InertiaHeaderExtractor.CONTEXT_PRECOGNITION));
         assertEquals("email", request.getAttribute(InertiaHeaderExtractor.CONTEXT_PRECOGNITION_VALIDATE_FIELDS));
         assertEquals("login", request.getAttribute(InertiaHeaderExtractor.CONTEXT_ERROR_BAG));
+        assertEquals("socket-42", request.getAttribute(InertiaHeaderExtractor.CONTEXT_SOCKET_ID));
+        assertEquals("socket-42", io.github.diovamny.spring.inertia.internal.InertiaRequestContext.socketId());
     }
 
     @Test

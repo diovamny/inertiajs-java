@@ -58,12 +58,15 @@ field is missing or when `IMPLEMENTADO` has no `test_ref`.
 
 ## 5. Frozen v3 snapshot
 
-- Snapshot: `specs/inertia-v3-baseline-2026-09-23.yaml` (frozen 2026-09-23,
-  protocol + validation + merging-props + instant-visits + SSR).
+- Active snapshot: `specs/inertia-v3-baseline-2026-11-30.yaml` (frozen
+  2026-11-30, client line 3.11.0: protocol + validation + merging-props +
+  instant-visits + SSR + title/meta + live-props + QUERY/X-Socket-Id).
+- Previous snapshots are kept for traceability only; the live compliance
+  matrix is `specs/inertia-v3-compliance.yaml`.
 - Every new upstream capability starts as `NO_EVALUADO`, never as supported
   by inference. Each upstream release opens a new snapshot and re-measures.
 - Normative sources: protocol v3, validation, merging-props, instant-visits,
-  SSR (see baseline header for URLs).
+  SSR, title/meta and live-props (see baseline header for URLs).
 
 ## 6. Update process
 

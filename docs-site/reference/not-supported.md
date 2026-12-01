@@ -117,7 +117,7 @@ the trusted server boundary. See [SSR](/guide/ssr#trust-boundary).
 The project avoids claiming "100% compatible". Compatibility is tracked as two
 separate measurements:
 
-- **C100 contract**: normative TCK cases green on all transports (75/75 on the
+- **C100 contract**: normative TCK cases green on all transports (79/79 on the
   current release branch).
 - **I100 interop**: cells observed with real official clients (99/99 on the
   current release branch).

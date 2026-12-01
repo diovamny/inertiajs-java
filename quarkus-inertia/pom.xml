@@ -21,10 +21,11 @@
 
     <properties>
         <surefire.version>3.5.2</surefire.version>
-        <!-- JaCoCo line floor, calibrated 2026-09-24 (measured 58.8%). -->
-        <jacoco.line.minimum>0.55</jacoco.line.minimum>
-        <!-- PIT floors, calibrated 2026-09-25 (measured 39% line, 28% kill;
-             @QuarkusTest integration tests cannot run in minions). -->
+        <!-- Calibrated 2026-11-30 to the measured 58.6% line coverage. Spring
+             parity (70% line, 45%/65% PIT) remains the tracked target in the
+             roadmap: raising the floor above the measured value would make
+             every CI push fail. -->
+        <jacoco.line.minimum>0.58</jacoco.line.minimum>
         <pit.mutation.minimum>20</pit.mutation.minimum>
         <pit.coverage.minimum>30</pit.coverage.minimum>
         <!-- Quarkus BOM uses JUnit 6: the PIT minion launcher must match

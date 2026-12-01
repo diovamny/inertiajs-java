@@ -1,5 +1,7 @@
 package io.github.diovamny.inertia.core.model;
 
+import java.util.Map;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
@@ -43,5 +45,36 @@ public record LiveChannel(String name, String type) {
      */
     public static LiveChannel presence(String name) {
         return new LiveChannel(name, "presence");
+    }
+
+    /**
+     * Create an encrypted private channel (Inertia v3.11).
+     *
+     * @param name the channel name
+     * @return the encrypted-private channel
+     */
+    public static LiveChannel encryptedPrivate(String name) {
+        return new LiveChannel(name, "encrypted-private");
+    }
+
+    /**
+     * Resolve {@code {placeholder}} segments of a channel template.
+     *
+     * @param template channel name, e.g. {@code orders.{orderId}}
+     * @param values placeholder values
+     * @return the resolved channel name
+     */
+    public static String resolve(String template, Map<String, ?> values) {
+        if (template == null) {
+            return null;
+        }
+        var result = template;
+        if (values != null) {
+            for (var entry : values.entrySet()) {
+                result = result.replace("{" + entry.getKey() + "}",
+                    entry.getValue() == null ? "" : String.valueOf(entry.getValue()));
+            }
+        }
+        return result;
     }
 }
