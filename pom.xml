@@ -320,10 +320,13 @@
               <targetTests>
                 <param>io.github.diovamny.*Test</param>
               </targetTests>
-              <!-- @QuarkusTest classes cannot run inside PIT minions (they
-                   require the QuarkusClassLoader). Suffix *QuarkusTest is
-                   excluded by convention; the rest is listed explicitly.
-                   scripts/check-pit-exclusions.mjs enforces the rule. -->
+              <!-- @QuarkusTest classes are excluded from PIT for runtime/CI
+                   cost: every minion boots the container, and some Quarkus
+                   tests fail without mutation. Not a technical impossibility:
+                   PIT 1.17.4/1.25.9 can load Quarkus classes in minions.
+                   Suffix *QuarkusTest is excluded by convention; the rest is
+                   listed explicitly. scripts/check-pit-exclusions.mjs
+                   enforces the rule. -->
               <excludedTestClasses>
                 <param>io.github.diovamny.*QuarkusTest</param>
                 <param>io.github.diovamny.quarkus.inertia.reactive.ReactiveRouteInertiaTest</param>

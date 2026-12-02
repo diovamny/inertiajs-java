@@ -28,11 +28,20 @@ and [compatibility policy](docs/COMPATIBILITY_POLICY.md).
   captured; Live Props add `encrypted-private` channels and parameterized names.
 - Release gate: CI and Native Image checks must be green for the exact commit
   SHA before `release.yml` may publish; release builds no longer skip tests.
-- Quarkus JaCoCo floor raised to Spring parity: 70% (measured 70.08%) after
-  adding pure unit coverage for the CDI beans that the Quarkus classloader
-  hides from the agent. PIT floors raised to 35% mutation / 50% line from
-  20%/30% (measured 38%/52%); closing the last gap to Spring's 45%/65% needs
-  coverage of CDI glue that PIT minions cannot load and remains a follow-up.
+- Quarkus JaCoCo floor raised to Spring parity: 70% (measured 74.11%) after
+  adding pure unit coverage for CDI-invisible classes (`InertiaPage`,
+  `ResponseProcessor`, `HtmlRenderer`, `DefaultVersionProvider`, `InertiaImpl`).
+  PIT floors held at 45% mutation / 65% line; targeted PIT on the five largest
+  previously-uncovered classes reached 65% mutation / 95% line with genuine
+  unit tests. The full-module PIT gate is a CI job, not a local one: mutation
+  analysis alone exceeded 4 h on a developer workstation even with
+  `@QuarkusTest` classes excluded, because every mutant runs against
+  Quarkus-instrumented classes that boot the container in each minion.
+  `@QuarkusTest` classes additionally stay out of the PIT suite because
+  including them multiplies container boots and surfaces tests that fail
+  without mutation (not a green suite, which PIT requires). This is a
+  runtime/CI cost decision, not a technical impossibility — PIT 1.17.4 and
+  1.25.9 do load Quarkus classes inside minions.
 - `0.0.7` is a pre-1.0 stabilization release: `1.0.0` only after the full
   v3.11 remediation plan is closed and verified.
 - Publish `0.0.7` to Maven Central (namespace `io.github.diovamny`) with signed

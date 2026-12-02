@@ -1,6 +1,7 @@
-// Verifies every @QuarkusTest class is excluded from PIT (they require the
-// QuarkusClassLoader and crash minions). Convention: *QuarkusTest suffix is
-// excluded by pattern; the rest must be listed explicitly in the root pom's
+// Verifies every @QuarkusTest class is excluded from PIT. They are excluded
+// for runtime/CI cost (each minion boots the container, and some fail without
+// mutation), not because PIT cannot load them. Convention: *QuarkusTest suffix
+// is excluded by pattern; the rest must be listed explicitly in the root pom's
 // excludedTestClasses. Fails closed with the offending class names.
 import fs from 'node:fs';
 import path from 'node:path';

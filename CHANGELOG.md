@@ -33,11 +33,17 @@
 - CI and Native Image Tests trigger on `release-*` branches and tags; the
   release workflow requires green checks for the exact commit SHA and no longer
   deploys with `-DskipTests`.
-- Quarkus JaCoCo floor raised to Spring parity: 70% (measured 70.08%, from
-  58%) backed by pure unit tests for `InertiaImpl`, `ResponseProcessor`,
-  `JsonResponseProcessor`, `CachedPropStore`, `OncePropRegistry` and friends.
-  PIT floors raised to 35%/50% (measured 38%/52%) because minions cannot load
-  Quarkus CDI classes; Spring's 45%/65% remains a tracked follow-up.
+- Quarkus JaCoCo floor raised to Spring parity: 70% (measured 74.11%, from
+  58%) backed by pure unit tests for `InertiaPage`, `ResponseProcessor`,
+  `HtmlRenderer`, `DefaultVersionProvider` and `InertiaImpl`. PIT floors held
+  at 45% mutation / 65% line; targeted PIT on the five largest uncovered
+  classes reached 65% mutation / 95% line. The full-module PIT gate runs in
+  CI, not locally: mutation analysis exceeded 4 h on a workstation even with
+  `@QuarkusTest` excluded, since every mutant boots Quarkus in its minion.
+  `@QuarkusTest` classes additionally stay out of the PIT suite because
+  including them multiplies container boots and surfaces tests that fail
+  without mutation, which PIT rejects. This is a runtime/CI cost decision,
+  not a technical impossibility.
 
 ### Fixed
 
