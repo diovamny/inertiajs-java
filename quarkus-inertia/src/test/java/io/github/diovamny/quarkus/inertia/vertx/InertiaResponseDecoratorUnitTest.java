@@ -1,7 +1,6 @@
 package io.github.diovamny.quarkus.inertia.vertx;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 
 import java.util.Map;

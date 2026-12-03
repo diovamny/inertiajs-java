@@ -91,7 +91,7 @@ class JpaEntityGuardrailUnitTest {
 
     @Test
     void detectsEntityInObjectArray() {
-        assertThat(warn.inspect("Users/Index", Map.of("users", new Object[] { new UserEntity() })))
+        assertThat(warn.inspect("Users/Index", Map.of("users", new Object[]{new UserEntity()})))
             .hasSize(1);
     }
 

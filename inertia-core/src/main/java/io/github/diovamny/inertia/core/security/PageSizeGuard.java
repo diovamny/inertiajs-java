@@ -53,7 +53,7 @@ public final class PageSizeGuard {
                     + "(warn threshold: {2} bytes). This can cause performance degradation "
                     + "or fail with HTTP 413 if it exceeds {3} bytes. Consider pagination, "
                     + "deferred props (Inertia.defer), or partial reloads.",
-                new Object[] { componentName, bytes, warnBytes, maxBytes });
+                new Object[]{componentName, bytes, warnBytes, maxBytes});
         }
         if (maxBytes >= 0 && bytes > maxBytes) {
             if (recorder != null) {

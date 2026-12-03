@@ -16,7 +16,7 @@ class JpaGuardrailConfigTest {
 
     @Test
     void acceptsSupportedModes() {
-        for (var mode : new String[] { "warn", "error", "disabled", null, "" }) {
+        for (var mode : new String[]{"warn", "error", "disabled", null, ""}) {
             assertThatNoException().isThrownBy(
                 () -> new InertiaConfigValidator(propertiesWithMode(mode)));
         }

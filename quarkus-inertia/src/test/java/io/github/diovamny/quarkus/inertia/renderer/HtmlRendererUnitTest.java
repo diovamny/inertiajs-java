@@ -14,10 +14,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.diovamny.inertia.core.model.PageObject;
-import io.github.diovamny.inertia.core.spi.NonceProvider;
 import io.github.diovamny.quarkus.inertia.config.InertiaConfig;
 import io.github.diovamny.quarkus.inertia.qute.QuteSerializer;
-import io.quarkus.qute.Engine;
 import io.quarkus.qute.Template;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.json.JsonObject;

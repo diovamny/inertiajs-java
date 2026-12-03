@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import io.github.diovamny.inertia.core.spi.FlashStore;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
-import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.RoutingContext;
