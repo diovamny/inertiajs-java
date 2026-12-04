@@ -37,13 +37,9 @@
   58%) backed by pure unit tests for `InertiaPage`, `ResponseProcessor`,
   `HtmlRenderer`, `DefaultVersionProvider` and `InertiaImpl`. PIT floors held
   at 45% mutation / 65% line; targeted PIT on the five largest uncovered
-  classes reached 65% mutation / 95% line. The full-module PIT gate runs in
-  CI, not locally: mutation analysis exceeded 4 h on a workstation even with
-  `@QuarkusTest` excluded, since every mutant boots Quarkus in its minion.
-  `@QuarkusTest` classes additionally stay out of the PIT suite because
-  including them multiplies container boots and surfaces tests that fail
-  without mutation, which PIT rejects. This is a runtime/CI cost decision,
-  not a technical impossibility.
+  classes reached 65% mutation / 95% line. The full-module PIT gate was
+  executed and passed in CI at the same floors. `@QuarkusTest` classes remain
+  excluded for runtime/CI cost, not technical impossibility.
 
 ### Fixed
 

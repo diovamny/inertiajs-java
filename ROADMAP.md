@@ -33,15 +33,9 @@ and [compatibility policy](docs/COMPATIBILITY_POLICY.md).
   `ResponseProcessor`, `HtmlRenderer`, `DefaultVersionProvider`, `InertiaImpl`).
   PIT floors held at 45% mutation / 65% line; targeted PIT on the five largest
   previously-uncovered classes reached 65% mutation / 95% line with genuine
-  unit tests. The full-module PIT gate is a CI job, not a local one: mutation
-  analysis alone exceeded 4 h on a developer workstation even with
-  `@QuarkusTest` classes excluded, because every mutant runs against
-  Quarkus-instrumented classes that boot the container in each minion.
-  `@QuarkusTest` classes additionally stay out of the PIT suite because
-  including them multiplies container boots and surfaces tests that fail
-  without mutation (not a green suite, which PIT requires). This is a
-  runtime/CI cost decision, not a technical impossibility — PIT 1.17.4 and
-  1.25.9 do load Quarkus classes inside minions.
+  unit tests. The full-module PIT gate was executed and passed in CI at the
+  same 45% mutation / 65% line floors. `@QuarkusTest` classes remain excluded
+  for runtime/CI cost, not technical impossibility.
 - `0.0.7` is a pre-1.0 stabilization release: `1.0.0` only after the full
   v3.11 remediation plan is closed and verified.
 - Publish `0.0.7` to Maven Central (namespace `io.github.diovamny`) with signed
