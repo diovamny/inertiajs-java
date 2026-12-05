@@ -1,8 +1,11 @@
 package io.github.diovamny.spring.inertia.metrics;
 
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+
+import io.github.diovamny.inertia.core.spi.PageMetricsRecorder;
 
 /**
  * Micrometer instrumentation for the Inertia pipeline, all prefixed with
@@ -14,7 +17,9 @@ import io.micrometer.core.instrument.Timer;
  *   <li>{@code inertia.ssr.requests}, {@code inertia.ssr.failures},
  *   {@code inertia.ssr.fallback} (counters);</li>
  *   <li>{@code inertia.props.resolution.duration} (timer, tag
- *   {@code component}).</li>
+ *   {@code component});</li>
+ *   <li>{@code inertia.page.size.bytes} (distribution summary) and
+ *   {@code inertia.page.oversized.total} (counter), tag {@code component}.</li>
  * </ul>
  *
  * <p>The registry is optional: without a {@code MeterRegistry} bean (e.g.
@@ -22,7 +27,7 @@ import io.micrometer.core.instrument.Timer;
  * not use Micrometer pay nothing. Use {@link #noop()} in plain unit tests.
  * </p>
  */
-public class InertiaMetrics {
+public class InertiaMetrics implements PageMetricsRecorder {
 
     private final MeterRegistry registry;
 
@@ -97,6 +102,28 @@ public class InertiaMetrics {
      */
     public void recordSsrFallback() {
         count("inertia.ssr.fallback");
+    }
+
+    @Override
+    public void recordPageSize(String component, long bytes) {
+        if (registry == null) {
+            return;
+        }
+        DistributionSummary.builder("inertia.page.size.bytes")
+            .tags("component", component != null ? component : "unknown")
+            .register(registry)
+            .record(bytes);
+    }
+
+    @Override
+    public void recordOversizedPage(String component, long bytes, long maxBytes) {
+        if (registry == null) {
+            return;
+        }
+        Counter.builder("inertia.page.oversized.total")
+            .tags("component", component != null ? component : "unknown")
+            .register(registry)
+            .increment();
     }
 
     private void count(String name) {

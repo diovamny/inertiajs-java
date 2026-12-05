@@ -1,11 +1,14 @@
 package io.github.diovamny.spring.inertia.protocol;
 
+import java.lang.reflect.Array;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.springframework.web.context.annotation.RequestScope;
 
 import io.github.diovamny.spring.inertia.api.ProvidesInertiaProperties;
@@ -13,6 +16,8 @@ import io.github.diovamny.spring.inertia.api.RenderContext;
 import io.github.diovamny.spring.inertia.config.InertiaProperties;
 import io.github.diovamny.spring.inertia.internal.InertiaRequestContext;
 import io.github.diovamny.spring.inertia.internal.LazyProp;
+import io.github.diovamny.inertia.core.guardrail.GuardrailViolation;
+import io.github.diovamny.inertia.core.guardrail.PropGuardrail;
 import io.github.diovamny.inertia.core.model.DeferredProp;
 import io.github.diovamny.inertia.core.model.PageObject;
 import io.github.diovamny.inertia.core.model.ScrollProp;
@@ -29,6 +34,10 @@ import io.github.diovamny.spring.inertia.version.VersionProvider;
 @RequestScope
 public class PageObjectBuilder {
 
+    private static final org.slf4j.Logger LOG =
+        org.slf4j.LoggerFactory.getLogger(PageObjectBuilder.class);
+
+    public static final String CONTEXT_FLASH_SNAPSHOT = "inertia-flash-snapshot";
     public static final String CONTEXT_ERRORS = "inertia-validation-errors";
     public static final String CONTEXT_DEFERRED = "inertia-deferred-props";
     public static final String CONTEXT_MERGE_PROPS = "inertia-merge-props";
@@ -64,6 +73,7 @@ public class PageObjectBuilder {
     private io.github.diovamny.inertia.core.head.HeadBuilder headBuilder;
     private io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics
         = io.github.diovamny.spring.inertia.metrics.InertiaMetrics.noop();
+    private PropGuardrail propGuardrail;
 
     /**
      * Attach the request-scoped head builder (called by auto-configuration;
@@ -84,6 +94,26 @@ public class PageObjectBuilder {
         }
     }
 
+    /** Attach the optional prop guardrail (no-op when {@code null}). */
+    public void setPropGuardrail(PropGuardrail propGuardrail) {
+        this.propGuardrail = propGuardrail;
+    }
+
+    private void applyPropGuardrail(String component, Map<String, Object> props) {
+        if (propGuardrail == null) {
+            return;
+        }
+        for (var violation : propGuardrail.inspect(component, props)) {
+            if (violation.severity() == GuardrailViolation.ViolationSeverity.ERROR) {
+                throw new InertiaJpaSerializationException(
+                    "[" + violation.code() + "] " + violation.message()
+                        + "\nRemediation: " + violation.remediationAdvice());
+            }
+            LOG.warn("[{}] {}\nRemediation: {}", violation.code(), violation.message(),
+                violation.remediationAdvice());
+        }
+    }
+
     /**
      * Publish collected server head tags as the {@code head} prop when
      * {@code inertia.server-head=true}. Never overwrites an explicit
@@ -93,7 +123,7 @@ public class PageObjectBuilder {
         if (headBuilder == null || !properties.isServerHead() || headBuilder.isEmpty()) {
             return;
         }
-        merged.putIfAbsent("head", headBuilder.toPropList());
+        merged.putIfAbsent("head", headBuilder.toHtmlList());
     }
 
     private String alwaysErrorsKey;
@@ -190,6 +220,7 @@ public class PageObjectBuilder {
             : component;
 
         applyServerHead(merged);
+        applyPropGuardrail(resolvedComponent, merged);
         var page = new PageObject(resolvedComponent, merged, url, version,
             flash,
             deferredProps.isEmpty() || partial ? null : deferredProps,
@@ -278,10 +309,12 @@ public class PageObjectBuilder {
      */
     private Map<String, Object> resolveFlashData(Map<String, Object> merged) {
         if (!flashStore.hasData()
-                || Boolean.TRUE.equals(InertiaRequestContext.get(CONTEXT_VERSION_MISMATCH))) {
+                || Boolean.TRUE.equals(InertiaRequestContext.get(CONTEXT_VERSION_MISMATCH))
+                || InertiaRequestContext.get(InertiaHeaderExtractor.CONTEXT_PRECOGNITION) != null) {
             return null;
         }
         var flashed = flashStore.drain();
+        InertiaRequestContext.set(CONTEXT_FLASH_SNAPSHOT, flashed);
         if (flashed.isEmpty()) {
             return null;
         }
@@ -313,7 +346,8 @@ public class PageObjectBuilder {
                         merged.putIfAbsent(entry.getKey(), entry.getValue());
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                LOG.warn("Inertia shared provider failed; skipping its props", e);
             }
         }
         for (var entry : sharedDataRegistry.sharedProps().entrySet()) {
@@ -321,32 +355,115 @@ public class PageObjectBuilder {
         }
     }
 
-    @SuppressWarnings("unchecked")
+    private static final int MAX_RESOLUTION_DEPTH = 64;
+
     private Map<String, Object> resolvePropertyProviders(Map<String, Object> props, RenderContext renderContext) {
-        if (props == null || props.isEmpty()) {
-            return props != null ? props : new LinkedHashMap<>();
+        if (props == null) {
+            return new LinkedHashMap<>();
         }
+        return resolveMap(props, renderContext, new IdentityHashMap<>(), 0);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> resolveMap(Map<String, Object> props, RenderContext renderContext,
+            IdentityHashMap<Object, Boolean> visiting, int depth) {
         var result = new LinkedHashMap<String, Object>();
-        for (var entry : props.entrySet()) {
-            var value = entry.getValue();
-            if (value instanceof ProvidesInertiaProperties provider) {
-                try {
-                    var provided = provider.toInertiaProperties(renderContext);
-                    if (provided != null) {
-                        result.put(entry.getKey(), resolvePropertyProviders(new LinkedHashMap<>(provided), renderContext));
-                    } else {
-                        result.put(entry.getKey(), null);
-                    }
-                } catch (Exception e) {
-                    result.put(entry.getKey(), null);
-                }
-            } else if (value instanceof Map<?, ?> nestedMap) {
-                result.put(entry.getKey(), resolvePropertyProviders((Map<String, Object>) nestedMap, renderContext));
-            } else {
-                result.put(entry.getKey(), value);
+        if (props.isEmpty() || !begin(visiting, props)) {
+            return result;
+        }
+        try {
+            for (var entry : props.entrySet()) {
+                result.put(entry.getKey(), resolveValue(entry.getValue(), renderContext, visiting, depth + 1));
             }
+        } finally {
+            visiting.remove(props);
         }
         return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object resolveValue(Object value, RenderContext renderContext,
+            IdentityHashMap<Object, Boolean> visiting, int depth) {
+        if (depth > MAX_RESOLUTION_DEPTH) {
+            LOG.warn("Inertia provider resolution depth limit reached; substituting null");
+            return null;
+        }
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof ProvidesInertiaProperties provider) {
+            if (!begin(visiting, provider)) {
+                return null;
+            }
+            try {
+                Map<String, Object> provided;
+                try {
+                    provided = provider.toInertiaProperties(renderContext);
+                } catch (Exception e) {
+                    LOG.warn("Inertia provider failed; substituting null for its props", e);
+                    return null;
+                }
+                return provided == null ? null
+                    : resolveMap(new LinkedHashMap<>(provided), renderContext, visiting, depth + 1);
+            } finally {
+                visiting.remove(provider);
+            }
+        }
+        if (value instanceof Map<?, ?> nestedMap) {
+            return resolveMap((Map<String, Object>) nestedMap, renderContext, visiting, depth + 1);
+        }
+        if (value instanceof Iterable<?> iterable) {
+            if (!begin(visiting, iterable)) {
+                return null;
+            }
+            try {
+                var list = new ArrayList<Object>();
+                for (var item : iterable) {
+                    list.add(resolveValue(item, renderContext, visiting, depth + 1));
+                }
+                return list;
+            } finally {
+                visiting.remove(iterable);
+            }
+        }
+        Class<?> valueClass = value.getClass();
+        if (valueClass.isArray()) {
+            if (!begin(visiting, value)) {
+                return null;
+            }
+            try {
+                int length = Array.getLength(value);
+                Object resolved = Array.newInstance(valueClass.getComponentType(), length);
+                for (int i = 0; i < length; i++) {
+                    Array.set(resolved, i, resolveValue(Array.get(value, i), renderContext, visiting, depth + 1));
+                }
+                return resolved;
+            } finally {
+                visiting.remove(value);
+            }
+        }
+        if (value instanceof Supplier<?> supplier) {
+            if (!begin(visiting, supplier)) {
+                return null;
+            }
+            try {
+                return resolveValue(supplier.get(), renderContext, visiting, depth + 1);
+            } catch (Exception e) {
+                LOG.warn("Inertia supplier failed; substituting null for its value", e);
+                return null;
+            } finally {
+                visiting.remove(supplier);
+            }
+        }
+        return value;
+    }
+
+    private boolean begin(IdentityHashMap<Object, Boolean> visiting, Object value) {
+        if (visiting.put(value, Boolean.TRUE) != null) {
+            LOG.warn("Cyclic Inertia props graph detected; substituting null");
+            return false;
+        }
+        return true;
     }
 
     private void applyOnceProps(Map<String, Object> merged) {

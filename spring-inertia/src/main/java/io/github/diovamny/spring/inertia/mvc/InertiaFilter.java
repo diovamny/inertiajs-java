@@ -38,9 +38,12 @@ import io.github.diovamny.spring.inertia.protocol.PageObjectBuilder;
 public class InertiaFilter extends OncePerRequestFilter {
 
     private final InertiaProperties properties;
+    private final io.github.diovamny.inertia.core.spi.FlashStore flashStore;
 
-    public InertiaFilter(InertiaProperties properties) {
+    public InertiaFilter(InertiaProperties properties,
+            io.github.diovamny.inertia.core.spi.FlashStore flashStore) {
         this.properties = properties;
+        this.flashStore = flashStore;
     }
 
     @Override
@@ -143,8 +146,25 @@ public class InertiaFilter extends OncePerRequestFilter {
         response.setHeader("ETag", etag);
         var ifNoneMatch = request.getHeader("If-None-Match");
         if (ifNoneMatch != null && matches(ifNoneMatch, etag)) {
+            // The page was already built (and its flash drained) before the
+            // conditional request was evaluated. A 304 has no page, so put the
+            // flash back for the next real page.
+            restoreFlash();
             response.setStatus(304);
             response.setContentLength(0);
+        }
+    }
+
+    private void restoreFlash() {
+        var snapshot = InertiaRequestContext.get(PageObjectBuilder.CONTEXT_FLASH_SNAPSHOT);
+        if (snapshot instanceof Map<?, ?> flashed && !flashed.isEmpty()) {
+            Map<String, Object> restored = new java.util.LinkedHashMap<>();
+            for (var entry : flashed.entrySet()) {
+                if (entry.getKey() instanceof String key) {
+                    restored.put(key, entry.getValue());
+                }
+            }
+            flashStore.putAll(restored);
         }
     }
 

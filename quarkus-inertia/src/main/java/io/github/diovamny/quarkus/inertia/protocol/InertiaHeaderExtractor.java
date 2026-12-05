@@ -46,6 +46,8 @@ public class InertiaHeaderExtractor {
 
         put(ctx, "inertia-error-bag", headers.apply("X-Inertia-Error-Bag"));
 
+        put(ctx, "inertia-socket-id", headers.apply("X-Socket-Id"));
+
         put(ctx, "inertia-scroll-merge-intent", headers.apply("X-Inertia-Infinite-Scroll-Merge-Intent"));
 
         var precognition = headers.apply("Precognition");
@@ -109,6 +111,7 @@ public class InertiaHeaderExtractor {
         putRc(rc, "inertia-reset", headers.apply("X-Inertia-Reset"));
         putRc(rc, "inertia-except-once-props", headers.apply("X-Inertia-Except-Once-Props"));
         putRc(rc, "inertia-error-bag", headers.apply("X-Inertia-Error-Bag"));
+        putRc(rc, "inertia-socket-id", headers.apply("X-Socket-Id"));
         putRc(rc, "inertia-scroll-merge-intent",
             headers.apply("X-Inertia-Infinite-Scroll-Merge-Intent"));
         var precognition = headers.apply("Precognition");

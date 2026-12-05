@@ -50,7 +50,7 @@ you agree to abide by it. Report unacceptable behavior to diovamny@gmail.com.
 - New behavior must be covered by unit and/or MockMvc/Quarkus integration tests.
 - Javadoc on public API members.
 - Artifact coordinates: `io.github.diovamny.quarkus.inertia:quarkus-inertia` and
-  `io.github.diovamny.spring.inertia:spring-inertia` (version `0.0.5`).
+  `io.github.diovamny.spring.inertia:spring-inertia` (version `0.0.7`).
   Toolchain: Java 21+, Maven 3.9.11 via Wrapper, Node 24.21.0 + npm 11.17.0
   (`engines` + `.nvmrc`).
 

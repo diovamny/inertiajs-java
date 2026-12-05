@@ -27,12 +27,14 @@ builder in both adapters.
 ## Publishing to the frontend
 
 Set `inertia.server-head=true` (default `false`). Collected tags are then
-published as the `head` page prop — a list of `{key, tag, attributes}`
-maps — for the frontend `Head` component. An explicit `head` prop set by
-the application is never overwritten.
+published as the `head` page prop — a `List<String>` of escaped HTML strings
+with `data-inertia` deduplication keys — for the official client `Head`
+component. An explicit `head` prop set by the application is never overwritten.
 
 `HeadBuilder.toHtml()` renders the same tags as an HTML fragment for SSR
-root templates and app-owned layouts; `toPropList()` is the prop payload.
+root templates and app-owned layouts; `HeadBuilder.toHtmlList()` is the prop
+payload. `toPropList()` is deprecated because the official client filters out
+non-string head entries.
 
 ## CSP nonces
 

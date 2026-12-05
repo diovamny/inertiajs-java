@@ -7,6 +7,9 @@ package io.github.diovamny.spring.inertia.config;
  */
 public class InertiaConfigValidator {
 
+    private static final org.slf4j.Logger LOG =
+        org.slf4j.LoggerFactory.getLogger(InertiaConfigValidator.class);
+
     private static final String[] STRATEGIES = {"sha256", "vite-manifest", "custom"};
 
     public InertiaConfigValidator(InertiaProperties properties) {
@@ -18,11 +21,57 @@ public class InertiaConfigValidator {
         validateVersionStrategy(properties.getVersionStrategy());
         validateStatus(properties.getErrorStatus());
         validateMaxPageBytes(properties.getMaxPageBytes());
+        validatePageSizeWarningBytes(properties.getPageSizeWarningBytes());
         validateRootTemplate(properties.getRootTemplate());
         validateRootView(properties.getRootView());
         validateCsrfRefreshPolicy(properties.getCsrfRefreshPolicy());
         validateSecurity(properties, environment);
         validateSsrEndpoint(properties);
+        validateJpaGuardrail(properties, environment);
+    }
+
+    private static void validateJpaGuardrail(InertiaProperties properties,
+            org.springframework.core.env.Environment environment) {
+        var mode = properties.getGuardrails().getJpa().getMode();
+        if (mode != null && !mode.isBlank()
+                && !mode.equalsIgnoreCase("warn")
+                && !mode.equalsIgnoreCase("error")
+                && !mode.equalsIgnoreCase("disabled")) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.mode must be warn, error or disabled, got: " + mode);
+        }
+        var jpa = properties.getGuardrails().getJpa();
+        var depth = jpa.getDepth();
+        if (depth != null && !depth.isBlank()
+                && !depth.equalsIgnoreCase("shallow")
+                && !depth.equalsIgnoreCase("recursive")) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.depth must be shallow or recursive, got: " + depth);
+        }
+        if (jpa.getMaxDepth() < 1 || jpa.getMaxDepth() > 10) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.max-depth must be between 1 and 10, got: " + jpa.getMaxDepth());
+        }
+        if (jpa.getCollectionSampleLimit() < 1 || jpa.getCollectionSampleLimit() > 100) {
+            throw new IllegalArgumentException(
+                "inertia.guardrails.jpa.collection-sample-limit must be between 1 and 100, got: "
+                    + jpa.getCollectionSampleLimit());
+        }
+        if (mode != null && mode.equalsIgnoreCase("disabled")) {
+            return;
+        }
+        if (environment == null
+                || !io.github.diovamny.inertia.core.guardrail.JpaEntityGuardrail.isJpaPresent()) {
+            return;
+        }
+        var osiv = environment.getProperty("spring.jpa.open-in-view");
+        boolean osivActive = osiv == null || Boolean.parseBoolean(osiv);
+        if (osivActive) {
+            LOG.info("[INERTIA-DIAG-002] Spring Open Session in View (OSIV) is ENABLED. "
+                + "Inertia serializes props in the web layer; raw JPA entities can trigger "
+                + "N+1 lazy queries. Set spring.jpa.open-in-view=false and map to DTOs "
+                + "or projections.");
+        }
     }
 
     private static void validateSsrEndpoint(InertiaProperties properties) {
@@ -128,6 +177,14 @@ public class InertiaConfigValidator {
             throw new IllegalArgumentException(
                 "inertia.max-page-bytes must be -1 (disable) or a positive byte count, got: "
                     + maxPageBytes);
+        }
+    }
+
+    private static void validatePageSizeWarningBytes(long warningBytes) {
+        if (warningBytes != -1 && warningBytes <= 0) {
+            throw new IllegalArgumentException(
+                "inertia.page-size-warning-bytes must be -1 (disable) or a positive byte count, got: "
+                    + warningBytes);
         }
     }
 

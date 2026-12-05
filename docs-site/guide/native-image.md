@@ -9,7 +9,7 @@ reduce memory, at the cost of a long build.
 
 The release pipeline generates a starter, builds the native binary and boots it:
 
-1. Generate the archetype (`0.0.6`).
+1. Generate the archetype (`0.0.7`).
 2. `npm install && npm run build` for the frontend.
 3. `./mvnw package -DskipTests -Pnative`.
 4. Boot the binary.
@@ -185,7 +185,7 @@ easy to measure; throughput differences depend on the workload.
 
 ## Checklist
 
-- [ ] The starter was generated with version `0.0.6`.
+- [ ] The starter was generated with version `0.0.7`.
 - [ ] Frontend builds inside the builder image (network available).
 - [ ] `-Pnative` completes and the binary boots.
 - [ ] Initial HTML and Inertia JSON are asserted over HTTP.

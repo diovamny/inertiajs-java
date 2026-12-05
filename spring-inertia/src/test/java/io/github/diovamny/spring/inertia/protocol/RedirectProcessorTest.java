@@ -81,6 +81,33 @@ class RedirectProcessorTest {
     }
 
     @Test
+    void locationOnPlainVisitHasLocationHeaderAndFlashCanBeChained() {
+        var store = new TestFlashStore();
+        var processor2 = new RedirectProcessor(store);
+        request.setMethod("GET");
+
+        var redirect = processor2.location("/download").with("message", "kept");
+
+        assertEquals(302, redirect.getStatusCode().value());
+        assertEquals("/download", redirect.getHeaders().getFirst("Location"));
+        assertEquals("kept", store.stored.get("message"));
+    }
+
+    @Test
+    void locationDoesNotConsumeFlash() {
+        var store = new TestFlashStore();
+        store.put("message", "kept");
+        var processor2 = new RedirectProcessor(store);
+        request.setMethod("GET");
+        request.addHeader("X-Inertia", "true");
+
+        var redirect = processor2.location("/download");
+
+        assertEquals(409, redirect.getStatusCode().value());
+        assertEquals("kept", store.get("message", null));
+    }
+
+    @Test
     void backUsesReferer() {
         request.setMethod("GET");
         request.addHeader("Referer", "/previous");

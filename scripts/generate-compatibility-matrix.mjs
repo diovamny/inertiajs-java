@@ -72,6 +72,9 @@ for (const e of entries) {
   if ((e.status === 'IMPLEMENTED' || e.status === 'IMPLEMENTADO') && !e.test_ref) {
     failures.push(`${e.id}: IMPLEMENTADO without test_ref`);
   }
+  if (e.test_ref && /\b[A-Za-z_]\w*\(\)/.test(e.test_ref)) {
+    failures.push(`${e.id}: test_ref cites an API method, not a test class: ${e.test_ref}`);
+  }
   if (!e.description || !e.section) failures.push(`${e.id}: missing description/section`);
 }
 if (failures.length > 0) {
@@ -177,7 +180,7 @@ let md = `# Inertia v3 Conformance Matrix
 
 Status semantics (contract vs interop are separate): ✅ = normative test green on all 3 transports (counts for C100 only); 🧪 = officially observed by a real client in the listed transports (partial I100 evidence); 🔄 = code exists with indirect coverage and a tracked test; ❌ = known but untested; \`N/A\` = not applicable. A contract ✅ never counts as interop.
 
-Important: this file is now evidence-based and generated. Claims of 100% compatibility are deliberately avoided until C100, I100 and the quality gates are all green.
+Important: C100/I100 are this project's own automated conformance matrix, not a certification issued by the Inertia.js core team. Java parity covers the v3.11 client line (3.11.0). Claims of 100% compatibility are deliberately avoided until C100, I100 and the quality gates are all green.
 
 | # | Category | Requirement | Source | Status | Spring | Quarkus | E2E (official clients) | Test | Notes |
 |---|----------|-------------|--------|--------|--------|---------|------------------------|------|-------|

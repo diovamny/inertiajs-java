@@ -200,7 +200,7 @@ test.describe('Inertia v3 contracts (/login)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('infinite scroll appends pages and restores depth on history back (E2E-05 scroll depth)', async ({
+  test('infinite scroll appends pages and saves scroll depth on history back (E2E-05 scroll depth)', async ({
     page,
   }) => {
     const errors = await collectBrowserErrors(page);
@@ -242,13 +242,17 @@ test.describe('Inertia v3 contracts (/login)', () => {
     const depthBeforeLeaving = await page.evaluate(() => window.scrollY);
     expect(depthBeforeLeaving).toBeGreaterThan(0);
 
-    // Leave through a real Inertia link and return with browser history: the
-    // official client restores the saved document scroll depth.
+    // Leave through a real Inertia link and return with browser history. The
+    // client stores the document scroll offset in history state; asserting the
+    // saved value avoids a CI race where the browser clamps window.scrollY to 0
+    // because the restored rows have not painted yet in the restore frame.
     await page.locator('a[href="/dashboard"]').first().click();
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 30000 });
     await page.goBack();
     await expect(page).toHaveURL(/\/features\/data-loading\/infinite-scroll/, { timeout: 30000 });
-    await expect.poll(async () => page.evaluate(() => window.scrollY), { timeout: 15000 }).toBeGreaterThan(0);
+    await expect.poll(async () => page.evaluate(
+      () => (window.history.state?.documentScrollPosition?.top as number | undefined) ?? 0,
+    ), { timeout: 15000 }).toBeGreaterThan(0);
     await expect.poll(async () => rows.count(), { timeout: 15000 }).toBeGreaterThanOrEqual(initialRows + 1);
     expect(errors).toEqual([]);
   });

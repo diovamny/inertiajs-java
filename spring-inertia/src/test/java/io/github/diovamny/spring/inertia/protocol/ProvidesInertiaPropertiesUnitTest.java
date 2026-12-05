@@ -1,8 +1,10 @@
 package io.github.diovamny.spring.inertia.protocol;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ import io.github.diovamny.inertia.core.model.PageObject;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProvidesInertiaPropertiesUnitTest {
@@ -147,5 +150,79 @@ class ProvidesInertiaPropertiesUnitTest {
         Map<String, Object> resolvedUser = (Map<String, Object>) page.props().get("user");
         assertNotNull(resolvedUser);
         assertEquals("ADMIN", resolvedUser.get("permissions"));
+    }
+
+    @Test
+    void providerInsideListAndArrayResolvesRecursively() {
+        UserProfileDto dto = new UserProfileDto("Dana", "dana@example.com");
+        Map<String, Object> props = new HashMap<>();
+        props.put("users", List.of(dto));
+        props.put("array", new Object[]{dto});
+
+        PageObject page = pageObjectBuilder.build("Users/Index", props, false);
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> users = (List<Map<String, Object>>) page.props().get("users");
+        assertNotNull(users);
+        assertEquals("Dana", users.get(0).get("name"));
+        Object[] array = (Object[]) page.props().get("array");
+        assertNotNull(array);
+        assertEquals("dana@example.com", ((Map<?, ?>) array[0]).get("email"));
+    }
+
+    @Test
+    void providerReturningProviderResolvesRecursively() {
+        UserProfileDto inner = new UserProfileDto("Inner", "inner@example.com");
+        ProvidesInertiaProperties outer = ctx -> Map.of("child", inner);
+
+        PageObject page = pageObjectBuilder.build("Users/Index", Map.of("outer", outer), false);
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> resolved = (Map<String, Object>) page.props().get("outer");
+        assertNotNull(resolved);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> child = (Map<String, Object>) resolved.get("child");
+        assertNotNull(child);
+        assertEquals("Inner", child.get("name"));
+    }
+
+    @Test
+    void supplierReturningProviderResolvesRecursively() {
+        UserProfileDto dto = new UserProfileDto("Eve", "eve@example.com");
+        Supplier<Object> supplier = () -> dto;
+
+        PageObject page = pageObjectBuilder.build("Users/Index", Map.of("fromSupplier", supplier), false);
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> resolved = (Map<String, Object>) page.props().get("fromSupplier");
+        assertNotNull(resolved);
+        assertEquals("Eve", resolved.get("name"));
+    }
+
+    @Test
+    void cyclicPropsDoNotOverflow() {
+        Map<String, Object> cyclic = new HashMap<>();
+        cyclic.put("self", cyclic);
+
+        PageObject page = pageObjectBuilder.build("Users/Index", Map.of("cyclic", cyclic), false);
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> resolved = (Map<String, Object>) page.props().get("cyclic");
+        assertNotNull(resolved);
+        assertTrue(resolved.get("self") instanceof Map<?, ?>);
+        assertTrue(((Map<?, ?>) resolved.get("self")).isEmpty());
+    }
+
+    @Test
+    void failingProviderSubstitutesNullAndSharedProviderIsSkipped() {
+        ProvidesInertiaProperties failing = ctx -> {
+            throw new IllegalStateException("boom");
+        };
+        sharedDataRegistry.addSharedProvider(failing);
+
+        PageObject page = pageObjectBuilder.build("Users/Index", Map.of("bad", failing), false);
+
+        assertTrue(page.props().containsKey("bad"));
+        assertNull(page.props().get("bad"));
     }
 }

@@ -23,10 +23,15 @@ properties are grouped in the sections that follow.
 | `inertia.version-strategy` | `sha256` | ✅ | ✅ | Asset version strategy: `sha256`, `vite-manifest` or `custom`. |
 | `inertia.version-custom` | _(unset)_ | ✅ | ✅ | Fixed version string; wins over the strategy. |
 | `inertia.encrypt-history` | `false` | ✅ | ✅ | Ask the client to encrypt history state. |
-| `inertia.clear-history` | `false` | ✅ | ➖ | Clear client history on the next visit (Spring only). |
+| `inertia.clear-history` | `false` | ✅ | ✅ | Ask the client to clear history state on the next visit. |
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |
 | `inertia.bigint-enabled` | `false` | ✅ | ✅ | Serialize unsafe 64-bit integers as `{"$bigint":"..."}` markers. |
+| `inertia.guardrails.jpa.mode` | `warn` | ✅ | ✅ | Diagnostic guardrail for raw JPA entities/proxies in props: `warn`, `error` or `disabled`. |
+| `inertia.guardrails.jpa.depth` | `shallow` | ✅ | ✅ | `shallow` inspects root props; `recursive` inspects nested maps, collections and records. |
+| `inertia.guardrails.jpa.max-depth` | `5` | ✅ | ✅ | Maximum nesting depth in recursive mode (1-10). |
+| `inertia.guardrails.jpa.collection-sample-limit` | `5` | ✅ | ✅ | Elements sampled per collection in recursive mode (1-100). |
 | `inertia.csrf-enabled` | `true` | ✅ | ✅ | Legacy CSRF flag; maps to `security.mode` when that is unset. |
+| `inertia.security.non-inertia-csrf-action` | `pass-through` | ✅ | ✅ | Non-Inertia state-changing requests pass through on all transports; `reject-419` is opt-in. |
 | `inertia.root-view` | _(unset)_ | ✅ | ✅ | Explicit root view name; defaults to `root-template`. |
 | `inertia.flash-keys` | _(empty)_ | ✅ | ✅ | Comma-separated session keys flashed on every page. |
 | `inertia.session.enabled` | `true` | ➖ | ✅ | Quarkus only: auto-register the Vert.x `SessionHandler`. |
@@ -36,10 +41,16 @@ properties are grouped in the sections that follow.
 | `inertia.error-component` | `ErrorPage` | ✅ | ✅ | Component rendered for error pages. |
 | `inertia.error-details-enabled` | `false` | ✅ | ✅ | Include exception details in responses; development only. |
 | `inertia.max-page-bytes` | `33554432` (32 MiB) | ✅ | ✅ | Maximum serialized page size; larger pages answer `413` (`-1` disables). |
+| `inertia.page-size-warning-bytes` | `2097152` (2 MiB) | ✅ | ✅ | Early-warning threshold for page size (`-1` disables). |
 | `inertia.lazy-etag-enabled` | `true` | ✅ | ✅ | ETag / `304 Not Modified` handling. |
 | `inertia.use-qute` | `false` | ➖ | ✅ | Quarkus only: render the root template with Qute. |
 | `inertia.convention-routing-enabled` | `false` | ✅ | ✅ | Resolve component names by convention. |
 | `inertia.convention-routing-prefix` | _(empty)_ | ✅ | ✅ | Prefix prepended to auto-resolved component names. |
+
+Both adapters read `inertia.clear-history` (default `false`). The per-request
+API overrides the global value: `setClearHistory(boolean)` in Spring and
+`clearHistory(boolean)` in Quarkus. Passing `false` disables a global `true`
+for that response. The same precedence applies to `inertia.encrypt-history`.
 
 Both frameworks support relaxed binding from environment variables: replace
 dots and hyphens with underscores and upper-case the name, for example

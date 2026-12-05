@@ -1,7 +1,7 @@
 # Not Supported
 
 This page documents what the Java adapters intentionally do **not** implement in
-`0.0.6`, and why. The scope is v3 only: there is no legacy v1/v2 mode and no
+`0.0.7`, and why. The scope is v3 only: there is no legacy v1/v2 mode and no
 `2.x` compatibility layer.
 
 An unsupported feature is not necessarily a missing feature. Some are deliberate
@@ -65,6 +65,17 @@ There is no automatic entity filter. Use DTOs, records or projections. This is a
 design choice: a silent filter that drops fields would make behavior harder to
 reason about than an explicit DTO.
 
+Instead, both adapters expose diagnostic guardrails:
+
+```properties
+inertia.guardrails.jpa.mode=warn   # default: log [INERTIA-JPA-001]
+inertia.guardrails.jpa.mode=error  # fail fast with InertiaJpaSerializationException
+inertia.guardrails.jpa.mode=disabled
+```
+
+Spring also warns about Open Session in View at startup. See
+[Props](/guide/props) and the repository guide `docs/props-security-guide.md`.
+
 ## Remote SSR sidecars
 
 Remote SSR is supported, but only with explicit validation
@@ -84,11 +95,11 @@ the trusted server boundary. See [SSR](/guide/ssr#trust-boundary).
 
 | Area | Status | Notes |
 |---|---|---|
-| Legacy v1/v2 protocol | Not supported | No opt-in; v3-pure only |
+| Legacy v1/v2 client template | Not supported | Rejected at render time; migration guide in repo `docs/migration-from-inertia-v1-v2.md` |
 | DevTools server endpoints | Not supported | ADR-007 |
 | Server-side frontend state | Out of scope | Client responsibility |
-| Automatic JPA entity filtering | Not implemented | Use DTOs |
-| PIT mutation gate on Windows | Not blocking locally | Runs on Linux CI |
+| Automatic JPA entity filtering | Not implemented | Diagnostic guardrails instead: `inertia.guardrails.jpa.mode` |
+| Full PIT mutation gate | CI gate (runtime cost) | Passed at 45% mutation / 65% line on Linux CI for `0.0.7` |
 | Remote SSR without allowlist | Rejected at startup | Security policy |
 | `data-page` on the mount div | Rejected | v3 contract |
 
@@ -106,10 +117,10 @@ the trusted server boundary. See [SSR](/guide/ssr#trust-boundary).
 The project avoids claiming "100% compatible". Compatibility is tracked as two
 separate measurements:
 
-- **C100 contract**: normative TCK cases green on all transports (69/69 in
-  `0.0.6`).
-- **I100 interop**: cells observed with real official clients (92/92 in
-  `0.0.6`).
+- **C100 contract**: normative TCK cases green on all transports (79/79 on the
+  current release branch).
+- **I100 interop**: cells observed with real official clients (99/99 on the
+  current release branch).
 
 A contract pass is not interop evidence. The generated matrix lives under
 `specs/` in the repository and is regenerated from the YAML suites. If a row is

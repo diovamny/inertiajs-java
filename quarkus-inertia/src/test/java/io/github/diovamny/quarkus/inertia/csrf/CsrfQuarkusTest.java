@@ -21,11 +21,11 @@ class CsrfQuarkusTest {
     }
 
     @Test
-    void postWithoutTokenIsRejectedWithTeapot() {
+    void nonInertiaPostWithoutTokenPassesThrough() {
         given()
             .when().post("/csrf-test")
             .then()
-                .statusCode(419);
+                .statusCode(200);
     }
 
     @Test
@@ -46,7 +46,7 @@ class CsrfQuarkusTest {
     }
 
     @Test
-    void postWithMismatchedTokenIsRejected() {
+    void nonInertiaPostWithMismatchedTokenPassesThrough() {
         var response = given()
             .when().get("/csrf-test")
             .then()
@@ -58,7 +58,7 @@ class CsrfQuarkusTest {
             .header("X-XSRF-TOKEN", "wrong-token")
             .when().post("/csrf-test")
             .then()
-                .statusCode(419);
+                .statusCode(200);
     }
 
     @Test
@@ -102,7 +102,7 @@ class CsrfQuarkusTest {
     }
 
     @Test
-    void nonInertiaPostWithWrongTokenAndRefererIs419() {
+    void nonInertiaPostWithWrongTokenAndRefererPassesThrough() {
         var response = given()
             .when().get("/csrf-test")
             .then()
@@ -115,7 +115,7 @@ class CsrfQuarkusTest {
             .header("Referer", "http://localhost:8081/csrf-test")
             .when().post("/csrf-test")
             .then()
-                .statusCode(419);
+                .statusCode(200);
     }
 
     @Test

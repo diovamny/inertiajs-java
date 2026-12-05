@@ -18,10 +18,15 @@ each property.
 | `inertia.version-strategy` | `sha256` | ✅ | ✅ | Asset version: `sha256`, `vite-manifest`, or fixed via `version-custom`. Precedence: `version-custom` > `vite-manifest` > `sha256` > fallback. |
 | `inertia.version-custom` | _(unset)_ | ✅ | ✅ | Fixed version string; wins over the strategy when set. |
 | `inertia.encrypt-history` | `false` | ✅ | ✅ | The client must encrypt history state. |
-| `inertia.clear-history` | `false` | ✅ | ➖ | Clear the client history on the next visit (Spring only). |
+| `inertia.clear-history` | `false` | ✅ | ✅ | Ask the client to clear history state on the next visit. |
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |
 | `inertia.bigint-enabled` | `false` | ✅ | ✅ | Serialize unsafe 64-bit integers (and `BigInteger` values beyond 2^53 − 1) as `{"$bigint":"..."}` markers plus `preserveBigIntegers: true` on the page. Can be overridden per response with `inertia.preserveBigIntegers(true/false)`. |
-| `inertia.csrf-enabled` | `true` | ✅ | ✅ | XSRF-TOKEN cookie synchronization. Invalid Inertia visits fail with `303` + `Location` + flash (same default in Spring and Quarkus); non-Inertia requests pass through in the Spring adapter and keep legacy `419` in the Quarkus reactive pre-handler. |
+| `inertia.guardrails.jpa.mode` | `warn` | ✅ | ✅ | Diagnostic guardrail for raw JPA entities/proxies in props: `warn`, `error` or `disabled`. See [props security](props-security-guide.md). |
+| `inertia.guardrails.jpa.depth` | `shallow` | ✅ | ✅ | `shallow` inspects root props; `recursive` walks nested maps, collections and records. |
+| `inertia.guardrails.jpa.max-depth` | `5` | ✅ | ✅ | Maximum nesting depth in recursive mode (1-10). |
+| `inertia.guardrails.jpa.collection-sample-limit` | `5` | ✅ | ✅ | Elements sampled per collection in recursive mode (1-100). |
+| `inertia.csrf-enabled` | `true` | ✅ | ✅ | XSRF-TOKEN cookie synchronization. Invalid Inertia visits fail with `303` + `Location` + flash on all transports. |
+| `inertia.security.non-inertia-csrf-action` | `pass-through` | ✅ | ✅ | Non-Inertia state-changing requests pass through on all transports; `reject-419` is an opt-in for Quarkus reactive pre-handlers. |
 | `inertia.root-view` | _(unset)_ | ✅ | ✅ | Explicit view name for the root view; defaults to `root-template`. |
 | `inertia.flash-keys` | _(empty)_ | ✅ | ✅ | Comma-separated session keys flashed with every page. |
 | `inertia.session.enabled` | `true` | ➖ | ✅ | Quarkus only: auto-register a Vert.x `SessionHandler` for flash and session-based CSRF. Set `false` (WARN at startup) when the application registers its own `SessionHandler`. Spring requires nothing: the HTTP session is available out of the box. |
@@ -31,10 +36,16 @@ each property.
 | `inertia.error-component` | `ErrorPage` | ✅ | ✅ | Component rendered for error pages. |
 | `inertia.error-details-enabled` | `false` | ✅ | ✅ | Include exception details in error responses (development only). |
 | `inertia.max-page-bytes` | `33554432` (32 MiB) | ✅ | ✅ | Max serialized page size; larger pages fail closed with `413` (`-1` disables). |
+| `inertia.page-size-warning-bytes` | `2097152` (2 MiB) | ✅ | ✅ | Early warning threshold; emits `[INERTIA-PERF-WARN]` before the hard limit (`-1` disables). |
 | `inertia.lazy-etag-enabled` | `true` | ✅ | ✅ | ETag / `304` handling. |
 | `inertia.use-qute` | `false` | ➖ | ✅ | Quarkus only: render the root template with Qute (needs `quarkus-qute`). |
 | `inertia.convention-routing-enabled` | `false` | ✅ | ✅ | Auto-resolve component names by convention. |
 | `inertia.convention-routing-prefix` | _(empty)_ | ✅ | ✅ | Prefix prepended to auto-resolved component names. |
+
+Both adapters read `inertia.clear-history` (default `false`). The per-request
+API overrides the global value: `setClearHistory(boolean)` in Spring and
+`clearHistory(boolean)` in Quarkus. Passing `false` disables a global `true`
+for that response. The same precedence applies to `inertia.encrypt-history`.
 
 Example:
 

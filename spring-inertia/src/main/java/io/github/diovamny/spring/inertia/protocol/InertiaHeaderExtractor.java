@@ -34,6 +34,7 @@ public class InertiaHeaderExtractor {
     public static final String CONTEXT_PRECOGNITION = "inertia-precognition";
     public static final String CONTEXT_PRECOGNITION_VALIDATE_FIELDS = "inertia-precognition-validate-fields";
     public static final String CONTEXT_ERROR_BAG = "inertia-error-bag";
+    public static final String CONTEXT_SOCKET_ID = "inertia-socket-id";
     public static final String CONTEXT_EXCEPT_ONCE_PROPS = "inertia-except-once-props";
     public static final String CONTEXT_PREFETCH = "inertia-prefetch";
     public static final String CONTEXT_METHOD = "request-method";
@@ -78,6 +79,7 @@ public class InertiaHeaderExtractor {
         set(request, CONTEXT_PRECOGNITION, precognition);
         set(request, CONTEXT_PRECOGNITION_VALIDATE_FIELDS, validateFields);
         set(request, CONTEXT_ERROR_BAG, header(request, "X-Inertia-Error-Bag"));
+        set(request, CONTEXT_SOCKET_ID, header(request, "X-Socket-Id"));
         set(request, CONTEXT_EXCEPT_ONCE_PROPS, header(request, "X-Inertia-Except-Once-Props"));
         var purpose = header(request, "Purpose");
         if ("prefetch".equalsIgnoreCase(purpose)) {

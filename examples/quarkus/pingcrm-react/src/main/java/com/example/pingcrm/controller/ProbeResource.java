@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.vertx.ext.web.RoutingContext;
 import jakarta.inject.Inject;
@@ -18,6 +19,8 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import io.github.diovamny.inertia.core.model.LiveChannel;
+import io.github.diovamny.inertia.core.model.LivePropListener;
 import io.github.diovamny.quarkus.inertia.api.Inertia;
 import io.smallrye.common.annotation.Blocking;
 import io.smallrye.mutiny.Uni;
@@ -68,6 +71,28 @@ public class ProbeResource {
     public Uni<Object> target(@QueryParam("delay") @DefaultValue("2") int delay) {
         sleepSeconds(Math.min(Math.max(delay, 0), 5));
         return inertia.render("Probe/Target", Map.of("greeting", "Hello from the server!"));
+    }
+
+    private static final AtomicInteger PROBE_STOCK = new AtomicInteger(1);
+
+    @GET
+    @Path("live-props")
+    @Blocking
+    public Uni<Object> liveProps() {
+        inertia.live("stockCount", () -> Uni.createFrom().item((Object) PROBE_STOCK.get()), 2000,
+            new LivePropListener(LiveChannel.privateChannel("inventory"), "StockUpdated"));
+        return inertia.render("Features/LiveProps/Index", Map.of(
+            "channelName", "inventory",
+            "channelType", "private",
+            "throttleMs", 2000));
+    }
+
+    @POST
+    @Path("live-props/simulate")
+    @Blocking
+    public Uni<Object> simulateStock() {
+        PROBE_STOCK.incrementAndGet();
+        return inertia.redirect("/e2e-probe/live-props");
     }
 
     @POST

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
+import { onBeforeUnmount, onMounted } from 'vue';
 import FeatureCard from '@/components/FeatureCard.vue';
 import FeatureHeader from '@/components/FeatureHeader.vue';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +23,23 @@ const breadcrumbs: BreadcrumbItem[] = [
 function simulateStockUpdate(): void {
     router.post('/api/simulate-stock-update', {}, { preserveScroll: true });
 }
+
+// A local broker stand-in: a real deployment maps this channel to WebSocket
+// messages from the server. The official client reacts to the event with an
+// automatic partial reload, with no manual router call from the page.
+const broker = typeof BroadcastChannel === 'undefined'
+    ? null
+    : new BroadcastChannel('inertia-live-props');
+onMounted(() => {
+    if (broker) {
+        broker.onmessage = (event) => {
+            if (event.data?.event === 'StockUpdated') {
+                router.reload({ only: ['stockCount'], preserveScroll: true });
+            }
+        };
+    }
+});
+onBeforeUnmount(() => broker?.close());
 </script>
 
 <template>

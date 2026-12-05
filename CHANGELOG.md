@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.0.7
+
+### Added
+
+- Unified CSRF posture: non-Inertia state-changing requests pass through on
+  Spring MVC, Quarkus REST and Quarkus Reactive; `reject-419` is opt-in.
+- Page-size early warning (`inertia.page-size-warning-bytes`), Micrometer
+  metrics and dev `X-Inertia-Page-Bytes` headers.
+- v3-only compatibility banner and a client migration guide for v1/v2 apps;
+  legacy `<div data-page>` templates fail fast at render time.
+- JPA prop guardrails: `inertia.guardrails.jpa.mode=warn|error|disabled` on both
+  adapters, with `[INERTIA-JPA-001]` diagnostics, fail-fast mode and an OSIV
+  startup warning in Spring. `inertia-core` stays JPA-agnostic.
+- Props security guide with records, projections and
+  `ProvidesInertiaProperties` patterns.
+- Precognition conformance section (`PROTO-PRE-01..06`) in the generated matrix,
+  plus complete Spring Boot and Quarkus examples in the adapter guides.
+- Live Props Playwright contracts now run unmodified on all nine client ×
+  transport cells: Vue/React/Svelte × Spring MVC, Quarkus REST and Quarkus
+  Reactive, using public probe fixtures for React and Svelte.
+- v3.11 interoperability: `serverHead` string payloads with `data-inertia`,
+  `QUERY` 303 normalization, `X-Socket-Id` capture, `encrypted-private` channels
+  and parameterized channel names. Playwright now certifies `serverHead` on the
+  Vue, React and Svelte official clients, plus a broker-driven Live Props
+  partial reload with no manual client call.
+
+### Changed
+
+- C100 contract count is 79/79 and I100 interop count is 99/99 after adding the
+  Precognition rows, the seven new Live Props E2E cells and the v3.11 rows.
+- CI and Native Image Tests trigger on `release-*` branches and tags; the
+  release workflow requires green checks for the exact commit SHA and no longer
+  deploys with `-DskipTests`.
+- Quarkus JaCoCo floor raised to Spring parity: 70% (measured 74.11%, from
+  58%) backed by pure unit tests for `InertiaPage`, `ResponseProcessor`,
+  `HtmlRenderer`, `DefaultVersionProvider` and `InertiaImpl`. PIT floors held
+  at 45% mutation / 65% line; targeted PIT on the five largest uncovered
+  classes reached 65% mutation / 95% line. The full-module PIT gate was
+  executed and passed in CI at the same floors. `@QuarkusTest` classes remain
+  excluded for runtime/CI cost, not technical impossibility.
+
+### Fixed
+
+- JPA guardrail now runs in Quarkus after supplier and live-prop resolution,
+  matching Spring. Recursive mode detects nested entities, uses canonical JPA
+  annotations and typed Hibernate interfaces, and never iterates uninitialized
+  `PersistentCollection` values.
+- `inertia.clear-history` is documented and tested as a shared Spring/Quarkus
+  property; the per-request API (`setClearHistory` / `clearHistory`) overrides
+  the global value. Both adapters serialize the history flags as explicit
+  booleans.
+
 ## 0.0.6
 
 ### Added

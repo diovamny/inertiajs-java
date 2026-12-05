@@ -11,6 +11,17 @@ import io.github.diovamny.spring.inertia.config.InertiaProperties;
 class InertiaSecurityGuardrailsTest {
 
     @Test
+    void nonInertiaCsrfActionDefaultsToPassThrough() {
+        var properties = new InertiaProperties();
+        org.junit.jupiter.api.Assertions.assertEquals("pass-through",
+            properties.getSecurity().getNonInertiaCsrfAction());
+        properties.getSecurity().setNonInertiaCsrfAction("reject-419");
+        org.junit.jupiter.api.Assertions.assertEquals("reject-419",
+            properties.getSecurity().getNonInertiaCsrfAction());
+        assertDoesNotThrow(() -> new InertiaConfigValidator(properties, new MockEnvironment()));
+    }
+
+    @Test
     void frameworkModeWithoutIntegrationFailsFast() {
         var properties = new InertiaProperties();
         properties.getSecurity().setMode("framework");

@@ -16,6 +16,7 @@ import io.github.diovamny.inertia.core.model.LiveChannel;
 import io.github.diovamny.inertia.core.model.LivePropListener;
 import io.github.diovamny.spring.inertia.api.Inertia;
 import io.github.diovamny.spring.inertia.api.Inertia.MergeRule;
+import io.github.diovamny.spring.inertia.internal.InertiaRequestContext;
 
 @RestController
 public class TestController {
@@ -191,6 +192,59 @@ public class TestController {
     public Object bigintOptOut() {
         inertia.preserveBigIntegers(false);
         return inertia.render("BigIntPage", Map.of("id", Long.MAX_VALUE, "safe", 42L));
+    }
+
+    @GetMapping("/jpa-guardrail")
+    public Object jpaGuardrail() {
+        return inertia.render("JpaGuardPage", Map.of(
+            "users", new JpaGuardrailTestConfig.RawUserEntity()));
+    }
+
+    @GetMapping("/jpa-guardrail-deferred")
+    public Object jpaGuardrailDeferred() {
+        return ((io.github.diovamny.spring.inertia.api.InertiaRender)
+            inertia.render("JpaGuardPage", Map.of("safe", "yes")))
+            .defer("default", "entity", JpaGuardrailTestConfig.RawUserEntity::new);
+    }
+
+    @GetMapping("/jpa-guardrail-live")
+    public Object jpaGuardrailLive() {
+        inertia.live("entity", JpaGuardrailTestConfig.RawUserEntity::new);
+        return inertia.render("JpaGuardPage", Map.of("safe", "yes"));
+    }
+
+    @GetMapping("/jpa-guardrail-nested")
+    public Object jpaGuardrailNested() {
+        return inertia.render("JpaGuardPage", Map.of(
+            "user", Map.of("profile", new JpaGuardrailTestConfig.RawUserEntity())));
+    }
+
+    @GetMapping("/history-default")
+    public Object historyDefault() {
+        return inertia.render("HistoryPage", Map.of());
+    }
+
+    @GetMapping("/history-clear-on")
+    public Object historyClearOn() {
+        inertia.setClearHistory(true);
+        return inertia.render("HistoryPage", Map.of());
+    }
+
+    @GetMapping("/history-clear-off")
+    public Object historyClearOff() {
+        inertia.setClearHistory(false);
+        return inertia.render("HistoryPage", Map.of());
+    }
+
+    @GetMapping("/history-encrypt-on")
+    public Object historyEncryptOn() {
+        inertia.setEncryptHistory(true);
+        return inertia.render("HistoryPage", Map.of());
+    }
+
+    @GetMapping("/socket-id")
+    public Object socketId() {
+        return inertia.render("SocketPage", Map.of("socketId", InertiaRequestContext.socketId()));
     }
 
     @GetMapping("/live")

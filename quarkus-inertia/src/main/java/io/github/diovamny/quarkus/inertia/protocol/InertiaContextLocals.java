@@ -1,6 +1,7 @@
 package io.github.diovamny.quarkus.inertia.protocol;
 
 import io.vertx.core.Context;
+import io.vertx.core.Vertx;
 import io.vertx.ext.web.RoutingContext;
 
 /**
@@ -211,6 +212,12 @@ public final class InertiaContextLocals {
             // No CDI container (plain unit tests): fall through.
         }
         return null;
+    }
+
+    /** The broadcasting socket id of the current request ({@code X-Socket-Id}). */
+    public static String socketId() {
+        Object value = get(Vertx.currentContext(), "inertia-socket-id");
+        return value != null ? String.valueOf(value) : null;
     }
 
     private static RoutingContext currentVertxRequestRoutingContext() {

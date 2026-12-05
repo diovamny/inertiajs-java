@@ -1,12 +1,12 @@
-# Inertia.js v3 protocol compliance — single source of truth (release-0.0.6, P100-01).
+# Inertia.js v3 protocol compliance — single source of truth (release-0.0.7, P100-01).
 # docs/protocol-compatibility.md is GENERATED from this file by
 # scripts/generate-compatibility-matrix.mjs. Do not edit the markdown by hand.
 # Statuses: NO_EVALUADO | PARCIAL | IMPLEMENTADO | TCK_VERIFICADO (TESTED alias)
 # | E2E_VERIFICADO (E2E_VERIFIED alias) | NOT_SUPPORTED | NO_APLICA (NOT_APPLICABLE alias).
-# Policy: docs/COMPATIBILITY_POLICY.md. Snapshot: specs/inertia-v3-baseline-2026-09-23.yaml.
+# Policy: docs/COMPATIBILITY_POLICY.md. Snapshot: specs/inertia-v3-baseline-2026-11-30.yaml.
 # v3 clients only; no legacy v1/v2 mode. CI fails on IMPLEMENTADO without test_ref.
 version: 1
-updated: 2026-11-09
+updated: 2026-12-01
 entries:
   - id: PROTO-001
     section: "Detection"
@@ -14,8 +14,8 @@ entries:
     reference: "https://inertiajs.com/docs/v3/core-concepts/the-protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "InertiaHeaderExtractorTest, ReactiveRouteInertiaTest"
-    notes: "Both set X-Inertia:true in response"
+    test_ref: "InertiaHeaderExtractorTest, ReactiveRouteInertiaTest, TckSpringTest, TckQuarkusTest"
+    notes: "Spring extractor reads the request attribute; response X-Inertia:true asserted by ReactiveRouteInertiaTest and TCK 01-handshake"
   - id: PROTO-002
     section: "Detection"
     description: "X-Inertia-Version header present"
@@ -96,25 +96,25 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "FeatureMetadataIntegrationTest (both)"
+    test_ref: "RenderPageIntegrationTest (Spring), ReactiveRouteInertiaTest (Quarkus), TckSpringTest, TckQuarkusTest, TckReactiveTest"
     e2e_verified: [spring-mvc, quarkus-rest]
-    notes: "Different version -> 409; Playwright e2e asserts 409 + x-inertia-location"
+    notes: "409 + X-Inertia-Location asserted by RenderPageIntegrationTest, ReactiveRouteInertiaTest and TCK 05-version; Playwright e2e asserts the same wire contract"
   - id: PROTO-012
     section: "Version"
     description: "X-Inertia-Version sent in 409 response"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "FeatureMetadataIntegrationTest (both)"
-    notes: "Header included"
+    test_ref: "RenderPageIntegrationTest (Spring), ReactiveRouteInertiaTest (Quarkus), TckSpringTest, TckQuarkusTest, TckReactiveTest"
+    notes: "Header asserted in the 409 response by RenderPageIntegrationTest and TCK 05-version"
   - id: PROTO-013
     section: "Version"
     description: "Vary header includes version"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RedirectProcessorTest, InertiaResponseFilterUnitTest"
-    notes: "X-Inertia-Version in Vary"
+    test_ref: "RenderPageIntegrationTest (Spring), InertiaSecuritySuiteTest, ResponseProcessorUnitTest (Quarkus), TckSpringTest, TckQuarkusTest"
+    notes: "Vary includes X-Inertia and X-Inertia-Version on JSON responses"
   - id: PROTO-014
     section: "Version"
     description: "Configurable version strategy"
@@ -153,8 +153,8 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RedirectProcessorTest, InertiaResponseFilterUnitTest"
-    notes: "X-Inertia in Vary"
+    test_ref: "RenderPageIntegrationTest (Spring), InertiaSecuritySuiteTest, ResponseProcessorUnitTest (Quarkus), TckSpringTest, TckQuarkusTest"
+    notes: "Vary preserved on redirect and JSON responses"
   - id: PROTO-019
     section: "Redirect"
     description: "303 only for redirect objects, not rendered pages"
@@ -202,16 +202,16 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "PartialReloadProcessorTest, PartialReloadProcessorUnitTest"
-    notes: "Resets merge/prepend/deepMerge"
+    test_ref: "PartialReloadProcessorTest (Spring), PageObjectBuilderDotNotationUnitTest, MergeLabelsTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
+    notes: "Reset drops merge/prepend/deepMerge metadata, including dotted descendants"
   - id: PROTO-025
     section: "Special"
     description: "always props survive partial reloads"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RenderPageIntegrationTest, InertiaPageUnitTest"
-    notes: "Always included"
+    test_ref: "PartialReloadProcessorTest, PartialReloadProcessorUnitTest, PartialFilterTest, TckSpringTest, TckReactiveTest"
+    notes: "always props survive the partial filter (TCK 02-partial)"
   - id: PROTO-026
     section: "Special"
     description: "optional resolved only on partial with only/except"
@@ -226,8 +226,8 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "DeferredPropsIntegrationTest (Spring), OnceLazyShareOnceUnitTest (Quarkus)"
-    notes: "Resolved on partial"
+    test_ref: "DeferredPropsIntegrationTest (Spring), TckQuarkusTest, TckReactiveTest"
+    notes: "Deferred keys excluded on full visits and resolved only when selected (TCK 03-deferred-once)"
   - id: PROTO-028
     section: "Special"
     description: "once props tracked via X-Inertia-Except-Once-Props header"
@@ -242,16 +242,16 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "OncePropRegistryTest (Spring), OnceLazyShareOnceUnitTest (Quarkus)"
-    notes: "only:notice -> always returns notice"
+    test_ref: "OncePropsIntegrationTest (Spring), OnceLazyShareOnceUnitTest (Quarkus)"
+    notes: "Explicit Partial-Data: notice overrides Except-Once-Props (Spring HTTP test); Quarkus registry suppression covered by unit test"
   - id: PROTO-030
     section: "Special"
     description: "merge/prepend/deepMerge metadata"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "MergePropProcessorTest (both)"
-    notes: "Client-side merge"
+    test_ref: "MergePropsBuilderUnitTest (Quarkus), FeatureMetadataIntegrationTest (Spring), PageObjectUnitTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
+    notes: "merge/prepend/deepMerge metadata emitted with matchPropsOn (TCK 08-merge)"
   - id: PROTO-031
     section: "Special"
     description: "scroll props metadata"
@@ -266,32 +266,32 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "DeferredPropsIntegrationTest, SharedDataRegistryUnitTest"
-    notes: "rescuedProps metadata"
+    test_ref: "FeatureMetadataIntegrationTest (Spring), PageObjectBuilderDotNotationUnitTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
+    notes: "Only actually rescued props are marked; failed deferred props omitted from the response"
   - id: PROTO-033
     section: "State"
     description: "clearHistory configurable per-request"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "Inertia.setClearHistory() (Spring), Inertia.clearHistory() (Quarkus)"
-    notes: "API + properties"
+    test_ref: "ClearHistoryPerResponseIntegrationTest, ClearHistoryGlobalIntegrationTest (Spring); HistoryFlagsQuarkusTest, ClearHistoryGlobalQuarkusTest (Quarkus)"
+    notes: "API + properties; per-request value wins over the global flag"
   - id: PROTO-034
     section: "State"
     description: "encryptHistory configurable per-request"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "Inertia.setEncryptHistory() (both)"
-    notes: "API + properties"
+    test_ref: "ClearHistoryPerResponseIntegrationTest (Spring), HistoryFlagsQuarkusTest (Quarkus), InertiaImplCoverageUnitTest (Quarkus)"
+    notes: "Per-request encryptHistory=true asserted on the wire in both adapters; API delegation unit-covered"
   - id: PROTO-035
     section: "State"
     description: "preserveFragment configurable per-request"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "Inertia.preserveFragment() (both)"
-    notes: "API"
+    test_ref: "InertiaImplCoverageUnitTest (Quarkus), FeatureMetadataIntegrationTest, ValidationQuarkusTest, RedirectIntegrationTest"
+    notes: "API delegation plus preserveFragment emission and same-origin redirect assertions"
   - id: PROTO-036
     section: "CSRF"
     description: "XSRF-TOKEN cookie on all responses"
@@ -306,7 +306,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "InertiaCsrfFilterTest (Spring), CsrfQuarkusTest (Quarkus)"
+    test_ref: "CsrfIntegrationTest (Spring), CsrfQuarkusTest (Quarkus), InertiaCsrfFilterUnitTest, InertiaCsrfServiceUnitTest"
     notes: "POST/PUT/PATCH/DELETE with X-Inertia"
   - id: PROTO-038
     section: "CSRF"
@@ -315,31 +315,31 @@ entries:
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
     test_ref: "CsrfIntegrationTest (Spring), CsrfQuarkusTest (Quarkus)"
-    notes: "303 + Location + flash on Inertia visits in both adapters; 419 only for non-Inertia requests in the Quarkus reactive pre-handler (Spring adapter passes non-Inertia through); never X-Inertia-Location on CSRF"
+    notes: "303 + Location + flash on Inertia visits in all transports; non-Inertia state-changing requests pass through everywhere by default (inertia.security.non-inertia-csrf-action=reject-419 is opt-in); never X-Inertia-Location on CSRF"
   - id: PROTO-039
     section: "HTML"
     description: "Safe JSON encoding in script context"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "SafeJsonEncoderTest (both)"
-    notes: "Escapes <, >, &, U+2028, U+2029"
+    test_ref: "SafeJsonEncoderTest (core), BootstrapHtmlContractTest (both)"
+    notes: "Core encoder escapes <, >, &, U+2028/2029; adapter HTML contract keeps adversarial props inside the script only"
   - id: PROTO-040
     section: "HTML"
     description: "SSR timeout configurable"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "HtmlRendererTest, SsrHandlerUnitTest"
-    notes: "ssrConnectTimeout + ssrReadTimeout"
+    test_ref: "SsrClientSidecarTest (Spring), SsrHandlerRenderUnitTest (Quarkus)"
+    notes: "Configured connect/read timeout asserted by slow sidecars in both adapters"
   - id: PROTO-041
     section: "HTML"
     description: "Error details hidden by default"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "ErrorResponseFactoryUnitTest (Quarkus)"
-    notes: "errorDetailsEnabled=false default"
+    test_ref: "ErrorResponseFactoryUnitTest (both)"
+    notes: "errorDetailsEnabled=false default asserted in both adapters"
   - id: PROTO-042
     section: "HTML"
     description: "SSR error does not leak response body"
@@ -354,16 +354,16 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RenderPageIntegrationTest, InertiaResponseFilterUnitTest"
-    notes: "X-Inertia, Version, Partial-*, Except"
+    test_ref: "RenderPageIntegrationTest (Spring), InertiaSecuritySuiteTest, ResponseProcessorUnitTest, JsonResponseProcessorUnitTest (Quarkus)"
+    notes: "Vary tokens X-Inertia, Version, Partial-* and Except asserted on JSON responses"
   - id: PROTO-044
     section: "HTTP"
     description: "ETag support with If-None-Match"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "EtagQuarkusTest"
-    notes: "Supports wildcard, comma lists"
+    test_ref: "RenderPageIntegrationTest (Spring), EtagQuarkusTest (Quarkus)"
+    notes: "Wildcard and comma-list If-None-Match asserted by EtagQuarkusTest; exact ETag covered on Spring"
   - id: PROTO-045
     section: "HTTP"
     description: "Default status 200 when none specified"
@@ -378,15 +378,15 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RenderPageIntegrationTest, InertiaPageUnitTest"
-    notes: "putIfAbsent semantics"
+    test_ref: "SharedPropsIntegrationTest (Spring), OnceLazyShareOnceUnitTest (Quarkus), TckSpringTest, TckQuarkusTest, TckReactiveTest"
+    notes: "Shared props injected on full visits with putIfAbsent semantics (TCK 02-partial)"
   - id: PROTO-047
     section: "Shared"
-    description: "Shared props included as base in partial reloads"
+    description: "only always props survive the partial filter (plain shared props are filtered)"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "SharedPropsIntegrationTest, SharedDataRegistryUnitTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
+    test_ref: "SharedPropsIntegrationTest, PartialReloadProcessorUnitTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "Laravel parity: only always props survive the only/except filter; plain shared props are filtered (shared-props-survive-partial-base)"
   - id: PROTO-048
     section: "Asset"
@@ -445,13 +445,61 @@ entries:
     test_ref: "TckSpringTest, TckQuarkusTest, TckReactiveTest, ValidationErrorsUnitTest, ValidationErrorsApiUnitTest"
     e2e_verified: [spring-mvc, quarkus-rest, quarkus-reactive]
     notes: "M2 wire on 3 transports (TCK); observed on all transports (Playwright validation + named-bag: Vue kitchen-sink, React/Svelte /e2e-probe + /e2e-probe-rx)"
+  - id: PROTO-PRE-01
+    section: "Precognition"
+    description: "Precognition request header aliases (Precognition, X-Inertia-Precognition)"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "PrecognitionGuardTest (both), InertiaHeaderExtractorTest"
+    notes: "Both spellings accepted by both adapters and asserted in both PrecognitionGuardTest classes; no X-Inertia header required"
+  - id: PROTO-PRE-02
+    section: "Precognition"
+    description: "Validate-only aliases and field filtering (Precognition-Validate-Only)"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "InertiaHeaderExtractorTest, ValidationIntegrationTest, ValidationQuarkusTest"
+    notes: "Aliases Precognition-Validate-Only and X-Inertia-Precognition-Validate-Fields; only requested fields appear in errors"
+  - id: PROTO-PRE-03
+    section: "Precognition"
+    description: "Successful precognition answers 204 with Precognition-Success: true"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "ValidationIntegrationTest, ValidationQuarkusTest, PrecognitionQuarkusTest"
+    notes: "Empty body; never redirects, flashes or renders the root template"
+  - id: PROTO-PRE-04
+    section: "Precognition"
+    description: "Failed precognition answers 422 with errors and Precognition: true"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "ValidationIntegrationTest, ValidationQuarkusTest"
+    notes: "Body is a validation payload, not a page object; shared with the normal submit rules"
+  - id: PROTO-PRE-05
+    section: "Precognition"
+    description: "Vary header includes Precognition on validation responses"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "ValidationIntegrationTest (Spring), PrecognitionQuarkusTest (Quarkus)"
+    notes: "Vary: Precognition asserted on 422 and 204 in Spring and on validation responses in Quarkus; keeps precognition and normal responses separated in shared caches"
+  - id: PROTO-PRE-06
+    section: "Precognition"
+    description: "Dry run: no mutation, flash or redirect on validate-only requests"
+    reference: "https://inertiajs.com/docs/v3/the-basics/validation"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "PrecognitionGuardTest, RedirectProcessorUnitTest"
+    notes: "assertMutationsAllowed() blocks write paths before persistence"
   - id: PROTO-054A
     section: "Special"
     description: "merge/prepend/deepMerge wire metadata + matchPropsOn"
     reference: "https://inertiajs.com/docs/v3/data-props/merging-props"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "TckSpringTest, TckQuarkusTest, TckReactiveTest, MergePropProcessorTest (both)"
+    test_ref: "TckSpringTest, TckQuarkusTest, TckReactiveTest, MergePropsBuilderUnitTest, FeatureMetadataIntegrationTest"
     notes: "TCK 08-merge.yaml green on 3 transports (metadata, reset, partial); scroll merge-intent covered (see PROTO-054B for explicit append API)"
   - id: PROTO-054B
     section: "Special"
@@ -468,8 +516,8 @@ entries:
     reference: "https://inertiajs.com/docs/v3/data-loading/infinite-scrolling"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "InertiaPageTest (both), InertiaHeaderExtractorTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
-    notes: "Header extracted; scrollProps metadata; TCK 09-scroll.yaml green on 3 transports; E2E-05 proves append + document scroll-depth restore through the official Vue client"
+    test_ref: "InertiaHeaderExtractorTest (both), FeatureMetadataIntegrationTest (Spring), TckSpringTest, TckQuarkusTest, TckReactiveTest"
+    notes: "Both extractors capture the merge-intent header; Spring HTTP test asserts prepend wire metadata; TCK 09-scroll green on 3 transports; E2E-05 proves scroll-depth restore in the official Vue client"
   - id: PROTO-056
     section: "Special"
     description: "once key, fresh and expiry semantics"
@@ -570,3 +618,36 @@ entries:
     status: TESTED
     test_ref: "LivePropsSpringIntegrationTest, LivePropsQuarkusTest, LivePropsReactiveQuarkusTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "defer().live() emits the key in deferredProps and liveProps; the resolver is not evaluated on a full visit, only when the partial selection includes it; TCK PROTO-LiveProp-06 covers the composition on 3 transports"
+  - id: PROTO-067
+    section: "Protocol v3.11"
+    description: "QUERY requests normalize redirects to 303 See Other"
+    reference: "https://inertiajs.com/docs/v3/core-concepts/the-protocol"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "StateChangingMethodsTest, InertiaFilterQueryUnitTest (Spring), InertiaResponseFilterUnitTest (Quarkus), V3_11ProtocolTckTest"
+    notes: "QUERY (RFC 9110) joins PUT/PATCH/DELETE in the shared classifier; 302 to 303 normalization asserted at filter level in both adapters"
+  - id: PROTO-068
+    section: "Protocol v3.11"
+    description: "X-Socket-Id is captured and exposed to broadcast integrations"
+    reference: "https://inertiajs.com/docs/v3/data-props/live-props"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "SocketIdIntegrationTest (Spring), SocketIdQuarkusTest (Quarkus), InertiaHeaderExtractorTest (both)"
+    notes: "Both extractors capture X-Socket-Id and expose it to page props for broadcast integrations; asserted over HTTP in both adapters"
+  - id: PROTO-069
+    section: "Protocol v3.11"
+    description: "serverHead publishes escaped HTML strings with data-inertia keys"
+    reference: "https://inertiajs.com/docs/v3/the-basics/title-and-meta"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "HeadBuilderTest, HeadAndResultIntegrationTest, HeadQuarkusTest, V3_11ProtocolTckTest, server-head-vue.spec.ts, server-head-react.spec.ts, server-head-svelte.spec.ts"
+    e2e_verified: [spring-mvc]
+    notes: "Official client filters non-string head entries; head prop is List<String> with data-inertia deduplication keys; Playwright verifies the wire payload and document.head application on the Vue, React and Svelte official clients"
+  - id: PROTO-070
+    section: "Protocol v3.11"
+    description: "Live Props encrypted-private channels and parameterized channel names"
+    reference: "https://inertiajs.com/docs/v3/data-props/live-props"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: TESTED
+    test_ref: "LiveChannelTest, V3_11ProtocolTckTest"
+    notes: "encrypted-private channel type and {placeholder} resolution are available in inertia-core wire model"

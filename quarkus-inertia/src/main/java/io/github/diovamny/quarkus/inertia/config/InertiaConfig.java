@@ -349,6 +349,17 @@ public interface InertiaConfig {
     String securityCsrfFailurePath();
 
     /**
+     * How state-changing non-Inertia requests are treated by the adapter CSRF
+     * bridge. Default {@code pass-through}: framework security owns them.
+     * <p>Property: {@code inertia.security.non-inertia-csrf-action}.</p>
+     *
+     * @return {@code pass-through} or {@code reject-419}
+     */
+    @WithName("security.non-inertia-csrf-action")
+    @WithDefault("pass-through")
+    String securityNonInertiaCsrfAction();
+
+    /**
      * Flash key carrying the CSRF-expiry message.
      * <p>Property: {@code inertia.security.csrf-flash-key}.</p>
      *
@@ -514,6 +525,16 @@ public interface InertiaConfig {
     long maxPageBytes();
 
     /**
+     * Early-warning page size in bytes. Negative disables the warning.
+     * <p>Property: {@code inertia.page-size-warning-bytes}.</p>
+     *
+     * @return the warning threshold, default {@code 2097152} (2 MiB)
+     */
+    @WithName("page-size-warning-bytes")
+    @WithDefault("2097152")
+    long pageSizeWarningBytes();
+
+    /**
      * Whether the ETag lazy-response optimization is enabled.
      * <p>Property: {@code inertia.lazy-etag-enabled}.</p>
      *
@@ -573,4 +594,40 @@ public interface InertiaConfig {
     @WithName("session.enabled")
     @WithDefault("true")
     boolean sessionEnabled();
+
+    /**
+     * JPA entity guardrail mode: {@code warn} (default), {@code error} or
+     * {@code disabled}. Detects raw entities/proxies passed as props before
+     * the page object is serialized.
+     * <p>Property: {@code inertia.guardrails.jpa.mode}.</p>
+     *
+     * @return the configured mode, default {@code warn}
+     */
+    @WithName("guardrails.jpa.mode")
+    @WithDefault("warn")
+    String jpaGuardrailMode();
+
+    /**
+     * JPA guardrail traversal: {@code shallow} (default) or {@code recursive}.
+     * <p>Property: {@code inertia.guardrails.jpa.depth}.</p>
+     */
+    @WithName("guardrails.jpa.depth")
+    @WithDefault("shallow")
+    String jpaGuardrailDepth();
+
+    /**
+     * Maximum nesting depth for recursive JPA inspection (1-10).
+     * <p>Property: {@code inertia.guardrails.jpa.max-depth}.</p>
+     */
+    @WithName("guardrails.jpa.max-depth")
+    @WithDefault("5")
+    int jpaGuardrailMaxDepth();
+
+    /**
+     * Elements sampled per collection by recursive JPA inspection (1-100).
+     * <p>Property: {@code inertia.guardrails.jpa.collection-sample-limit}.</p>
+     */
+    @WithName("guardrails.jpa.collection-sample-limit")
+    @WithDefault("5")
+    int jpaGuardrailCollectionSampleLimit();
 }

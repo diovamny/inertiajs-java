@@ -22,10 +22,19 @@ public class JsonResponseProcessor {
     private final io.github.diovamny.quarkus.inertia.config.InertiaConfig config;
 
     @Inject
+    io.github.diovamny.quarkus.inertia.metrics.InertiaMetrics metrics;
+
+    @Inject
     public JsonResponseProcessor(QuteSerializer serializer,
             io.github.diovamny.quarkus.inertia.config.InertiaConfig config) {
         this.serializer = serializer;
         this.config = config;
+    }
+
+    private boolean devHeadersEnabled() {
+        var mode = io.quarkus.runtime.LaunchMode.current();
+        return mode == io.quarkus.runtime.LaunchMode.DEVELOPMENT
+            || mode == io.quarkus.runtime.LaunchMode.TEST;
     }
 
     /**
@@ -58,11 +67,16 @@ public class JsonResponseProcessor {
     public Uni<Response> write(PageObject page, int status) {
         return serialize(page)
             .map(json -> io.github.diovamny.inertia.core.security.PageSizeGuard.check(
-                json, config.maxPageBytes()))
+                json, config.maxPageBytes(), config.pageSizeWarningBytes(),
+                page.component(), metrics))
             .map(json -> {
                 var builder = (status != 200)
                     ? Response.status(status).entity(json).type(MediaType.APPLICATION_JSON)
                     : Response.ok(json, MediaType.APPLICATION_JSON);
+                if (devHeadersEnabled()) {
+                    builder.header("X-Inertia-Page-Bytes",
+                        Long.toString(io.github.diovamny.inertia.core.security.PageSizeGuard.utf8Bytes(json)));
+                }
                 builder.header("X-Inertia", "true")
                     .header("X-Inertia-Component", page.component())
                     .header("Vary", "X-Inertia, X-Inertia-Version, X-Inertia-Partial-Component, X-Inertia-Partial-Data, X-Inertia-Partial-Except");
@@ -86,10 +100,15 @@ public class JsonResponseProcessor {
      */
     public Response writeSync(PageObject page, int status) {
         String json = io.github.diovamny.inertia.core.security.PageSizeGuard.check(
-            serializeSync(page), config.maxPageBytes());
+            serializeSync(page), config.maxPageBytes(), config.pageSizeWarningBytes(),
+            page.component(), metrics);
         var builder = (status != 200)
             ? Response.status(status).entity(json).type(MediaType.APPLICATION_JSON)
             : Response.ok(json, MediaType.APPLICATION_JSON);
+        if (devHeadersEnabled()) {
+            builder.header("X-Inertia-Page-Bytes",
+                Long.toString(io.github.diovamny.inertia.core.security.PageSizeGuard.utf8Bytes(json)));
+        }
         builder.header("X-Inertia", "true")
             .header("X-Inertia-Component", page.component())
             .header("Vary", "X-Inertia, X-Inertia-Version, X-Inertia-Partial-Component, X-Inertia-Partial-Data, X-Inertia-Partial-Except");

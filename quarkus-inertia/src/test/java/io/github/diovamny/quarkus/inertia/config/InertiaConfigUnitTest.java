@@ -50,6 +50,7 @@ class InertiaConfigUnitTest {
             @Override public String errorComponent() { return "ErrorPage"; }
             @Override public boolean lazyEtagEnabled() { return true; }
             @Override public long maxPageBytes() { return 33554432L; }
+            @Override public long pageSizeWarningBytes() { return 2097152L; }
             @Override public Optional<java.util.List<String>> ssrExcludePaths() { return Optional.empty(); }
             @Override public boolean useQute() { return false; }
             @Override public boolean errorDetailsEnabled() { return false; }
@@ -62,6 +63,7 @@ class InertiaConfigUnitTest {
             @Override public String securityLoginUrl() { return "/login"; }
             @Override public String securityForbiddenComponent() { return "Errors/Forbidden"; }
             @Override public String securityCsrfFailurePath() { return "/"; }
+            @Override public String securityNonInertiaCsrfAction() { return "pass-through"; }
             @Override public String securityCsrfFlashKey() { return "error"; }
             @Override public String securityCsrfFlashMessage() { return "La página expiró. Vuelve a intentarlo."; }
             @Override public String securityCookieSameSite() { return "Lax"; }
@@ -72,6 +74,10 @@ class InertiaConfigUnitTest {
             @Override public boolean authPropsEnabled() { return false; }
             @Override public boolean bigintEnabled() { return false; }
             @Override public boolean sessionEnabled() { return true; }
+            @Override public String jpaGuardrailMode() { return "warn"; }
+            @Override public String jpaGuardrailDepth() { return "shallow"; }
+            @Override public int jpaGuardrailMaxDepth() { return 5; }
+            @Override public int jpaGuardrailCollectionSampleLimit() { return 5; }
         };
     }
 

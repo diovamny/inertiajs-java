@@ -1,4 +1,4 @@
-# Quarkus Reactive Routes — parity matrix (release-0.0.6, M7)
+# Quarkus Reactive Routes — parity matrix (release-0.0.7)
 
 Reactive Routes (`@RouteBase` + `@Route`) is a stable target since the
 previous release: same contract as Spring MVC and Quarkus REST. No
@@ -12,7 +12,7 @@ Every difference below is either closed in this release or a justified
 |---|---|---|---|---|
 | Handshake / partials / deferred / once | ✅ | ✅ | ✅ | TCK `01/02/03` on 3 stacks (`TckSpringTest`, `TckQuarkusTest`, `TckReactiveTest` 42 cases + dedicated 409) |
 | Redirects 302/303/409 + back + versioning | ✅ | ✅ | ✅ | TCK `04/05` on 3 stacks; reactive `submit/put-me/delete-me/back/versioned` endpoints |
-| CSRF 303 + flash / 419 | ✅ | ✅ | ✅ | TCK `06` on 3 stacks (incl. `plain-post-without-token-diverges` → 419) |
+| CSRF 303 + flash / non-Inertia pass-through | ✅ | ✅ | ✅ | TCK `06` on 3 stacks (incl. `plain-post-without-token-passes-through` → 303 everywhere) |
 | Validation bags + multi-message arrays | ✅ | ✅ | ✅ | TCK `07` incl. multi-message on 3 stacks; `ReactiveStressTest` bags |
 | Merge / append / nested routes / reset | ✅ | ✅ | ✅ | TCK `08` incl. `merge-nested` + child reset on 3 stacks |
 | Scroll + infinite-scroll intent | ✅ | ✅ | ✅ | TCK `09` on 3 stacks |

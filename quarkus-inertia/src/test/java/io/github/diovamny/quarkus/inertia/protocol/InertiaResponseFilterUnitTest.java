@@ -22,6 +22,11 @@ class InertiaResponseFilterUnitTest {
     }
 
     @Test
+    void shouldConvert302To303ForQuery() {
+        assertThat(InertiaResponseFilter.normalizeRedirectStatus("QUERY", 302)).isEqualTo(303);
+    }
+
+    @Test
     void shouldKeep303ForPut() {
         assertThat(InertiaResponseFilter.normalizeRedirectStatus("PUT", 303)).isEqualTo(303);
     }

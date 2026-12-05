@@ -35,6 +35,17 @@ public final class InertiaRequestContext {
     }
 
     /**
+     * The broadcasting socket id of the current visit ({@code X-Socket-Id}),
+     * used by applications to exclude the originating client from broadcasts.
+     *
+     * @return the socket id, or {@code null}
+     */
+    public static String socketId() {
+        var value = get(io.github.diovamny.spring.inertia.protocol.InertiaHeaderExtractor.CONTEXT_SOCKET_ID);
+        return value != null ? String.valueOf(value) : null;
+    }
+
+    /**
      * Read a request attribute.
      *
      * @param name the attribute name

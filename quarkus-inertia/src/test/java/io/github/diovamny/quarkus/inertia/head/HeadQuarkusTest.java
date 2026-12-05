@@ -37,9 +37,11 @@ class HeadQuarkusTest {
                 .statusCode(200)
                 .body("component", equalTo("HeadPage"))
                 .body("props.head", hasSize(3))
-                .body("props.head[0].key", equalTo("title"))
-                .body("props.head[0].attributes.text", equalTo("Hi | App"))
-                .body("props.head[1].key", equalTo("meta-description"))
-                .body("props.head[2].key", equalTo("link-canonical"));
+                .body("props.head[0]", equalTo(
+                    "<title data-inertia=\"title\">Hi | App</title>"))
+                .body("props.head[1]", equalTo(
+                    "<meta name=\"description\" content=\"d\" data-inertia=\"meta-description\">"))
+                .body("props.head[2]", equalTo(
+                    "<link rel=\"canonical\" href=\"https://example.com/h\" data-inertia=\"link-canonical\">"));
     }
 }

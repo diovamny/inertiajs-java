@@ -1,9 +1,9 @@
-# Archetype certification (release-0.0.6, Fase B)
+# Archetype certification (release-0.0.7, Fase B)
 
 Every starter (Spring/Quarkus × Vue/React/Svelte) must pass, per archetype:
 
 1. **Generate** from the local catalog with pinned versions
-   (`-DarchetypeVersion=0.0.6 -DinertiaAdapterVersion=0.0.6`).
+   (`-DarchetypeVersion=0.0.7 -DinertiaAdapterVersion=0.0.7`).
 2. **Declare `inertia-core` explicitly**, pinned to the same adapter version
    (`inertia-core.version = ${inertiaAdapterVersion}` — enforced by
    `node scripts/check-versions.mjs`, §3b).
@@ -27,12 +27,12 @@ Every starter (Spring/Quarkus × Vue/React/Svelte) must pass, per archetype:
 
 (`✅ CI` = green in `.github/workflows/ci.yml` job `archetypes` on this branch.)
 
-## Local certification (2026-11-10)
+## Local certification
 
-The six starters were generated from the locally installed `0.0.6` catalog
-(`-DarchetypeVersion=0.0.6 -DinertiaAdapterVersion=0.0.6`). Every generated
+The six starters were generated from the locally installed `0.0.7` catalog
+(`-DarchetypeVersion=0.0.7 -DinertiaAdapterVersion=0.0.7`). Every generated
 project passed the static contract checks: client `3.11.0`,
-`inertia-core`/adapter pinned to `0.0.6`, `<parameters>true</parameters>`,
+`inertia-core`/adapter pinned to `0.0.7`, `<parameters>true</parameters>`,
 no `ssr-server.mjs`, Vue tsconfig without `react-jsx`, and README `3.11.0`.
 
 End-to-end spot checks, one per stack:

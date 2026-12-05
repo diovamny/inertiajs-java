@@ -11,6 +11,7 @@ import io.smallrye.mutiny.Uni;
 import io.github.diovamny.inertia.core.model.LiveChannel;
 import io.github.diovamny.inertia.core.model.LivePropListener;
 import io.github.diovamny.quarkus.inertia.api.Inertia;
+import io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals;
 
 /**
  * Endpoints backing {@link LivePropsQuarkusTest}: each route exercises one
@@ -25,6 +26,13 @@ public class LivePropsTestResource {
 
     @Inject
     Inertia inertia;
+
+    @GET
+    @Path("/socket-id")
+    public Uni<Object> socketId() {
+        return inertia.render("Live/Show",
+            Map.of("socketId", InertiaContextLocals.socketId()));
+    }
 
     @GET
     @Path("/order")

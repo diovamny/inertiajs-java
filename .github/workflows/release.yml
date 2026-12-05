@@ -21,6 +21,23 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Require green CI and Native Image checks for this commit
+        # Fail-closed release gate: never publish an unverified SHA.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sha="${{ github.sha }}"
+          check_runs=$(gh api "repos/${{ github.repository }}/commits/${sha}/check-runs?per_page=100")
+          for pattern in "unit + quality" "native build"; do
+            result=$(printf '%s' "$check_runs" \
+              | jq -r --arg p "$pattern" '[.check_runs[] | select(.status=="completed") | select(.name | ascii_downcase | contains($p | ascii_downcase)) | .conclusion] | if length == 0 then "MISSING" else .[-1] end')
+            if [ "$result" != "success" ]; then
+              echo "Required check '$pattern' for $sha is '$result'; aborting release." >&2
+              exit 1
+            fi
+          done
+
       - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:
@@ -207,6 +224,11 @@ jobs:
           print('settings.xml now carries the central server entry')
           EOF
 
+      - name: Verify release readiness
+        # Fail before signing/uploading if any quality gate regressed on the
+        # exact SHA that passed the CI and Native Image checks above.
+        run: ./mvnw verify -Prelease,quality-gates -DskipDependencyCheck=true
+
       - name: Build, sign and upload to Sonatype Central Portal (draft only)
         # maven-gpg-plugin reads MAVEN_GPG_PASSPHRASE directly from the
         # environment, bypassing the settings.xml decryption path that fails
@@ -218,7 +240,7 @@ jobs:
         # below is kept for explicitness but no longer switches the mode.
         env:
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: ./mvnw clean deploy -Prelease,archetypes -DskipTests -Dcentral.autoPublish=false
+        run: ./mvnw clean deploy -Prelease,archetypes -DtestFailureIgnore=false -Dcentral.autoPublish=false
 
       - name: Generate aggregate SBOM (outside the parallel reactor)
         # makeAggregateBom is a reactor aggregator and must NOT run inside

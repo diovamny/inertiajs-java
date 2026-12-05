@@ -104,6 +104,17 @@ The cheapest optimization is sending less data:
 - Use [once props](/guide/props#once-props) for values that never change during
   a session.
 
+### Limits and early warning
+
+The adapter rejects pages larger than `inertia.max-page-bytes` (32 MiB default)
+with `413`. To catch growth before that, it logs `[INERTIA-PERF-WARN]` when a
+page exceeds `inertia.page-size-warning-bytes` (2 MiB default) and records
+`inertia.page.size.bytes` / `inertia.page.oversized.total` in Micrometer.
+In `dev`/`test`, JSON responses also carry `X-Inertia-Page-Bytes`.
+
+See the repository guide `docs/handling-large-datasets.md` for pagination,
+deferred props and merge-prop examples.
+
 ## ETag and conditional requests
 
 With `inertia.lazy-etag-enabled=true`, repeated partial reloads can answer

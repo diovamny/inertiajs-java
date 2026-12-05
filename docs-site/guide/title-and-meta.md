@@ -115,8 +115,9 @@ which keeps the title as-is.
 inertia.server-head=true
 ```
 
-When enabled, the collected tags are published as the `head` page prop: a list
-of `{key, tag, attributes}` maps that the client `<Head>` component can render.
+When enabled, the collected tags are published as the `head` page prop: a
+`List<String>` of escaped HTML strings carrying `data-inertia` keys. The
+official client filters non-string entries, so this is the canonical contract.
 An explicit `head` prop set by the application is never overwritten.
 
 For SSR or app-owned layouts, use the builder directly:
@@ -127,13 +128,14 @@ String html = inertia.head()
     .meta("description", "CRM")
     .toHtml();
 
-List<Map<String, Object>> props = inertia.head()
+List<String> head = inertia.head()
     .title("Dashboard")
-    .toPropList();
+    .toHtmlList();
 ```
 
 `toHtml()` renders a fragment suitable for `__INERTIA_SSR_HEAD__`;
-`toPropList()` returns the same data as the page prop.
+`toHtmlList()` returns the same tags as the page prop. `toPropList()` is
+deprecated.
 
 ## Choosing a strategy
 

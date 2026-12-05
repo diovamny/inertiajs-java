@@ -41,6 +41,18 @@ class OncePropsIntegrationTest {
     }
 
     @Test
+    void explicitPartialDataOverridesExceptOnce() throws Exception {
+        mockMvc.perform(get("/once")
+                .header("X-Inertia", "true")
+                .header("X-Inertia-Version", "test-version")
+                .header("X-Inertia-Partial-Component", "OncePage")
+                .header("X-Inertia-Partial-Data", "notice")
+                .header("X-Inertia-Except-Once-Props", "notice"))
+            .andExpect(status().isOk())
+            .andExpect(inertia().prop("notice", equalTo("Hello")));
+    }
+
+    @Test
     void oncePropIsDeliveredInDifferentSessions() throws Exception {
         // Without X-Inertia-Except-Once-Props, once prop is delivered every time
         mockMvc.perform(get("/once")

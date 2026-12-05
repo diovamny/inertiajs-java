@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react'
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import type { PageProps } from '@/types'
 
@@ -61,6 +61,9 @@ export default function ProbeIndex() {
       <p data-testid="probe-greeting" className="mb-6 text-gray-600">
         {props.greeting}
       </p>
+      <Link href="/e2e-probe/server-head" className="mb-6 block text-indigo-600 underline">
+        Server Head
+      </Link>
 
       {props.success && (
         <p data-testid="probe-flash" className="mb-6 rounded bg-green-500 p-3 text-white">

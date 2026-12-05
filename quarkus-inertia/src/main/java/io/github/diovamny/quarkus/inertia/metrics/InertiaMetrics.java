@@ -4,8 +4,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+
+import io.github.diovamny.inertia.core.spi.PageMetricsRecorder;
 
 /**
  * Micrometer instrumentation for the Inertia pipeline, all prefixed with
@@ -17,7 +20,9 @@ import io.micrometer.core.instrument.Timer;
  *   <li>{@code inertia.ssr.requests}, {@code inertia.ssr.failures},
  *   {@code inertia.ssr.fallback} (counters);</li>
  *   <li>{@code inertia.props.resolution.duration} (timer, tag
- *   {@code component}).</li>
+ *   {@code component});</li>
+ *   <li>{@code inertia.page.size.bytes} (distribution summary) and
+ *   {@code inertia.page.oversized.total} (counter), tag {@code component}.</li>
  * </ul>
  *
  * <p>The registry is optional: without {@code quarkus-micrometer} (or any
@@ -25,7 +30,7 @@ import io.micrometer.core.instrument.Timer;
  * do not use Micrometer pay nothing.</p>
  */
 @ApplicationScoped
-public class InertiaMetrics {
+public class InertiaMetrics implements PageMetricsRecorder {
 
     @Inject
     Instance<MeterRegistry> registries;
@@ -114,6 +119,30 @@ public class InertiaMetrics {
      */
     public void recordSsrFallback() {
         count("inertia.ssr.fallback");
+    }
+
+    @Override
+    public void recordPageSize(String component, long bytes) {
+        var registry = registry();
+        if (registry == null) {
+            return;
+        }
+        DistributionSummary.builder("inertia.page.size.bytes")
+            .tags("component", component != null ? component : "unknown")
+            .register(registry)
+            .record(bytes);
+    }
+
+    @Override
+    public void recordOversizedPage(String component, long bytes, long maxBytes) {
+        var registry = registry();
+        if (registry == null) {
+            return;
+        }
+        Counter.builder("inertia.page.oversized.total")
+            .tags("component", component != null ? component : "unknown")
+            .register(registry)
+            .increment();
     }
 
     private void count(String name) {

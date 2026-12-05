@@ -34,6 +34,9 @@ public class InertiaResponseFilter implements ContainerResponseFilter {
     @Inject
     InertiaConfig config;
 
+    @Inject
+    io.github.diovamny.inertia.core.spi.FlashStore flashStore;
+
     @Override
     public void filter(ContainerRequestContext request, ContainerResponseContext response) {
         var ctx = Vertx.currentContext();
@@ -113,9 +116,23 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
         if ("GET".equalsIgnoreCase(request.getMethod())) {
             var ifNoneMatch = request.getHeaderString("If-None-Match");
             if (ifNoneMatch != null && matchesIfNoneMatch(ifNoneMatch, etag)) {
+                restoreFlash(ctx);
                 response.setStatus(304);
                 response.setEntity(null, null, null);
             }
+        }
+    }
+
+    private void restoreFlash(io.vertx.core.Context ctx) {
+        var snapshot = InertiaContextLocals.get(ctx, "inertia-flash-snapshot");
+        if (snapshot instanceof Map<?, ?> flashed && !flashed.isEmpty()) {
+            Map<String, Object> restored = new java.util.LinkedHashMap<>();
+            for (var entry : flashed.entrySet()) {
+                if (entry.getKey() instanceof String key) {
+                    restored.put(key, entry.getValue());
+                }
+            }
+            flashStore.putAll(restored);
         }
     }
 
@@ -232,9 +249,7 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
     }
 
     static boolean isPutPatchDelete(String method) {
-        return "PUT".equalsIgnoreCase(method) ||
-               "PATCH".equalsIgnoreCase(method) ||
-               "DELETE".equalsIgnoreCase(method);
+        return io.github.diovamny.inertia.core.protocol.StateChangingMethods.requiresSeeOther(method);
     }
 
     private boolean isExternalRedirect(ContainerRequestContext request, String location) {

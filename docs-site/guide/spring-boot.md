@@ -19,14 +19,14 @@ detection, partial reloads, versioning, validation, CSRF and the root template.
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <!-- Optional: Spring Security integration -->
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia-security</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 ```
 
@@ -144,6 +144,56 @@ public class ContactsController {
 Use `@Controller` rather than `@RestController` when returning view-like page
 objects; both work, but `@Controller` communicates intent and avoids accidental
 message conversion of `Object` returns.
+
+## Precognition
+
+Precognition reuses the same Bean Validation rules as a normal submit. The
+adapter reads both header spellings, runs the validation and answers with a
+dry-run response before the controller writes anything.
+
+```java
+@RestController
+@RequestMapping("/contacts")
+public class ContactsController {
+
+    private final Inertia inertia;
+    private final ContactRepository repository;
+
+    public ContactsController(Inertia inertia, ContactRepository repository) {
+        this.inertia = inertia;
+        this.repository = repository;
+    }
+
+    @PostMapping
+    public Object store(@Valid @RequestBody ContactForm form) {
+        PrecognitionGuard.assertMutationsAllowed(); // blocks validate-only writes
+        repository.create(form);
+        return inertia.redirect("/contacts")
+            .withFlash("success", "Contact created.");
+    }
+}
+```
+
+For `@Valid @RequestBody` or `@Validated` parameters the `PrecognitionHandler`
+maps failures automatically:
+
+| Request | Status | Headers | Body |
+|---|---|---|---|
+| `Precognition: true`, valid | `204` | `Precognition: true`, `Precognition-Success: true`, `Vary: Precognition` | empty |
+| `Precognition: true`, invalid | `422` | `Precognition: true`, `Vary: Precognition` | `{"errors": {...}}` |
+| Normal submit, invalid | `303` back | `Vary: X-Inertia` | flash `errors` + `old` |
+
+Both `Precognition` / `X-Inertia-Precognition` and
+`Precognition-Validate-Only` / `X-Inertia-Precognition-Validate-Fields` are
+accepted. Validate-only requests filter the response to the requested fields.
+
+```js
+const form = useForm('post', '/contacts', { name: '', email: '' })
+await form.validate('email') // sends Precognition + Precognition-Validate-Only
+```
+
+See the full [Precognition guide](/guide/precognition) for manual
+`BindingResult` handling and dry-run services.
 
 ## Typed results
 

@@ -10,11 +10,18 @@ public class PageTooLargeException extends RuntimeException {
 
     private final long bytes;
     private final long maxBytes;
+    private final String component;
 
     public PageTooLargeException(long bytes, long maxBytes) {
-        super("Inertia page too large: " + bytes + " bytes exceeds max-page-bytes=" + maxBytes);
+        this(bytes, maxBytes, null);
+    }
+
+    public PageTooLargeException(long bytes, long maxBytes, String component) {
+        super("Inertia page too large" + (component == null ? "" : " for component '" + component + "'")
+            + ": " + bytes + " bytes exceeds max-page-bytes=" + maxBytes);
         this.bytes = bytes;
         this.maxBytes = maxBytes;
+        this.component = component;
     }
 
     /** Actual serialized size in bytes. */
@@ -25,5 +32,10 @@ public class PageTooLargeException extends RuntimeException {
     /** Configured limit in bytes. */
     public long maxBytes() {
         return maxBytes;
+    }
+
+    /** Component that was rejected, when the adapter supplied it. */
+    public String component() {
+        return component;
     }
 }

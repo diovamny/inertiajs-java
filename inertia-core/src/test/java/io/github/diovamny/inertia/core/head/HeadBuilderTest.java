@@ -80,6 +80,29 @@ class HeadBuilderTest {
     }
 
     @Test
+    void htmlListUsesOfficialClientStringContract() {
+        var builder = new HeadBuilder()
+            .title("Home")
+            .meta("description", "a\"b<c&d")
+            .canonical("https://x.example/");
+        var head = builder.toHtmlList();
+
+        assertThat(head).hasSize(3);
+        assertThat(head.get(0)).isEqualTo("<title data-inertia=\"title\">Home</title>");
+        assertThat(head.get(1)).isEqualTo(
+            "<meta name=\"description\" content=\"a&quot;b&lt;c&amp;d\" data-inertia=\"meta-description\">");
+        assertThat(head.get(2)).isEqualTo(
+            "<link rel=\"canonical\" href=\"https://x.example/\" data-inertia=\"link-canonical\">");
+    }
+
+    @Test
+    void htmlListDeduplicatesByHeadKey() {
+        var builder = new HeadBuilder().meta("description", "a").meta("description", "b");
+        assertThat(builder.toHtmlList()).containsExactly(
+            "<meta name=\"description\" content=\"b\" data-inertia=\"meta-description\">");
+    }
+
+    @Test
     void blankKeyRejected() {
         assertThatThrownBy(() -> new MetaTag(" ", "meta", null))
             .isInstanceOf(IllegalArgumentException.class);

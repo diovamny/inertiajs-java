@@ -176,6 +176,9 @@ public class InertiaProperties {
         /** Safe fallback path for CSRF-failure redirects (default {@code /}). */
         private String csrfFailurePath = "/";
 
+        /** Non-Inertia CSRF policy: {@code pass-through} or {@code reject-419}. */
+        private String nonInertiaCsrfAction = "pass-through";
+
         /** Flash key carrying the CSRF-expiry message. */
         private String csrfFlashKey = "error";
 
@@ -242,6 +245,14 @@ public class InertiaProperties {
             this.csrfFailurePath = csrfFailurePath;
         }
 
+        public String getNonInertiaCsrfAction() {
+            return nonInertiaCsrfAction;
+        }
+
+        public void setNonInertiaCsrfAction(String nonInertiaCsrfAction) {
+            this.nonInertiaCsrfAction = nonInertiaCsrfAction;
+        }
+
         public String getCsrfFlashKey() {
             return csrfFlashKey;
         }
@@ -295,6 +306,71 @@ public class InertiaProperties {
         return security;
     }
 
+    /** Diagnostic guardrails applied to resolved Inertia props. */
+    private final Guardrails guardrails = new Guardrails();
+
+    public Guardrails getGuardrails() {
+        return guardrails;
+    }
+
+    /** Guardrail settings, prefix {@code inertia.guardrails}. */
+    public static class Guardrails {
+
+        private final Jpa jpa = new Jpa();
+
+        public Jpa getJpa() {
+            return jpa;
+        }
+
+        /** JPA entity detection settings, prefix {@code inertia.guardrails.jpa}. */
+        public static class Jpa {
+
+            /** {@code warn} (default), {@code error} or {@code disabled}. */
+            private String mode = "warn";
+
+            /** {@code shallow} (default) or {@code recursive}. */
+            private String depth = "shallow";
+
+            /** Maximum nesting depth in recursive mode (1-10). */
+            private int maxDepth = 5;
+
+            /** Elements sampled per collection in recursive mode (1-100). */
+            private int collectionSampleLimit = 5;
+
+            public String getMode() {
+                return mode;
+            }
+
+            public void setMode(String mode) {
+                this.mode = mode;
+            }
+
+            public String getDepth() {
+                return depth;
+            }
+
+            public void setDepth(String depth) {
+                this.depth = depth;
+            }
+
+            public int getMaxDepth() {
+                return maxDepth;
+            }
+
+            public void setMaxDepth(int maxDepth) {
+                this.maxDepth = maxDepth;
+            }
+
+            public int getCollectionSampleLimit() {
+                return collectionSampleLimit;
+            }
+
+            public void setCollectionSampleLimit(int collectionSampleLimit) {
+                this.collectionSampleLimit = collectionSampleLimit;
+            }
+        }
+    }
+
     /** Additional session keys that must be flashed with every page. */
     private List<String> flashKeys = List.of();
 
@@ -337,6 +413,9 @@ public class InertiaProperties {
 
     /** Max serialized page size in bytes (413 beyond it; negative disables). */
     private long maxPageBytes = 33554432L;
+
+    /** Early-warning page size in bytes (negative disables the warning). */
+    private long pageSizeWarningBytes = 2097152L;
 
     /** Whether to include exception details in error responses. */
     private boolean errorDetailsEnabled = false;
@@ -654,6 +733,14 @@ public class InertiaProperties {
 
     public void setMaxPageBytes(long maxPageBytes) {
         this.maxPageBytes = maxPageBytes;
+    }
+
+    public long getPageSizeWarningBytes() {
+        return pageSizeWarningBytes;
+    }
+
+    public void setPageSizeWarningBytes(long pageSizeWarningBytes) {
+        this.pageSizeWarningBytes = pageSizeWarningBytes;
     }
 
     public boolean isErrorDetailsEnabled() {

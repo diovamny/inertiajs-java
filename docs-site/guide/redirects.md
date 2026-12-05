@@ -135,8 +135,8 @@ Flash: "The page expired, please try again."
 ```
 
 This lets the user retry without a technical error modal. Non-Inertia requests
-keep their framework behavior (Spring passes through; the Quarkus reactive
-pre-handler keeps `419`). See [Security](/guide/security).
+pass through the adapter on every transport; their framework security layer
+decides the outcome. See [Security](/guide/security).
 
 ## Fragments
 

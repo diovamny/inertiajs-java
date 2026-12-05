@@ -165,8 +165,10 @@ public class HtmlRenderer {
      */
     public String render(PageObject page, Map<String, Object> viewData) {
         var template = loadTemplate();
+        io.github.diovamny.inertia.core.compat.LegacyBootstrapDetector.assertNotLegacyTemplate(template);
         var rawJson = io.github.diovamny.inertia.core.security.PageSizeGuard.check(
-            jsonProvider.toJson(page), properties.getMaxPageBytes());
+            jsonProvider.toJson(page), properties.getMaxPageBytes(),
+            properties.getPageSizeWarningBytes(), page.component(), metrics);
 
         // v3-pure: the page object lives only in the script tag. A legacy
         // __INERTIA_PAGE__ placeholder (v1/v2 data-page attribute) is blanked

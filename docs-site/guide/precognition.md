@@ -274,7 +274,9 @@ mvc.perform(post("/contacts")
 ```
 
 The TCK suite `07-validation.yaml` covers precognition and bags on all three
-transports.
+transports. Each protocol element is tracked separately in the
+[conformance matrix](/reference/protocol) as `PROTO-PRE-01` through
+`PROTO-PRE-06`.
 
 ## Checklist
 

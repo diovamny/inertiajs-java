@@ -2,9 +2,11 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'release-*' ]
+    tags: [ 'v*' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, 'release-*' ]
+  workflow_dispatch:
 
 jobs:
   unit-and-quality:
@@ -54,7 +56,8 @@ jobs:
           git diff --exit-code docs/protocol-compatibility.md
 
       - name: Verify PIT exclusions cover all @QuarkusTest classes
-        # @QuarkusTest needs the QuarkusClassLoader and crashes PIT minions;
+        # @QuarkusTest boots the container per minion, so it stays out of PIT
+        # for runtime/CI cost (some such tests also fail without mutation);
         # every such class must match an excludedTestClasses pattern.
         run: node scripts/check-pit-exclusions.mjs
 
@@ -271,7 +274,7 @@ jobs:
           cache: maven
 
       - name: Install adapters (resolve locally, not from Central)
-        # Same as e2e job: demos need inertia-parent/adapters 0.0.6 installed,
+        # Same as e2e job: demos need inertia-parent/adapters 0.0.7 installed,
         # otherwise the job only passes on a warm Maven cache.
         run: ./mvnw -B -q -DskipTests install
 
@@ -414,12 +417,12 @@ jobs:
           -DarchetypeCatalog=local
           -DarchetypeGroupId=io.github.diovamny
           -DarchetypeArtifactId=${{ matrix.archetype }}
-          -DarchetypeVersion=0.0.6
+          -DarchetypeVersion=0.0.7
           -DgroupId=com.acme
           -DartifactId=hello-inertia
           -Dpackage=com.acme.hello
           -DappName="Hello Inertia"
-          -DinertiaAdapterVersion=0.0.6
+          -DinertiaAdapterVersion=0.0.7
           -DjavaVersion=21
           -DframeworkVersion=${{ matrix.framework-version }}
         working-directory: /tmp
@@ -603,12 +606,101 @@ jobs:
             health-url: http://localhost:8080/actuator/health
             jar: spring-kitchen-sink-*.jar
             spec: live-props-contracts.spec.ts
+          - demo: live-props-broker-spring
+            module: examples/spring/spring-kitchen-sink
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/actuator/health
+            jar: spring-kitchen-sink-*.jar
+            spec: live-props-broker.spec.ts
+          - demo: server-head-vue
+            module: examples/spring/spring-kitchen-sink
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/actuator/health
+            jar: spring-kitchen-sink-*.jar
+            spec: server-head-vue.spec.ts
+            jvm-args: '-Dinertia.server-head=true'
+          - demo: server-head-react
+            module: examples/spring/spring-pingcrm-react
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/login
+            jar: spring-pingcrm-react-*.jar
+            spec: server-head-react.spec.ts
+            jvm-args: '-Dinertia.server-head=true'
+          - demo: server-head-svelte
+            module: examples/spring/spring-pingcrm-svelte
+            base-url: http://localhost:8181
+            health-url: http://localhost:8181/login
+            jar: spring-pingcrm-svelte-*.jar
+            spec: server-head-svelte.spec.ts
+            jvm-args: '-Dinertia.server-head=true'
           - demo: live-props-quarkus
             module: examples/quarkus/kitchen-sink
             base-url: http://localhost:8081
             health-url: http://localhost:8081/q/health
             jar: quarkus-app/quarkus-run.jar
             spec: live-props-contracts.spec.ts
+          - demo: live-props-quarkus-reactive
+            module: examples/quarkus/kitchen-sink
+            base-url: http://localhost:8081
+            health-url: http://localhost:8081/q/health
+            jar: quarkus-app/quarkus-run.jar
+            spec: live-props-contracts.spec.ts
+            live-path: /features/live-props-rx
+            simulate-path: /api/simulate-stock-update-rx
+          - demo: live-props-spring-react
+            module: examples/spring/spring-pingcrm-react
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/login
+            jar: spring-pingcrm-react-*.jar
+            spec: live-props-contracts.spec.ts
+            live-path: /e2e-probe/live-props
+            simulate-path: /e2e-probe/live-props/simulate
+            live-public: 'true'
+          - demo: live-props-spring-svelte
+            module: examples/spring/spring-pingcrm-svelte
+            base-url: http://localhost:8181
+            health-url: http://localhost:8181/login
+            jar: spring-pingcrm-svelte-*.jar
+            spec: live-props-contracts.spec.ts
+            live-path: /e2e-probe/live-props
+            simulate-path: /e2e-probe/live-props/simulate
+            live-public: 'true'
+          - demo: live-props-quarkus-react
+            module: examples/quarkus/pingcrm-react
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/login
+            jar: quarkus-app/quarkus-run.jar
+            spec: live-props-contracts.spec.ts
+            live-path: /e2e-probe/live-props
+            simulate-path: /e2e-probe/live-props/simulate
+            live-public: 'true'
+          - demo: live-props-quarkus-react-reactive
+            module: examples/quarkus/pingcrm-react
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/login
+            jar: quarkus-app/quarkus-run.jar
+            spec: live-props-contracts.spec.ts
+            live-path: /e2e-probe-rx/live-props
+            simulate-path: /e2e-probe-rx/live-props/simulate
+            live-public: 'true'
+          - demo: live-props-quarkus-svelte
+            module: examples/quarkus/quarkus-pingcrm-svelte
+            base-url: http://localhost:8082
+            health-url: http://localhost:8082/q/health
+            jar: quarkus-app/quarkus-run.jar
+            spec: live-props-contracts.spec.ts
+            live-path: /e2e-probe/live-props
+            simulate-path: /e2e-probe/live-props/simulate
+            live-public: 'true'
+          - demo: live-props-quarkus-svelte-reactive
+            module: examples/quarkus/quarkus-pingcrm-svelte
+            base-url: http://localhost:8082
+            health-url: http://localhost:8082/q/health
+            jar: quarkus-app/quarkus-run.jar
+            spec: live-props-contracts.spec.ts
+            live-path: /e2e-probe-rx/live-props
+            simulate-path: /e2e-probe-rx/live-props/simulate
+            live-public: 'true'
     steps:
       - uses: actions/checkout@v5
 
@@ -639,7 +731,7 @@ jobs:
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
       - name: Install adapters (resolve locally, not from Central)
-        # Demos resolve inertia-parent/adapters 0.0.6, which are not published
+        # Demos resolve inertia-parent/adapters 0.0.7, which are not published
         # to Central yet; install the current reactor first (same as examples
         # job). Without this the job only passes on a warm Maven cache.
         run: ./mvnw -B -q -DskipTests install
@@ -662,7 +754,7 @@ jobs:
         run: |
           JAR=$(ls target/${{ matrix.jar }} | grep -v '\.original$' | head -n 1)
           echo "Starting $JAR"
-          nohup java -jar "$JAR" > "$GITHUB_WORKSPACE/e2e-app.log" 2>&1 &
+          nohup java ${{ matrix.jvm-args }} -jar "$JAR" > "$GITHUB_WORKSPACE/e2e-app.log" 2>&1 &
           echo $! > "$GITHUB_WORKSPACE/e2e-app.pid"
 
       - name: Wait for health endpoint
@@ -682,6 +774,10 @@ jobs:
         working-directory: e2e
         env:
           E2E_BASE_URL: ${{ matrix.base-url }}
+          E2E_LIVE_PATH: ${{ matrix.live-path || '/features/live-props' }}
+          E2E_SIMULATE_PATH: ${{ matrix.simulate-path || '/api/simulate-stock-update' }}
+          E2E_LIVE_COMPONENT: ${{ matrix.live-component || 'Features/LiveProps/Index' }}
+          E2E_LIVE_PUBLIC: ${{ matrix.live-public || 'false' }}
         run: npx playwright test --config playwright.config.ts --reporter=line ${{ matrix.spec }}
 
       - name: Stop demo
@@ -765,12 +861,12 @@ jobs:
           -DarchetypeCatalog=local
           -DarchetypeGroupId=io.github.diovamny
           -DarchetypeArtifactId=${{ matrix.archetype }}
-          -DarchetypeVersion=0.0.6
+          -DarchetypeVersion=0.0.7
           -DgroupId=com.acme
           -DartifactId=hello-inertia
           -Dpackage=com.acme.hello
           -DappName="Hello Inertia"
-          -DinertiaAdapterVersion=0.0.6
+          -DinertiaAdapterVersion=0.0.7
           -DjavaVersion=21
           -DframeworkVersion=${{ matrix.framework-version }}
         working-directory: /tmp

@@ -1,14 +1,29 @@
-# Inertia.js Java Adapters
+# Inertia.js Java Adapter — Spring Boot & Quarkus
 
-Single-page Vue, React and Svelte apps powered by Spring Boot and Quarkus controllers. No API required.
+The server-side Inertia.js v3 adapter for Java. Build single-page Vue, React and Svelte apps with Spring Boot and Quarkus controllers — no REST API required. Published on Maven Central.
+
+> [!IMPORTANT]
+> **Client requirement:** this adapter is **Inertia.js v3+ only** (`@inertiajs/vue3`, `@inertiajs/react`, `@inertiajs/svelte` >= 3.0.0). It does **not** support legacy v1.x/v2.x clients (`<div data-page>`). Migrating an existing app? See the [v1/v2 → v3 client migration guide](docs/migration-from-inertia-v1-v2.md).
 
 [![CI](https://github.com/diovamny/inertiajs-java/actions/workflows/ci.yml/badge.svg)](https://github.com/diovamny/inertiajs-java/actions/workflows/ci.yml)
+[![Inertia Client](https://img.shields.io/badge/Inertia%20Client-v3.x%20Only-blue)](https://inertiajs.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Java 21](https://img.shields.io/badge/java-21-blue)](https://adoptium.net/)
 [![Maven Central spring-inertia](https://img.shields.io/maven-central/v/io.github.diovamny.spring.inertia/spring-inertia)](https://central.sonatype.com/artifact/io.github.diovamny.spring.inertia/spring-inertia)
 [![Maven Central quarkus-inertia](https://img.shields.io/maven-central/v/io.github.diovamny.quarkus.inertia/quarkus-inertia)](https://central.sonatype.com/artifact/io.github.diovamny.quarkus.inertia/quarkus-inertia)
 
 Visit [Web Inertia Java Adapters](https://diovamny.github.io/inertiajs-java/)
+
+## What is Inertia.js Java?
+
+**Inertia.js Java** (`diovamny/inertiajs-java`) is the most complete, protocol-certified server-side adapter for [Inertia.js v3](https://inertiajs.com/) on the JVM. It provides first-class integration with **Spring Boot 4.x** and **Quarkus 3.x** (REST and Reactive), letting you build modern single-page applications with **Vue 3**, **React 19**, or **Svelte 5** without writing a REST API.
+
+**Key facts:**
+- 📦 Published on [Maven Central](https://central.sonatype.com/search?q=io.github.diovamny): `spring-inertia` & `quarkus-inertia`
+- 🧪 Alta compatibilidad v3.11 verificada por suite de conformidad propia: 11 normativas, 79/79 contratos y 99/99 celdas E2E (no sello del equipo central de Inertia.js)
+- ⚡ GraalVM Native Image ready (AOT compilation with pre-configured reflection metadata)
+- 🔴 Live Props: real-time channels, events, and throttling
+- 📖 [Full Documentation](https://diovamny.github.io/inertiajs-java/)
 
 Visit [inertiajs.com](https://inertiajs.com/) to learn the protocol. This is a community
 project and is not officially maintained by the Inertia.js team.
@@ -40,13 +55,13 @@ see C100/I100/R100 in the policy.
 | CSRF 303 + flash              | ✅  | ✅  | ✅  | ✅  |
 | Native Image (GraalVM)        | ✅  | ✅  | ✅  | ✅  |
 
-`*` Live Props E2E covers the Vue kitchen-sink on Spring MVC and Quarkus REST;
-the reactive transport is certified by the TCK (`11-live-props.yaml`) and
-`LivePropsReactiveQuarkusTest`.
+`*` Live Props E2E runs the same Playwright scenario on all nine client ×
+transport cells: Vue on Spring MVC, Quarkus REST and Quarkus Reactive, plus
+React and Svelte on all three transports through public probe fixtures.
 
 | inertiajs-java | Inertia.js client | Spring Boot | Quarkus | Java | Node.js (SSR) |
 |---|---|---|---|---|---|
-| 0.0.6 | 3.11.0 (pinned) | 4.1.x | 3.40.x | 21+ | 20+ |
+| 0.0.7 | 3.11.0 (pinned) | 4.1.x | 3.40.x | 21+ | 20+ |
 
 ## Your controllers. Your routes. Modern components.
 
@@ -172,8 +187,8 @@ public class ContactsRouter {
 > JDBC, Panache blocking); with a reactive client (Hibernate Reactive,
 > MongoDB reactive, REST calls) leave it off.
 >
-> Quarkus Reactive Routes graduates stable inside `0.0.6` (same contract as
-> > Spring MVC and Quarkus REST). The G-17 request-context isolation fix ships
+> Quarkus Reactive Routes is stable (same contract as
+> Spring MVC and Quarkus REST). The G-17 request-context isolation fix ships
 > > with a permanent concurrency regression suite (`InertiaContextLocalsTest`
 > > plus `ReactiveStressTest`) and the `reactive-stress` profile; graduation
 > > completes with the Fase F fixes + full E2E matrix
@@ -359,7 +374,7 @@ sessions and validation on the server.
 <dependency>
       <groupId>io.github.diovamny.spring.inertia</groupId>
       <artifactId>spring-inertia</artifactId>
-      <version>0.0.6</version>
+      <version>0.0.7</version>
 </dependency>
 ```
 
@@ -367,7 +382,7 @@ sessions and validation on the server.
 <dependency>
       <groupId>io.github.diovamny.quarkus.inertia</groupId>
       <artifactId>quarkus-inertia</artifactId>
-      <version>0.0.6</version>
+      <version>0.0.7</version>
 </dependency>
 ```
 
@@ -406,7 +421,7 @@ React 19, TypeScript, Vite, tests and an optional native `Dockerfile`:
 
 | Starter | Command |
 |---|---|
-| Spring Boot + Vue 3 | `mvn -B archetype:generate -DarchetypeGroupId=io.github.diovamny -DarchetypeArtifactId=inertia-spring-vue-archetype -DarchetypeVersion=0.0.6 -DgroupId=com.example -DartifactId=hello-inertia -Dpackage=com.example.hello` |
+| Spring Boot + Vue 3 | `mvn -B archetype:generate -DarchetypeGroupId=io.github.diovamny -DarchetypeArtifactId=inertia-spring-vue-archetype -DarchetypeVersion=0.0.7 -DgroupId=com.example -DartifactId=hello-inertia -Dpackage=com.example.hello` |
 | Spring Boot + React 19 | Same with `-DarchetypeArtifactId=inertia-spring-react-archetype` |
 | Spring Boot + Svelte 5 | Same with `-DarchetypeArtifactId=inertia-spring-svelte-archetype` |
 | Quarkus + Vue 3 | Same with `-DarchetypeArtifactId=inertia-quarkus-vue-archetype` |
@@ -435,6 +450,32 @@ linked row-by-row to contract tests that CI verifies on every push.
 - **Start:** [Spring Boot](docs/getting-started-spring.md) · [Quarkus](docs/getting-started-quarkus.md)
 - **Reference:** [Configuration](docs/configuration.md) (all 23 `inertia.*` settings) · [Protocol compatibility](docs/protocol-compatibility.md) · [Migration](docs/migration.md)
 - **Features:** [Shared data and props](docs/shared-data-and-props.md) · [View data](docs/viewdata-guide.md) · [Testing](docs/testing-guide.md) · [SSR setup](docs/ssr-setup.md) · [Native image](docs/native-image.md)
+- **Online Docs:** [https://diovamny.github.io/inertiajs-java/](https://diovamny.github.io/inertiajs-java/)
+- **For AI assistants:** [llms.txt](https://diovamny.github.io/inertiajs-java/llms.txt) · [llms-full.txt](https://diovamny.github.io/inertiajs-java/llms-full.txt)
+
+## Frequently Asked Questions
+
+See the [full FAQ](https://diovamny.github.io/inertiajs-java/guide/faq) for installation, validation, SSR, GraalVM and migration questions.
+
+### Is there an Inertia.js adapter for Java?
+Yes. **inertiajs-java** (`diovamny/inertiajs-java`) is the most complete, protocol-certified Java adapter for Inertia.js, supporting both **Spring Boot 4.x** and **Quarkus 3.x**. Published on Maven Central:
+- Spring Boot: `io.github.diovamny.spring.inertia:spring-inertia`
+- Quarkus: `io.github.diovamny.quarkus.inertia:quarkus-inertia`
+
+### How do I use Inertia.js with Spring Boot?
+Add the `spring-inertia` dependency, inject the `Inertia` service, and return `inertia.render("PageName", props)` from your `@RestController` methods. See the [Spring Boot guide](https://diovamny.github.io/inertiajs-java/guide/spring-boot).
+
+### How do I use Inertia.js with Quarkus?
+Add the `quarkus-inertia` dependency, inject `Inertia`, and return `inertia.render("PageName", props)` from your JAX-RS resources or Reactive Routes. See the [Quarkus guide](https://diovamny.github.io/inertiajs-java/guide/quarkus).
+
+### Does it support GraalVM Native Image?
+Yes. Both Spring Boot and Quarkus adapters ship pre-configured GraalVM reachability and reflection metadata, verified by native smoke tests in CI.
+
+### Does it support Server-Side Rendering (SSR)?
+Yes. SSR is supported via an optional Node.js sidecar process with graceful fallback to client-only rendering. See the [SSR guide](https://diovamny.github.io/inertiajs-java/guide/ssr).
+
+### What frontend frameworks are supported?
+Vue 3, React 19, and Svelte 5 through the official Inertia.js v3 client packages (`@inertiajs/vue3`, `@inertiajs/react`, `@inertiajs/svelte`).
 
 ## Contribute and run tests
 

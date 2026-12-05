@@ -16,7 +16,7 @@ integration tests.
 | Quarkus 3.40 | React 19 | `inertia-quarkus-react-archetype` |
 | Quarkus 3.40 | Svelte 5 | `inertia-quarkus-svelte-archetype` |
 
-All six are generated and exercised in CI, pinned to adapter `0.0.6` and
+All six are generated and exercised in CI, pinned to adapter `0.0.7` and
 official client `3.11.0`.
 
 ## Generate a starter
@@ -25,7 +25,7 @@ official client `3.11.0`.
 mvn -B archetype:generate \
   -DarchetypeGroupId=io.github.diovamny \
   -DarchetypeArtifactId=inertia-spring-vue-archetype \
-  -DarchetypeVersion=0.0.6 \
+  -DarchetypeVersion=0.0.7 \
   -DgroupId=com.example \
   -DartifactId=hello-inertia \
   -Dpackage=com.example.hello
@@ -49,7 +49,7 @@ For another frontend change only the artifact ID:
 Optionally pin the framework version explicitly:
 
 ```bash
--DinertiaAdapterVersion=0.0.6 \
+-DinertiaAdapterVersion=0.0.7 \
 -DjavaVersion=21 \
 -DframeworkVersion=4.1.1     # or 3.40.1.2 for Quarkus
 ```
@@ -235,7 +235,7 @@ trust boundary and fallback behavior.
 | Quarkus Svelte | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 Every generated project also passes the static contract checks: client
-`3.11.0`, adapter and `inertia-core` pinned to `0.0.6`, `<parameters>true</parameters>`,
+`3.11.0`, adapter and `inertia-core` pinned to `0.0.7`, `<parameters>true</parameters>`,
 no `ssr-server.mjs`, and a valid TypeScript configuration for its framework.
 
 Next: [Server Setup](/guide/server-setup) · [Client Setup](/guide/client-setup)

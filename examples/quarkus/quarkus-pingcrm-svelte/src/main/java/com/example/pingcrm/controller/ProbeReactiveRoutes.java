@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import jakarta.inject.Inject;
 
@@ -13,6 +14,8 @@ import io.smallrye.common.annotation.Blocking;
 import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
 
+import io.github.diovamny.inertia.core.model.LiveChannel;
+import io.github.diovamny.inertia.core.model.LivePropListener;
 import io.github.diovamny.quarkus.inertia.api.Inertia;
 
 /**
@@ -48,6 +51,26 @@ public class ProbeReactiveRoutes {
         return inertia.render("Probe/Index", Map.of(
             "greeting", "Probe source page.",
             "entries", entries));
+    }
+
+    private static final AtomicInteger PROBE_STOCK = new AtomicInteger(1);
+
+    @Blocking
+    @Route(path = "/e2e-probe-rx/live-props", methods = HttpMethod.GET)
+    public Uni<Object> liveProps() {
+        inertia.live("stockCount", () -> Uni.createFrom().item((Object) PROBE_STOCK.get()), 2000,
+            new LivePropListener(LiveChannel.privateChannel("inventory"), "StockUpdated"));
+        return inertia.render("Features/LiveProps/Index", Map.of(
+            "channelName", "inventory",
+            "channelType", "private",
+            "throttleMs", 2000));
+    }
+
+    @Blocking
+    @Route(path = "/e2e-probe-rx/live-props/simulate", methods = HttpMethod.POST)
+    public Uni<Object> simulateStock() {
+        PROBE_STOCK.incrementAndGet();
+        return inertia.redirect("/e2e-probe-rx/live-props");
     }
 
     @Blocking

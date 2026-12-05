@@ -5,7 +5,7 @@ programming model: `@RouteBase` and `@Route` on a CDI bean, with handlers
 running on the Vert.x event loop. The Inertia contract is identical to Spring
 MVC and Quarkus REST — the transport differs, not the protocol.
 
-Reactive Routes are a **stable** target in 0.0.6. They are covered by the same
+Reactive Routes are a **stable** target in 0.0.7. They are covered by the same
 TCK suites, the same validation bags and the same CSRF rules as the other two
 transports.
 
@@ -26,7 +26,7 @@ request regardless of how the route was registered.
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <dependency>
@@ -199,8 +199,11 @@ quarkus.rest-csrf.token-header-name=X-XSRF-TOKEN
 quarkus.rest-csrf.cookie-http-only=false
 ```
 
-With that list, a `POST /contacts` without a valid `X-XSRF-TOKEN` answers `419`
-(or the configured failure) instead of reaching the handler. The official client
+With that list, framework CSRF owns those `@Route` prefixes. An Inertia visit
+without a valid `X-XSRF-TOKEN` answers `303 + flash`; a non-Inertia write passes
+through the adapter by default and is rejected by the framework's own policy.
+Set `inertia.security.non-inertia-csrf-action=reject-419` only if you want the
+adapter pre-handler to answer `419` for non-Inertia writes. The official client
 echoes the cookie automatically.
 
 Rules:
@@ -219,7 +222,7 @@ Vert.x context locals are shared across requests on the same event loop and are
 visible to `@Blocking` workers. A naive implementation can leak headers, flash
 data or CSRF state between concurrent requests.
 
-0.0.6 ships the G-17 fix: `InertiaContextLocals` resolves through a
+The adapter ships the G-17 fix: `InertiaContextLocals` resolves through a
 request-scoped holder first, then the Vert.x local, then `CurrentVertxRequest`,
 then the CDI `RoutingContext`. Worker threads never read the shared map. The
 permanent regression guard is `ReactiveStressTest`, which runs eight identities
@@ -236,7 +239,7 @@ application-scoped and shared by every request.
 |---|---|---|---|
 | Handshake, partials, deferred, once | ✅ | ✅ | ✅ |
 | Redirects `302`/`303`/`409` and versioning | ✅ | ✅ | ✅ |
-| CSRF `303` + flash, `419` | ✅ | ✅ | ✅ |
+| CSRF `303` + flash, non-Inertia pass-through | ✅ | ✅ | ✅ |
 | Validation bags and multi-message arrays | ✅ | ✅ | ✅ |
 | Merge, append, nested routes, reset | ✅ | ✅ | ✅ |
 | Scroll metadata and infinite-scroll intent | ✅ | ✅ | ✅ |

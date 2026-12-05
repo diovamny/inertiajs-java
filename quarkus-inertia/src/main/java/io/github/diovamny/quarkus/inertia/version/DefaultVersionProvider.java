@@ -32,6 +32,7 @@ import io.github.diovamny.quarkus.inertia.config.InertiaConfig;
 public class DefaultVersionProvider implements VersionProvider {
 
     private final String version;
+    private final ClassLoader classLoader;
     private static final String CONTEXT_VERSION_OVERRIDE = "inertia-version-override";
 
     /**
@@ -41,6 +42,17 @@ public class DefaultVersionProvider implements VersionProvider {
      */
     @Inject
     public DefaultVersionProvider(InertiaConfig config) {
+        this(config, DefaultVersionProvider.class.getClassLoader());
+    }
+
+    /**
+     * Test seam: resolve classpath assets through the given loader.
+     *
+     * @param config      the Inertia configuration
+     * @param classLoader the loader used to find Vite manifests and web assets
+     */
+    DefaultVersionProvider(InertiaConfig config, ClassLoader classLoader) {
+        this.classLoader = classLoader;
         this.version = computeVersion(config);
     }
 
@@ -107,7 +119,7 @@ public class DefaultVersionProvider implements VersionProvider {
     }
 
     private String hashViteManifest() {
-        try (var is = getClass().getClassLoader().getResourceAsStream("META-INF/resources/.vite/manifest.json")) {
+        try (var is = classLoader.getResourceAsStream("META-INF/resources/.vite/manifest.json")) {
             if (is == null) return null;
             return hash(is.readAllBytes());
         } catch (IOException e) {
@@ -132,7 +144,7 @@ public class DefaultVersionProvider implements VersionProvider {
     private boolean hashClasspathDirectory(MessageDigest digest, String prefix) {
         java.util.Enumeration<java.net.URL> urls;
         try {
-            urls = getClass().getClassLoader().getResources(prefix);
+            urls = classLoader.getResources(prefix);
         } catch (IOException e) {
             return false;
         }
@@ -182,7 +194,8 @@ public class DefaultVersionProvider implements VersionProvider {
         var jarUrlStr = urlStr.substring(4, separator);
         var entryPrefix = urlStr.substring(separator + 2);
 
-        try (var jarFile = new java.util.jar.JarFile(new java.net.URI(jarUrlStr).getPath())) {
+        try (var jarFile = new java.util.jar.JarFile(
+                java.nio.file.Paths.get(new java.net.URI(jarUrlStr)).toFile())) {
             var found = false;
             var entries = new java.util.ArrayList<java.util.zip.ZipEntry>();
             var enumeration = jarFile.entries();
@@ -216,7 +229,7 @@ public class DefaultVersionProvider implements VersionProvider {
 
     private String fallbackVersion() {
         // Try to get build timestamp from manifest
-        try (var in = getClass().getClassLoader().getResourceAsStream("META-INF/MANIFEST.MF")) {
+        try (var in = classLoader.getResourceAsStream("META-INF/MANIFEST.MF")) {
             if (in != null) {
                 var manifest = new java.util.jar.Manifest(in);
                 var attrs = manifest.getMainAttributes();

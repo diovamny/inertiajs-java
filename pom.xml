@@ -2,12 +2,12 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.diovamny</groupId>
   <artifactId>inertia-parent</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
   <packaging>pom</packaging>
   <name>Inertia.js Java Ecosystem</name>
-  <description>Server-side Inertia.js v3 adapters for Spring Boot 4.1 and Quarkus</description>
+  <description>Inertia.js v3+ only server-side adapter for Java: Spring Boot 4.1 and Quarkus 3.40. Build Vue, React and Svelte SPAs without a REST API. No v1/v2 client compatibility.</description>
   <!-- Repository: https://github.com/diovamny/inertiajs-java -->
-  <url>https://github.com/diovamny/inertiajs-java</url>
+  <url>https://diovamny.github.io/inertiajs-java/</url>
     <licenses>
         <license>
             <name>MIT License</name>
@@ -320,10 +320,13 @@
               <targetTests>
                 <param>io.github.diovamny.*Test</param>
               </targetTests>
-              <!-- @QuarkusTest classes cannot run inside PIT minions (they
-                   require the QuarkusClassLoader). Suffix *QuarkusTest is
-                   excluded by convention; the rest is listed explicitly.
-                   scripts/check-pit-exclusions.mjs enforces the rule. -->
+              <!-- @QuarkusTest classes are excluded from PIT for runtime/CI
+                   cost: every minion boots the container, and some Quarkus
+                   tests fail without mutation. Not a technical impossibility:
+                   PIT 1.17.4/1.25.9 can load Quarkus classes in minions.
+                   Suffix *QuarkusTest is excluded by convention; the rest is
+                   listed explicitly. scripts/check-pit-exclusions.mjs
+                   enforces the rule. -->
               <excludedTestClasses>
                 <param>io.github.diovamny.*QuarkusTest</param>
                 <param>io.github.diovamny.quarkus.inertia.reactive.ReactiveRouteInertiaTest</param>
@@ -340,7 +343,7 @@
               <mutationThreshold>${pit.mutation.minimum}</mutationThreshold>
               <coverageThreshold>${pit.coverage.minimum}</coverageThreshold>
               <failWhenNoMutationsFound>false</failWhenNoMutationsFound>
-              <threads>2</threads>
+              <threads>8</threads>
               <!-- P100-14: the coverage minion needs explicit opens on JDK 17+
                    (it aborted with UNKNOWN_ERROR before running a single
                    mutant without them). Verified locally on JDK 21. -->

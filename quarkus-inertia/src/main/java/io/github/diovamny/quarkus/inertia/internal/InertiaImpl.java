@@ -304,7 +304,7 @@ public class InertiaImpl implements Inertia {
     }
 
     @Override
-    public Uni<Object> location(
+    public InertiaRedirect location(
             io.github.diovamny.inertia.core.result.InertiaLocationResult result) {
         return location(result.url());
     }
@@ -419,8 +419,8 @@ public class InertiaImpl implements Inertia {
     }
 
     @Override
-    public Uni<Object> location(String url) {
-        return redirectProcessor.external(url);
+    public InertiaRedirect location(String url) {
+        return new InertiaRedirect(redirectProcessor.location(url), flashStore);
     }
 
     @Override
@@ -798,25 +798,6 @@ public class InertiaImpl implements Inertia {
     private io.vertx.ext.web.Session session() {
         var rc = resolveRoutingContext();
         return rc != null ? rc.session() : null;
-    }
-
-    boolean isEncryptHistory() {
-        var ctx = io.vertx.core.Vertx.currentContext();
-        if (ctx != null) {
-            var val = io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals.get(
-                ctx, "inertia-encrypt-history");
-            if (val != null) return (Boolean) val;
-        }
-        return config.encryptHistory();
-    }
-
-    boolean isClearHistory() {
-        var ctx = io.vertx.core.Vertx.currentContext();
-        if (ctx != null) {
-            return io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals.isTrue(
-                ctx, "inertia-clear-history");
-        }
-        return false;
     }
 
     boolean isPreserveFragment() {

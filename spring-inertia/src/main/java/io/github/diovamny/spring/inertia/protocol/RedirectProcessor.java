@@ -116,11 +116,10 @@ public class RedirectProcessor {
         } catch (IllegalArgumentException rejected) {
             return rejected();
         }
-        var headers = new HttpHeaders();
-        headers.set("X-Inertia-Location", url);
-        return isInertiaRequest()
-            ? new InertiaRedirect(HttpStatus.CONFLICT, headers, null, flashStore)
-            : new InertiaRedirect(HttpStatus.FOUND, headers, null, flashStore);
+        // Reuse back(..., fullPage=true) so plain visits get a usable Location
+        // header while Inertia visits keep 409 + X-Inertia-Location. Flash is
+        // still chained through the returned InertiaRedirect in both cases.
+        return back(HttpStatus.FOUND.value(), Map.of(), url, true);
     }
 
     private InertiaRedirect back(int status, Map<String, String> headers, String url, boolean fullPage) {

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.MediaType;
@@ -17,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import io.github.diovamny.inertia.core.model.LiveChannel;
+import io.github.diovamny.inertia.core.model.LivePropListener;
 import io.github.diovamny.spring.inertia.api.Inertia;
 
 /**
@@ -57,10 +60,36 @@ public class ProbeController {
         return inertia.render("Probe/Index", props);
     }
 
+    @GetMapping("/server-head")
+    public Object serverHead() {
+        inertia.head()
+            .title("Server Head | Svelte")
+            .meta("description", "Server head probe (Svelte)");
+        return inertia.render("Probe/Index", Map.of("greeting", "Server head source page."));
+    }
+
     @GetMapping("/target")
     public Object target(@RequestParam(value = "delay", required = false, defaultValue = "2") int delay) {
         sleepSeconds(Math.min(Math.max(delay, 0), 5));
         return inertia.render("Probe/Target", Map.of("greeting", "Hello from the server!"));
+    }
+
+    private static final AtomicInteger PROBE_STOCK = new AtomicInteger(1);
+
+    @GetMapping("/live-props")
+    public Object liveProps() {
+        inertia.live("stockCount", PROBE_STOCK::get, 2000,
+            new LivePropListener(LiveChannel.privateChannel("inventory"), "StockUpdated"));
+        return inertia.render("Features/LiveProps/Index", Map.of(
+            "channelName", "inventory",
+            "channelType", "private",
+            "throttleMs", 2000));
+    }
+
+    @PostMapping("/live-props/simulate")
+    public Object simulateStock() {
+        PROBE_STOCK.incrementAndGet();
+        return inertia.redirect("/e2e-probe/live-props");
     }
 
     @PostMapping(value = "/validate", consumes = MediaType.APPLICATION_JSON_VALUE)

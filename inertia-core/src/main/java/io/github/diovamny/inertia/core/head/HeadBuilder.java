@@ -22,8 +22,10 @@ import java.util.Map;
  *
  * <p>Titles honor an optional {@code String.format}-style template
  * ({@code "%s | My App"}). Adapters expose one builder per request and, when
- * server head is enabled, publish {@link #toPropList()} as the
- * {@code head} page prop for the frontend {@code Head} component.</p>
+ * server head is enabled, publish {@link #toHtmlList()} as the
+ * {@code head} page prop for the official {@code Head} component. That client
+ * filters non-string entries, so the canonical payload is a list of escaped
+ * HTML strings carrying {@code data-inertia} deduplication keys.</p>
  */
 public class HeadBuilder {
 
@@ -128,9 +130,53 @@ public class HeadBuilder {
     }
 
     /**
-     * The {@code head} page-prop payload: a list of
-     * {@code {key, tag, attributes}} maps.
+     * Official-client {@code head} page-prop payload: a list of HTML strings.
+     * Each tag carries a {@code data-inertia} attribute with its head key so
+     * the client can deduplicate server Head entries on client-side visits.
      */
+    public List<String> toHtmlList() {
+        var result = new ArrayList<String>();
+        for (var tag : tags.values()) {
+            var out = new StringBuilder();
+            switch (tag.tag()) {
+                case "title" -> out.append("<title data-inertia=\"")
+                    .append(escape(tag.headKey())).append("\">")
+                    .append(escape(tag.attributes().getOrDefault("text", "")))
+                    .append("</title>");
+                case "meta" -> {
+                    out.append("<meta");
+                    appendAttr(out, tag, "name");
+                    appendAttr(out, tag, "property");
+                    appendAttr(out, tag, "content");
+                    appendDataInertia(out, tag);
+                    out.append(">");
+                }
+                case "link" -> {
+                    out.append("<link");
+                    appendAttr(out, tag, "rel");
+                    appendAttr(out, tag, "href");
+                    appendDataInertia(out, tag);
+                    out.append(">");
+                }
+                default -> {
+                    out.append("<").append(tag.tag());
+                    tag.attributes().forEach((name, value) -> {
+                        out.append(' ').append(name).append("=\"").append(escape(value)).append('"');
+                    });
+                    appendDataInertia(out, tag);
+                    out.append(">");
+                }
+            }
+            result.add(out.toString());
+        }
+        return Collections.unmodifiableList(result);
+    }
+
+    /**
+     * @deprecated use {@link #toHtmlList()}; the official client discards
+     *             non-string head entries.
+     */
+    @Deprecated
     public List<Map<String, Object>> toPropList() {
         var result = new ArrayList<Map<String, Object>>();
         for (var tag : tags.values()) {
@@ -179,6 +225,10 @@ public class HeadBuilder {
         return out.toString();
     }
 
+    private static void appendDataInertia(StringBuilder out, MetaTag tag) {
+        out.append(" data-inertia=\"").append(escape(tag.headKey())).append('"');
+    }
+
     private static void appendAttr(StringBuilder out, MetaTag tag, String name) {
         var value = tag.attributes().get(name);
         if (value != null) {
@@ -186,7 +236,12 @@ public class HeadBuilder {
         }
     }
 
-    private static String escape(String value) {
-        return value.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;");
+    private static String escape(Object value) {
+        return String.valueOf(value)
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;");
     }
 }

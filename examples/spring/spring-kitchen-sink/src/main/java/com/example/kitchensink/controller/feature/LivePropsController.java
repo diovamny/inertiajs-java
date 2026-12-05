@@ -31,6 +31,7 @@ public class LivePropsController {
 
     @GetMapping("/features/live-props")
     public Object index() {
+        inertia.head().title("Live Props").meta("description", "Real-time inventory demo");
         inertia.live("stockCount", stock::current, THROTTLE_MS,
             new LivePropListener(LiveChannel.privateChannel("inventory"), "StockUpdated"));
         return inertia.render("Features/LiveProps/Index", Map.of(

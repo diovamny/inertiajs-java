@@ -307,7 +307,7 @@ examples/quarkus/pingcrm-react,examples/quarkus/quarkus-pingcrm-svelte
 
 ```bash
 cd examples/spring/spring-pingcrm-react
-java -jar target/spring-pingcrm-react-0.0.6.jar
+java -jar target/spring-pingcrm-react-0.0.7.jar
 # Quarkus over plain http needs:
 #   QUARKUS_REST_CSRF_COOKIE_FORCE_SECURE=false java -jar target/quarkus-app/quarkus-run.jar
 ```
@@ -332,9 +332,9 @@ contention, not product behavior). CI sets `workers: 1` via `$CI`.
 # generate (archetype default appName is already "Hello Inertia")
 ./mvnw -B archetype:generate -DarchetypeCatalog=local \
   -DarchetypeGroupId=io.github.diovamny \
-  -DarchetypeArtifactId=inertia-spring-vue-archetype -DarchetypeVersion=0.0.6 \
+  -DarchetypeArtifactId=inertia-spring-vue-archetype -DarchetypeVersion=0.0.7 \
   -DgroupId=com.acme -DartifactId=hello-inertia -Dpackage=com.acme.hello \
-  -DinertiaAdapterVersion=0.0.6 -DjavaVersion=21 -DframeworkVersion=4.1.1
+  -DinertiaAdapterVersion=0.0.7 -DjavaVersion=21 -DframeworkVersion=4.1.1
 cd hello-inertia/src/main/webui
 npm install && npm run build && npm run build:ssr   # NOT `npm ci`: starters ship no lockfile
 cd ../../.. && ./mvnw -B -DskipTests package

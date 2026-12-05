@@ -38,6 +38,8 @@ import io.github.diovamny.spring.inertia.protocol.SharedDataRegistry;
 import io.github.diovamny.spring.inertia.renderer.HtmlRenderer;
 import io.github.diovamny.spring.inertia.renderer.SsrClient;
 import io.github.diovamny.spring.inertia.security.InertiaCsrfService;
+import io.github.diovamny.inertia.core.guardrail.JpaEntityGuardrail;
+import io.github.diovamny.inertia.core.guardrail.PropGuardrail;
 import io.github.diovamny.inertia.core.spi.ComponentTransformer;
 import io.github.diovamny.inertia.core.spi.FlashStore;
 import io.github.diovamny.spring.inertia.spi.InertiaSharedDataContributor;
@@ -64,6 +66,18 @@ public class InertiaAutoConfiguration {
     @ConditionalOnMissingBean
     public CachedPropStore cachedPropStore() {
         return new CachedPropStore();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public PropGuardrail inertiaPropGuardrail(InertiaProperties properties) {
+        var jpa = properties.getGuardrails().getJpa();
+        return new JpaEntityGuardrail(
+            JpaEntityGuardrail.parse(jpa.getMode()),
+            JpaEntityGuardrail.parseDepth(jpa.getDepth()),
+            jpa.getMaxDepth(),
+            jpa.getCollectionSampleLimit(),
+            io.github.diovamny.inertia.core.guardrail.JpaEntityGuardrail.isJpaPresent());
     }
 
     @Bean
@@ -155,12 +169,14 @@ public class InertiaAutoConfiguration {
             ObjectProvider<ComponentTransformer> componentTransformer,
             ObjectProvider<UrlResolver> urlResolver,
             ObjectProvider<io.github.diovamny.inertia.core.head.HeadBuilder> headBuilder,
-            ObjectProvider<io.micrometer.core.instrument.MeterRegistry> meterRegistry) {
+            ObjectProvider<io.micrometer.core.instrument.MeterRegistry> meterRegistry,
+            ObjectProvider<PropGuardrail> propGuardrail) {
         var builder = new PageObjectBuilder(properties, sharedDataRegistry, oncePropRegistry,
             partialReloadProcessor, mergePropProcessor, flashStore, versionProvider,
             componentTransformer.getIfAvailable(), urlResolver.getIfAvailable());
         builder.setHeadBuilder(headBuilder.getIfAvailable());
         builder.setMetrics(inertiaMetrics(meterRegistry));
+        builder.setPropGuardrail(propGuardrail.getIfAvailable());
         return builder;
     }
 
@@ -185,9 +201,15 @@ public class InertiaAutoConfiguration {
     @Scope(value = WebApplicationContext.SCOPE_REQUEST, proxyMode = ScopedProxyMode.TARGET_CLASS)
     public ResponseProcessor responseProcessor(PageObjectBuilder pageObjectBuilder,
             JsonProvider jsonProvider, HtmlRenderer htmlRenderer, InertiaProperties properties,
-            io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics) {
+            io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics,
+            org.springframework.core.env.Environment environment,
+            ObjectProvider<PropGuardrail> propGuardrail) {
         var processor = new ResponseProcessor(pageObjectBuilder, jsonProvider, htmlRenderer, properties);
         processor.setMetrics(metrics);
+        processor.setPropGuardrail(propGuardrail.getIfAvailable());
+        boolean devOrTest = java.util.Arrays.stream(environment.getActiveProfiles())
+            .anyMatch(p -> "dev".equalsIgnoreCase(p) || "test".equalsIgnoreCase(p));
+        processor.setPageSizeHeadersEnabled(devOrTest);
         return processor;
     }
 
@@ -277,7 +299,7 @@ public class InertiaAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public InertiaFilter inertiaFilter(InertiaProperties properties) {
-        return new InertiaFilter(properties);
+        return new InertiaFilter(properties, inertiaFlashStore());
     }
 
     @Bean

@@ -84,7 +84,7 @@ fields are omitted when empty, so a simple page stays small.
 | `304` | Conditional request matched the ETag |
 | `409` | Version mismatch, external redirect on an Inertia visit, or authentication challenge |
 | `413` | Serialized page exceeds `inertia.max-page-bytes` |
-| `419` | Legacy CSRF failure on non-Inertia Quarkus requests |
+| `419` | Opt-in CSRF failure for non-Inertia requests (`reject-419`); default pass-through |
 | `422` | Validation failure on a Precognition request |
 | `500` | Error page (`inertia.error-status`) |
 
@@ -173,8 +173,8 @@ The protocol is pinned by two independent suites:
 
 | Suite | Meaning | Result |
 |---|---|---|
-| C100 contract | Normative TCK cases green on all transports | 69/69 |
-| I100 interop | Cells observed with real official clients | 92/92 |
+| C100 contract | Normative TCK cases green on all transports | 79/79 |
+| I100 interop | Cells observed with real official clients | 99/99 |
 
 The generated matrix lives in the repository under `specs/` and is published in
 [Not Supported](/reference/not-supported) with the intentional gaps. A contract

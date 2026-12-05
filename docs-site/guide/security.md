@@ -70,7 +70,7 @@ Add the optional integration artifact:
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia-security</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 ```
 
@@ -154,7 +154,7 @@ the authorization barrier.
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia-security</artifactId>
-  <version>0.0.6</version>
+  <version>0.0.7</version>
 </dependency>
 
 <dependency>
@@ -295,6 +295,14 @@ mvc.perform(post("/contacts").header("X-Inertia", "true").with(user("alice")))
 
 Add a test proving the controller is **not** invoked when CSRF fails. Asserting
 only the status code can hide a filter-order regression.
+
+## Props and persistence boundaries
+
+Entities from JPA/Hibernate are persistence objects, not view models. Never
+serialize them directly: set `inertia.guardrails.jpa.mode=error` in CI to catch
+accidental leaks, keep `warn` locally, and map entities to records, projections
+or `ProvidesInertiaProperties` DTOs. See
+[Props](/guide/props#props-security) for the full contract.
 
 ## Checklist
 

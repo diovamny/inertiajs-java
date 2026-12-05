@@ -1,13 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Live Props contracts (LP-01..LP-04) on the Vue kitchen-sink demos.
+ * Live Props contracts (LP-01..LP-04) on all nine client x transport cells.
  *
- * Runs unmodified against Spring MVC and Quarkus (JAX-RS) kitchen sinks;
- * the target is selected with E2E_BASE_URL. The page requires a session, so
- * every test signs in through the real login form first and then inspects
- * the wire page object with the browser request context (same cookies and
- * XSRF token the official client uses).
+ * The same spec runs unmodified against Spring MVC, Quarkus REST and Quarkus
+ * Reactive with the Vue, React and Svelte official clients. The target is
+ * selected with E2E_BASE_URL plus the E2E_LIVE_* variables below. Kitchen-sink
+ * pages require a session; public probe fixtures set E2E_LIVE_PUBLIC=true.
  */
 
 interface LivePropListener {
@@ -28,8 +27,10 @@ interface PageObject {
   liveProps?: Record<string, LivePropMetadata>;
 }
 
-const LIVE_PATH = '/features/live-props';
-const COMPONENT = 'Features/LiveProps/Index';
+const LIVE_PATH = process.env.E2E_LIVE_PATH ?? '/features/live-props';
+const SIMULATE_PATH = process.env.E2E_SIMULATE_PATH ?? '/api/simulate-stock-update';
+const COMPONENT = process.env.E2E_LIVE_COMPONENT ?? 'Features/LiveProps/Index';
+const PUBLIC_FIXTURE = process.env.E2E_LIVE_PUBLIC === 'true';
 
 function collectBrowserErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -46,6 +47,12 @@ async function loginAsTestUser(page: Page): Promise<void> {
   await page.locator('#password').fill('password');
   await page.getByRole('button', { name: 'Log in' }).click();
   await expect(page).not.toHaveURL(/\/login$/, { timeout: 30000 });
+}
+
+async function preparePage(page: Page): Promise<void> {
+  if (!PUBLIC_FIXTURE) {
+    await loginAsTestUser(page);
+  }
 }
 
 function parsePage(html: string): PageObject {
@@ -74,11 +81,11 @@ function origin(page: Page): string {
   return new URL(page.url()).origin;
 }
 
-test.describe('Live Props contracts (/features/live-props)', () => {
+test.describe('Live Props contracts (client x transport matrix)', () => {
   test('LP-01: initial page emits liveProps.stockCount on the inventory channel', async ({
     page,
   }) => {
-    await loginAsTestUser(page);
+    await preparePage(page);
     const parsed = await readLivePage(page);
     const entry = parsed.liveProps?.stockCount;
     expect(entry, 'liveProps.stockCount must be emitted').toBeTruthy();
@@ -87,7 +94,7 @@ test.describe('Live Props contracts (/features/live-props)', () => {
   });
 
   test('LP-02: channel is private and reacts to StockUpdated', async ({ page }) => {
-    await loginAsTestUser(page);
+    await preparePage(page);
     const parsed = await readLivePage(page);
     const listener = parsed.liveProps!.stockCount.listeners[0];
     expect(listener.channel.type).toBe('private');
@@ -97,13 +104,13 @@ test.describe('Live Props contracts (/features/live-props)', () => {
   test('LP-03: simulate then partial reload returns the fresh stockCount', async ({
     page,
   }) => {
-    await loginAsTestUser(page);
+    await preparePage(page);
     const before = await readLivePage(page);
     const initial = Number(before.props.stockCount);
     const token = await xsrfToken(page);
     expect(token.length).toBeGreaterThan(0);
 
-    const post = await page.request.post('/api/simulate-stock-update', {
+    const post = await page.request.post(SIMULATE_PATH, {
       headers: {
         'X-Inertia': 'true',
         'X-Inertia-Version': before.version,
@@ -132,14 +139,14 @@ test.describe('Live Props contracts (/features/live-props)', () => {
   });
 
   test('LP-04: configured throttle is emitted in the wire metadata', async ({ page }) => {
-    await loginAsTestUser(page);
+    await preparePage(page);
     const parsed = await readLivePage(page);
     expect(parsed.liveProps!.stockCount.throttle).toBe(2000);
   });
 
   test('browser simulation updates the rendered stockCount', async ({ page }) => {
     const errors = collectBrowserErrors(page);
-    await loginAsTestUser(page);
+    await preparePage(page);
     await page.goto(LIVE_PATH);
     const badge = page.getByTestId('live-stock-count');
     await expect(badge).toBeVisible({ timeout: 30000 });

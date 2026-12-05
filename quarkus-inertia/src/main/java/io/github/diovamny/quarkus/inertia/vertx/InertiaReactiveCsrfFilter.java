@@ -108,9 +108,16 @@ public class InertiaReactiveCsrfFilter {
                     config.securityCsrfFailurePath());
                 responseWriter.write(rc, Response.status(Response.Status.SEE_OTHER)
                     .header("Location", target).build());
-            } else {
-                responseWriter.write(rc, Response.status(419).entity("CSRF token mismatch").build());
+                return;
             }
+            if (io.github.diovamny.inertia.core.security.NonInertiaCsrfAction
+                    .parse(config.securityNonInertiaCsrfAction())
+                    == io.github.diovamny.inertia.core.security.NonInertiaCsrfAction.REJECT_419) {
+                responseWriter.write(rc, Response.status(419).entity("CSRF token mismatch").build());
+                return;
+            }
+            // Unified default: let native Quarkus security own non-Inertia writes.
+            rc.next();
             return;
         }
         rc.next();

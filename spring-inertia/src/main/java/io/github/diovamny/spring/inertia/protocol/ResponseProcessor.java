@@ -12,6 +12,8 @@ import io.github.diovamny.spring.inertia.api.InertiaResponse;
 import io.github.diovamny.spring.inertia.config.InertiaProperties;
 import io.github.diovamny.spring.inertia.internal.InertiaImpl;
 import io.github.diovamny.spring.inertia.internal.InertiaRequestContext;
+import io.github.diovamny.inertia.core.guardrail.GuardrailViolation;
+import io.github.diovamny.inertia.core.guardrail.PropGuardrail;
 import io.github.diovamny.inertia.core.model.PageObject;
 import io.github.diovamny.spring.inertia.renderer.HtmlRenderer;
 import io.github.diovamny.inertia.core.spi.JsonProvider;
@@ -30,6 +32,9 @@ import io.github.diovamny.inertia.core.spi.JsonProvider;
 @RequestScope
 public class ResponseProcessor {
 
+    private static final org.slf4j.Logger LOG =
+        org.slf4j.LoggerFactory.getLogger(ResponseProcessor.class);
+
     private final PageObjectBuilder pageObjectBuilder;
     private final JsonProvider jsonProvider;
     private final HtmlRenderer htmlRenderer;
@@ -37,6 +42,8 @@ public class ResponseProcessor {
 
     private io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics
         = io.github.diovamny.spring.inertia.metrics.InertiaMetrics.noop();
+    private boolean pageSizeHeadersEnabled;
+    private PropGuardrail propGuardrail;
 
     public ResponseProcessor(PageObjectBuilder pageObjectBuilder, JsonProvider jsonProvider,
             HtmlRenderer htmlRenderer, InertiaProperties properties) {
@@ -53,6 +60,31 @@ public class ResponseProcessor {
     public void setMetrics(io.github.diovamny.spring.inertia.metrics.InertiaMetrics metrics) {
         if (metrics != null) {
             this.metrics = metrics;
+        }
+    }
+
+    /** Enable development-only {@code X-Inertia-Page-Bytes} response headers. */
+    public void setPageSizeHeadersEnabled(boolean enabled) {
+        this.pageSizeHeadersEnabled = enabled;
+    }
+
+    /** Attach the prop guardrail for a final check on the serialized page. */
+    public void setPropGuardrail(PropGuardrail propGuardrail) {
+        this.propGuardrail = propGuardrail;
+    }
+
+    private void applyPropGuardrail(PageObject page) {
+        if (propGuardrail == null) {
+            return;
+        }
+        for (var violation : propGuardrail.inspect(page.component(), page.props())) {
+            if (violation.severity() == GuardrailViolation.ViolationSeverity.ERROR) {
+                throw new InertiaJpaSerializationException(
+                    "[" + violation.code() + "] " + violation.message()
+                        + "\nRemediation: " + violation.remediationAdvice());
+            }
+            LOG.warn("[{}] {}\nRemediation: {}", violation.code(), violation.message(),
+                violation.remediationAdvice());
         }
     }
 
@@ -107,6 +139,9 @@ public class ResponseProcessor {
      * @return the JSON response
      */
     public InertiaResponse serialize(PageObject page, int status) {
+        // Final check: chained InertiaRender.defer(...) may resolve a prop into
+        // an already-built PageObject after PageObjectBuilder ran.
+        applyPropGuardrail(page);
         var headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("X-Inertia", "true");
@@ -123,8 +158,14 @@ public class ResponseProcessor {
             "X-Inertia", "X-Inertia-Version", "X-Inertia-Partial-Component",
             "X-Inertia-Partial-Data", "X-Inertia-Partial-Except");
         applyCustomHeaders(headers);
+        var rawJson = jsonProvider.toJson(page);
         var body = io.github.diovamny.inertia.core.security.PageSizeGuard.check(
-            jsonProvider.toJson(page), properties.getMaxPageBytes());
+            rawJson, properties.getMaxPageBytes(), properties.getPageSizeWarningBytes(),
+            page.component(), metrics);
+        if (pageSizeHeadersEnabled) {
+            headers.set("X-Inertia-Page-Bytes",
+                Long.toString(io.github.diovamny.inertia.core.security.PageSizeGuard.utf8Bytes(rawJson)));
+        }
         return new InertiaResponse(HttpStatusCode.valueOf(status), headers, body);
     }
 

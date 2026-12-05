@@ -1,0 +1,3195 @@
+# Inertia.js Java Adapter — Complete Documentation (llms-full.txt)
+
+> The most complete, TCK-certified server-side Inertia.js v3 adapter for Java
+> (Spring Boot 4.x and Quarkus 3.x). This file concatenates the key
+> documentation pages in plain Markdown for LLMs, AI agents, and developer
+> assistants.
+>
+> Canonical site: https://diovamny.github.io/inertiajs-java/
+> Repository: https://github.com/diovamny/inertiajs-java
+> License: MIT
+
+---
+
+# File: docs-site/guide/introduction.md
+
+# Introduction
+
+Inertia.js Java brings the [Inertia.js](https://inertiajs.com) protocol to the
+JVM: you keep Spring Boot or Quarkus as the single source of truth for routing,
+controllers, validation and persistence, while Vue, React or Svelte renders the
+interface as a modern single-page application.
+
+There is no REST API to design, no duplicated validation, and no client-side
+router to configure. Your controller returns a **page object** with a component
+name and props; the official Inertia client swaps the component in place.
+
+## What problem does it solve?
+
+A classic server-rendered application is simple to build and secure, but every
+interaction reloads the whole page. A SPA plus REST API feels great after the
+first load, but forces you to maintain two applications: one for HTML, one for
+JSON, plus authentication, validation and serialization in both.
+
+Inertia removes the second application. The server keeps responding with HTML on
+the first visit and with a compact JSON page object on every subsequent visit,
+using the same controllers and the same validation rules.
+
+| Dimension | Traditional MPA | SPA + REST API | Inertia.js |
+|---|---|---|---|
+| Routing | Server | Server + client router | Server only |
+| First load | Full HTML | HTML shell + API calls | Full HTML with page object |
+| Navigation | Full reload | XHR + client render | XHR + component swap |
+| Validation | Server | Server + client (duplicated) | Server only |
+| Data layer | Server-side | API + serializers + clients | Server-side props |
+| Auth | Session | Tokens/CORS | Session + CSRF |
+| Backend code | One app | Two APIs to maintain | One app |
+
+## The modern monolith
+
+The Inertia model is often called the **modern monolith**: one deployable
+application, one session, one database, one security model — with the
+interaction quality of a SPA.
+
+<div class="pill-row">
+  <span class="pill">Spring Boot 4.1.1</span>
+  <span class="pill">Quarkus 3.40.1.2</span>
+  <span class="pill">Vue 3 · React 19 · Svelte 5</span>
+  <span class="pill">Protocol v3</span>
+</div>
+
+### Who owns what
+
+| Concern | Server (Spring Boot / Quarkus) | Client (Vue / React / Svelte) |
+|---|---|---|
+| Routing | `@GetMapping`, `@Path`, `@RouteBase` | — |
+| Controllers | `Inertia` facade, typed results | — |
+| Validation | Bean Validation, error bags, Precognition | Renders `errors` props |
+| Persistence | JPA, JDBC, reactive clients | — |
+| Serialization | Page object (`component`, `props`, metadata) | — |
+| Components | Component name, e.g. `Contacts/Index` | `src/pages/Contacts/Index.vue` |
+| Reactivity | — | Framework state, `useForm`, `<Link>` |
+| History & scroll | Flags on the page object | Enforced by the official client |
+
+The server never returns raw JSON APIs as a public contract; the page object is
+an implementation detail of the Inertia protocol.
+
+## A taste of it
+
+::: code-group
+
+```java [Spring Boot]
+@RestController
+public class ContactsController {
+
+    private final Inertia inertia;
+    private final ContactRepository contacts;
+
+    public ContactsController(Inertia inertia, ContactRepository contacts) {
+        this.inertia = inertia;
+        this.contacts = contacts;
+    }
+
+    @GetMapping("/contacts")
+    public Object index() {
+        return inertia.render("Contacts/Index",
+            Map.of("contacts", contacts.findAll()));
+    }
+}
+```
+
+```java [Quarkus]
+@Path("/contacts")
+public class ContactsResource {
+
+    @Inject Inertia inertia;
+    @Inject ContactRepository contacts;
+
+    @GET
+    public Uni<Object> index() {
+        return inertia.render("Contacts/Index",
+            Map.of("contacts", contacts.listAll()));
+    }
+}
+```
+
+```vue [Vue 3]
+<script setup lang="ts">
+import { Link } from '@inertiajs/vue3'
+
+defineProps<{ contacts: Array<{ id: number; name: string }> }>()
+</script>
+
+<template>
+  <h1>Contacts</h1>
+  <Link href="/contacts/create">Create contact</Link>
+  <ul>
+    <li v-for="contact in contacts" :key="contact.id">
+      {{ contact.name }}
+    </li>
+  </ul>
+</template>
+```
+
+```tsx [React 19]
+import { Link } from '@inertiajs/react'
+
+export default function Index({ contacts }: { contacts: Contact[] }) {
+  return (
+    <main>
+      <h1>Contacts</h1>
+      <Link href="/contacts/create">Create contact</Link>
+      <ul>
+        {contacts.map((contact) => (
+          <li key={contact.id}>{contact.name}</li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+```
+
+```svelte [Svelte 5]
+<script lang="ts">
+  import { Link } from '@inertiajs/svelte'
+  let { contacts } = $props()
+</script>
+
+<h1>Contacts</h1>
+<Link href="/contacts/create">Create contact</Link>
+<ul>
+  {#each contacts as contact (contact.id)}
+    <li>{contact.name}</li>
+  {/each}
+</ul>
+```
+
+:::
+
+The same controller serves the initial HTML and every subsequent navigation.
+The component only changes when the controller renders a different page.
+
+## Adapter modules
+
+| Module | Purpose |
+|---|---|
+| `inertia-core` | Protocol v3 model, page object, props engines, BigInt, SSR policy |
+| `spring-inertia` | Spring Boot 4.1 / Spring MVC adapter |
+| `spring-inertia-security` | Spring Security integration (CSRF, redirects) |
+| `quarkus-inertia` | Quarkus 3.40 JAX-RS, Reactive Routes and session integration |
+| `quarkus-inertia-security` | Quarkus Security integration |
+| `inertia-tck` | Executable protocol suites 01–11 shared by all transports |
+
+## Next steps
+
+- [How It Works](/guide/how-it-works) — the full request lifecycle and protocol headers.
+- [Starter Kits](/guide/starter-kits) — generate a certified app with Contact CRUD.
+- [Props](/guide/props) — the complete typed prop hierarchy.
+- [Live Props](/guide/live-props) — real-time updates on top of the same model.
+
+---
+
+# File: docs-site/guide/how-it-works.md
+
+# How It Works
+
+Inertia.js is a protocol, not a framework. The server decides which page
+component and which props the client should render; the client knows how to
+render it and how to visit the next page without a full reload.
+
+This page explains the two request types every Inertia application has: the
+initial HTML visit and the subsequent XHR visit.
+
+## The lifecycle
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant Browser as Browser (SPA)
+    participant Server as Java Adapter (Spring / Quarkus)
+
+    rect rgb(240, 245, 255)
+    Note over User,Server: 1. First visit (full page load)
+    User->>Browser: Opens https://app.example/contacts
+    Browser->>Server: GET /contacts (Accept: text/html)
+    Server-->>Browser: 200 OK — HTML shell + <script data-page> JSON v3
+    Browser->>Browser: Mounts Vue/React/Svelte and hydrates props
+    end
+
+    rect rgb(245, 240, 255)
+    Note over User,Server: 2. Subsequent visit (click on a Link)
+    User->>Browser: Clicks <Link href="/contacts/create">
+    Browser->>Server: GET /contacts/create (X-Inertia: true, X-Inertia-Version: hash)
+    Server-->>Browser: 200 OK — JSON page object (component + props)
+    Browser->>Browser: Swaps the component and updates history state
+    Browser-->>User: Instant SPA transition, no page reload
+    end
+```
+
+## The initial visit
+
+On the first request the adapter renders the **root template** with three
+things:
+
+1. The mount point: `<div id="app">`.
+2. The page object as JSON: `<script type="application/json" data-page="app">`.
+3. The JavaScript entry point produced by Vite.
+
+The page object contains the component name, its props, the canonical URL, the
+asset version and protocol metadata such as `deferredProps` or `liveProps`.
+The client reads the script tag, resolves the component (for example
+`Contacts/Index` → `src/pages/Contacts/Index.vue`) and mounts the application.
+
+### v3-pure bootstrap
+
+Version 3 keeps the payload in **one place only**. The `<div id="app">` element
+must not carry a `data-page` attribute anymore:
+
+```html
+<body>
+  <div id="app"></div>
+  <script type="application/json" data-page="app">{"component":"Contacts/Index",...}</script>
+  <script type="module" src="/assets/app.js"></script>
+</body>
+```
+
+The legacy v1/v2 shape duplicated the payload in the `data-page` attribute and
+is intentionally unsupported, with no opt-in. The v3-pure bootstrap is about
+**59% smaller** in initial HTML bytes and keeps a single source of truth.
+
+## The XHR visit
+
+When a user clicks an Inertia `<Link>` (or calls `router.visit()`), the client:
+
+1. Intercepts the click and prevents the browser navigation.
+2. Sends the same URL as an XHR/fetch request with `X-Inertia: true` and the
+   current `X-Inertia-Version`.
+3. Receives a JSON page object instead of HTML.
+4. Swaps the component, merges props and updates `window.history`.
+
+If the asset version does not match, the server answers `409 Conflict` with the
+`X-Inertia-Location` header; the client performs a full reload so the user gets
+the new bundle exactly once.
+
+## Protocol headers
+
+| Header | Direction | Meaning |
+|---|---|---|
+| `X-Inertia` | both | Marks an Inertia visit and an Inertia JSON response |
+| `X-Inertia-Version` | both | Asset version; mismatch → `409` + `X-Inertia-Location` |
+| `X-Inertia-Partial-Component` | request | Component the client is currently rendering |
+| `X-Inertia-Partial-Data` | request | `only`: comma-separated prop keys to refresh |
+| `X-Inertia-Partial-Except` | request | `except`: comma-separated prop keys to skip |
+| `X-Inertia-Reset` | request | Resets merge/prepend metadata for the listed keys |
+| `X-Inertia-Except-Once-Props` | request | Once props the client already has |
+| `X-Inertia-Error-Bag` | request | Targets a named validation error bag |
+| `X-Inertia-Location` | response | Forces a full navigation to an external URL (`409`) |
+| `Precognition` | request | Validate-only dry run (alias `X-Inertia-Precognition`) |
+| `Precognition-Validate-Only` | request | Fields to validate (alias `X-Inertia-Precognition-Validate-Fields`) |
+
+For the complete wire contract see [Protocol & TCK](/reference/protocol).
+
+## Links and programmatic visits
+
+`<Link>` is an anchor under the hood: middle-click, `Ctrl+click` and
+"open in new tab" keep working and fall back to a normal full-page visit.
+Programmatic navigation uses the router:
+
+::: code-group
+
+```js [Vue 3]
+import { router } from '@inertiajs/vue3'
+
+router.visit('/contacts/create')
+router.get('/contacts', { search: 'alice' }, { preserveState: true })
+router.reload({ only: ['contacts'] })
+```
+
+```js [React 19]
+import { router } from '@inertiajs/react'
+
+router.visit('/contacts/create')
+router.get('/contacts', { search: 'alice' }, { preserveState: true })
+router.reload({ only: ['contacts'] })
+```
+
+```js [Svelte 5]
+import { router } from '@inertiajs/svelte'
+
+router.visit('/contacts/create')
+router.get('/contacts', { search: 'alice' }, { preserveState: true })
+router.reload({ only: ['contacts'] })
+```
+
+:::
+
+Plain `<a href="https://example.com">` links are not intercepted: they perform
+a normal browser navigation. The same applies to responses that are not Inertia
+pages (file downloads, streams, third-party redirects).
+
+## History and scroll
+
+Every Inertia visit updates the browser history with the page's URL and
+component state. The server can instruct the client to encrypt or clear that
+state, and each visit decides whether scroll position is preserved. This is
+covered in [History](/guide/history) and
+[Scroll Management](/guide/scroll-management).
+
+## What the server does on every visit
+
+Both adapters run the same pipeline:
+
+1. Detect Inertia (`X-Inertia`), parse partial reload headers and version.
+2. Run shared-data contributors and resolve the controller result.
+3. Build the page object: props, metadata, URL, version flags.
+4. Apply validation errors, flash messages and error bags if present.
+5. Serialize once, safe-encoded for script context, and write the response.
+
+The pipeline is shared through `inertia-core`; the Spring MVC, Quarkus REST and
+Quarkus Reactive transports only differ in how the request and response are
+bridged to the servlet or Vert.x APIs.
+
+Next: [Starter Kits](/guide/starter-kits) · [Pages](/guide/pages) ·
+[Props](/guide/props)
+
+---
+
+# File: docs-site/guide/faq.md
+
+# Frequently Asked Questions
+
+## Is there an Inertia.js adapter for Java?
+
+Yes. **inertiajs-java** ([`diovamny/inertiajs-java`](https://github.com/diovamny/inertiajs-java)) is the most complete Java adapter for Inertia.js, supporting both **Spring Boot 4.x** and **Quarkus 3.x** (REST and Reactive). It is published on [Maven Central](https://central.sonatype.com/search?q=io.github.diovamny) and TCK-certified against 11 normative protocol suites.
+
+Install it with:
+
+::: code-group
+
+```xml [Spring Boot]
+<dependency>
+    <groupId>io.github.diovamny.spring.inertia</groupId>
+    <artifactId>spring-inertia</artifactId>
+    <version>0.0.7</version>
+</dependency>
+```
+
+```xml [Quarkus]
+<dependency>
+    <groupId>io.github.diovamny.quarkus.inertia</groupId>
+    <artifactId>quarkus-inertia</artifactId>
+    <version>0.0.7</version>
+</dependency>
+```
+
+:::
+
+## How do I use Inertia.js with Spring Boot?
+
+Add the `spring-inertia` dependency to your `pom.xml`, then use the `Inertia` facade in your controllers:
+
+```java
+@RestController
+public class HomeController {
+
+    private final Inertia inertia;
+
+    public HomeController(Inertia inertia) {
+        this.inertia = inertia;
+    }
+
+    @GetMapping("/")
+    public Object index() {
+        return inertia.render("Home", Map.of(
+            "title", "Welcome to Inertia Java"
+        ));
+    }
+}
+```
+
+For a complete walkthrough, see the [Spring Boot guide](/guide/spring-boot).
+
+## How do I use Inertia.js with Quarkus?
+
+Add the `quarkus-inertia` dependency, inject `Inertia`, and return `inertia.render(...)` from your JAX-RS resources or Reactive Routes:
+
+```java
+@Path("/")
+public class HomeResource {
+
+    @Inject Inertia inertia;
+
+    @GET
+    public Uni<Object> index() {
+        return inertia.render("Home", Map.of(
+            "title", "Welcome to Inertia Java"
+        ));
+    }
+}
+```
+
+For a complete walkthrough, see the [Quarkus guide](/guide/quarkus) and [Quarkus Reactive guide](/guide/quarkus-reactive).
+
+## What frontend frameworks are supported?
+
+Inertia.js Java works with any frontend supported by the official Inertia.js v3 client:
+
+- **Vue 3** via `@inertiajs/vue3`
+- **React 19** via `@inertiajs/react`
+- **Svelte 5** via `@inertiajs/svelte`
+
+The server-side adapter is client-agnostic: the same Java controller serves all three frontends without changes.
+
+## What Java version is required?
+
+**JDK 21 or later.** Both Spring Boot 4.1 and Quarkus 3.40 require Java 21 as their baseline.
+
+## Does it support GraalVM Native Image?
+
+Yes. Both adapters ship pre-configured GraalVM reflection and reachability metadata. The 6 starter kit archetypes include native `Dockerfile`s for production deployment. CI verifies native smoke tests on every release.
+
+For details, see the [Native Image guide](/guide/native-image).
+
+## Does it support Server-Side Rendering (SSR)?
+
+Yes. SSR works via an optional Node.js sidecar process. If the sidecar is unavailable, the adapter falls back to client-only rendering gracefully.
+
+For setup instructions, see the [SSR guide](/guide/ssr).
+
+## How does validation work?
+
+The adapter integrates with **Bean Validation** (Jakarta Validation). When a constraint violation occurs, the adapter automatically maps errors into Inertia error bags and returns them with a `422` status or a `303` redirect with flashed errors — exactly as the Inertia protocol specifies.
+
+Features include:
+- Single message per field and multiple messages per field
+- Named error bags
+- [Precognition](/guide/precognition) for real-time validation before form submission
+
+See the [Validation guide](/guide/validation) and [Forms guide](/guide/forms).
+
+## What are Live Props?
+
+Live Props bring real-time data updates to your Inertia pages. The adapter supports:
+
+- **Public, private, and presence channels**
+- **Event listeners** for server-pushed updates
+- **Throttling** to control update frequency
+- Composition with deferred props
+
+See the [Live Props guide](/guide/live-props).
+
+## Is there a quick way to scaffold a new project?
+
+Yes. The project provides **6 Maven archetypes** that generate a fully working app with Contact CRUD, TypeScript, Vite, tests, and an optional native `Dockerfile`:
+
+| Stack | Archetype |
+|---|---|
+| Spring Boot + Vue 3 | `inertia-spring-vue-archetype` |
+| Spring Boot + React 19 | `inertia-spring-react-archetype` |
+| Spring Boot + Svelte 5 | `inertia-spring-svelte-archetype` |
+| Quarkus + Vue 3 | `inertia-quarkus-vue-archetype` |
+| Quarkus + React 19 | `inertia-quarkus-react-archetype` |
+| Quarkus + Svelte 5 | `inertia-quarkus-svelte-archetype` |
+
+See the [Starter Kits guide](/guide/starter-kits).
+
+## Is inertiajs-java the official Inertia.js adapter?
+
+It is a **community project** — not officially maintained by the Inertia.js core team. Its v3.11 compatibility is verified by the project's own TCK and E2E matrix (79/79 contract checks, 99/99 official-client interop cells) on every CI push; these are project metrics, not a certification issued by the Inertia.js team.
+
+## How does it compare to building a REST API?
+
+With Inertia.js Java, you write standard Spring MVC or Quarkus controllers that return page objects instead of JSON APIs. There is no REST API to design, no duplicated validation, and no client-side router. The server remains the single source of truth for routing, validation, and persistence — while the frontend enjoys the full reactivity of Vue, React, or Svelte.
+
+| Dimension | SPA + REST API | Inertia.js Java |
+|---|---|---|
+| Routing | Server + client router | Server only |
+| Validation | Duplicated (server + client) | Server only |
+| Data layer | API + serializers + clients | Server-side props |
+| Auth | Tokens / CORS | Session + CSRF |
+| Codebase | Two apps to maintain | One monolith |
+
+## Where do I find the configuration reference?
+
+All 23 `inertia.*` settings with defaults and per-framework availability are documented in the [Configuration reference](/reference/configuration).
+
+---
+
+# File: docs-site/guide/spring-boot.md
+
+# Spring Boot
+
+`spring-inertia` integrates the Inertia v3 protocol with Spring MVC on Spring
+Boot 4.1. Controllers return pages and redirects; the adapter handles
+detection, partial reloads, versioning, validation, CSRF and the root template.
+
+## Requirements
+
+| Tool | Version |
+|---|---|
+| JDK | 21+ |
+| Spring Boot | 4.1.1 |
+| Maven | 3.9+ |
+| Node.js | 22+ |
+
+## Install
+
+```xml
+<dependency>
+  <groupId>io.github.diovamny.spring.inertia</groupId>
+  <artifactId>spring-inertia</artifactId>
+  <version>0.0.7</version>
+</dependency>
+
+<!-- Optional: Spring Security integration -->
+<dependency>
+  <groupId>io.github.diovamny.spring.inertia</groupId>
+  <artifactId>spring-inertia-security</artifactId>
+  <version>0.0.7</version>
+</dependency>
+```
+
+```properties
+inertia.root-template=index.html
+```
+
+The root template lives in `src/main/resources/templates/index.html`. See
+[Root Template](/guide/root-template) for the placeholders and the v3-pure
+contract.
+
+## What is auto-configured
+
+| Bean | Responsibility |
+|---|---|
+| `Inertia` | Request-scoped facade: render, redirect, share, props, head |
+| `InertiaReturnValueHandler` | Serves `InertiaResult` subtypes from controller methods |
+| Detection filter | Reads `X-Inertia`, version, partial and precognition headers |
+| `InertiaSharedDataContributor` discovery | Invokes every contributor before rendering |
+| `PrecognitionHandler` | Turns validation exceptions into errors or `422` |
+| CSRF integration | Active when Spring Security is on the classpath |
+| Version provider | `sha256`, Vite manifest or custom |
+| SSR client | Optional Node.js sidecar with CSR fallback |
+
+## First controller
+
+```java
+@RestController
+public class WelcomeController {
+
+    private final Inertia inertia;
+
+    public WelcomeController(Inertia inertia) {
+        this.inertia = inertia;
+    }
+
+    @GetMapping("/")
+    public Object welcome() {
+        return inertia.render("Welcome", Map.of(
+            "appName", "Hello Inertia",
+            "framework", "Spring Boot"
+        ));
+    }
+}
+```
+
+A full CRUD controller follows the same shape:
+
+```java
+@Controller
+public class ContactsController {
+
+    private final Inertia inertia;
+    private final ContactRepository repository;
+
+    public ContactsController(Inertia inertia, ContactRepository repository) {
+        this.inertia = inertia;
+        this.repository = repository;
+    }
+
+    @GetMapping("/contacts")
+    public Object index() {
+        return inertia.render("Contacts/Index",
+            Map.of("contacts", repository.findAll()));
+    }
+
+    @GetMapping("/contacts/create")
+    public Object create() {
+        return inertia.render("Contacts/Create", Map.of());
+    }
+
+    @PostMapping("/contacts")
+    public Object store(@Valid ContactForm form, BindingResult result) {
+        if (result.hasErrors()) {
+            return inertia.back()
+                .withErrors(fieldErrors(result))
+                .withInput(inputOf(form));
+        }
+        repository.create(form);
+        return inertia.redirect("/contacts")
+            .withFlash("success", "Contact created.");
+    }
+
+    @GetMapping("/contacts/{id}/edit")
+    public Object edit(@PathVariable long id) {
+        var contact = repository.find(id);
+        if (contact == null) {
+            return inertia.back().withFlash("error", "Contact not found.");
+        }
+        return inertia.render("Contacts/Edit", Map.of("contact", contact));
+    }
+
+    @PutMapping("/contacts/{id}")
+    public Object update(@PathVariable long id,
+            @Valid ContactForm form, BindingResult result) {
+        if (result.hasErrors()) {
+            return inertia.back()
+                .withErrors(fieldErrors(result))
+                .withInput(inputOf(form));
+        }
+        repository.update(id, form);
+        return inertia.redirect("/contacts")
+            .withFlash("success", "Contact updated.");
+    }
+
+    @DeleteMapping("/contacts/{id}")
+    public Object destroy(@PathVariable long id) {
+        repository.delete(id);
+        return inertia.redirect("/contacts")
+            .withFlash("success", "Contact deleted.");
+    }
+}
+```
+
+Use `@Controller` rather than `@RestController` when returning view-like page
+objects; both work, but `@Controller` communicates intent and avoids accidental
+message conversion of `Object` returns.
+
+## Precognition
+
+Precognition reuses the same Bean Validation rules as a normal submit. The
+adapter reads both header spellings, runs the validation and answers with a
+dry-run response before the controller writes anything.
+
+```java
+@RestController
+@RequestMapping("/contacts")
+public class ContactsController {
+
+    private final Inertia inertia;
+    private final ContactRepository repository;
+
+    public ContactsController(Inertia inertia, ContactRepository repository) {
+        this.inertia = inertia;
+        this.repository = repository;
+    }
+
+    @PostMapping
+    public Object store(@Valid @RequestBody ContactForm form) {
+        PrecognitionGuard.assertMutationsAllowed(); // blocks validate-only writes
+        repository.create(form);
+        return inertia.redirect("/contacts")
+            .withFlash("success", "Contact created.");
+    }
+}
+```
+
+For `@Valid @RequestBody` or `@Validated` parameters the `PrecognitionHandler`
+maps failures automatically:
+
+| Request | Status | Headers | Body |
+|---|---|---|---|
+| `Precognition: true`, valid | `204` | `Precognition: true`, `Precognition-Success: true`, `Vary: Precognition` | empty |
+| `Precognition: true`, invalid | `422` | `Precognition: true`, `Vary: Precognition` | `{"errors": {...}}` |
+| Normal submit, invalid | `303` back | `Vary: X-Inertia` | flash `errors` + `old` |
+
+Both `Precognition` / `X-Inertia-Precognition` and
+`Precognition-Validate-Only` / `X-Inertia-Precognition-Validate-Fields` are
+accepted. Validate-only requests filter the response to the requested fields.
+
+```js
+const form = useForm('post', '/contacts', { name: '', email: '' })
+await form.validate('email') // sends Precognition + Precognition-Validate-Only
+```
+
+See the full [Precognition guide](/guide/precognition) for manual
+`BindingResult` handling and dry-run services.
+
+## Typed results
+
+Spring MVC serves typed results directly:
+
+```java
+@GetMapping("/users/{id}")
+public InertiaPageResult show(@PathVariable long id) {
+    return InertiaPageResult.of("Users/Show", Map.of("user", users.find(id)));
+}
+
+@PostMapping("/users")
+public InertiaRedirectResult store(@Valid UserForm form) {
+    users.create(form);
+    return InertiaRedirectResult.to("/users");
+}
+```
+
+`InertiaPageResult`, `InertiaRedirectResult` and `InertiaLocationResult` are
+sealed types in `inertia-core`; `Object` returns remain supported.
+
+## Security integration
+
+With `spring-inertia-security` on the classpath and
+`inertia.security.mode=auto` (the default), the adapter resolves to framework
+mode:
+
+- unauthenticated Inertia visits answer `409 + X-Inertia-Location` to the login
+  URL;
+- authenticated but forbidden visits render the configured Inertia `403`
+  component;
+- CSRF is owned by Spring Security, and the adapter only emits the
+  `XSRF-TOKEN` cookie;
+- Inertia CSRF failures redirect back with `303` and a generic flash message.
+
+```properties
+inertia.security.mode=auto              # auto | framework | adapter | disabled
+inertia.security.fail-on-fallback=true  # refuse to boot on the adapter fallback
+inertia.security.login-url=/login
+inertia.security.forbidden-component=Errors/Forbidden
+inertia.security.cookie-secure=true     # HTTPS deployments
+```
+
+See [Security](/guide/security) for the full contract.
+
+## Error pages
+
+```properties
+inertia.error-status=500
+inertia.error-component=ErrorPage
+inertia.error-details-enabled=false
+```
+
+Errors render an Inertia page with a `status` prop instead of a blank screen.
+Keep `error-details-enabled=false` outside development.
+
+## Testing
+
+```java
+@SpringBootTest
+@AutoConfigureMockMvc
+class WelcomeControllerTest {
+
+    @Autowired MockMvc mvc;
+
+    @Test
+    void initialVisitReturnsHtml() throws Exception {
+        mvc.perform(get("/"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("id=\"app\"")));
+    }
+
+    @Test
+    void inertiaVisitReturnsJson() throws Exception {
+        mvc.perform(get("/").header("X-Inertia", "true"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("X-Inertia", "true"))
+            .andExpect(InertiaResultMatchers.inertia().component("Welcome"));
+    }
+}
+```
+
+Add `spring-boot-starter-test` and keep `inertia.security.mode=disabled` in
+tests that do not exercise CSRF. See [Testing](/guide/testing) for the full DSL.
+
+## Production notes
+
+- Package the frontend before the JAR: `npm run build` writes the manifest and
+  hashed assets into `src/main/resources/static`.
+- Prefer `version-strategy=vite-manifest` so a deploy invalidates stale tabs.
+- Set `template-cache-enabled=false` only in development; caching is safe in
+  production because the template is immutable per build.
+- Bound pages with `inertia.max-page-bytes` (32 MiB by default) and return DTOs,
+  not JPA entities.
+- Run the SSR sidecar as a separate process; never expose it publicly.
+
+## Module map
+
+| Module | Purpose |
+|---|---|
+| `inertia-core` | Protocol model, props, BigInt, SSR policy |
+| `spring-inertia` | Spring MVC adapter |
+| `spring-inertia-security` | Spring Security bridge |
+| `inertia-tck` | Executable conformance suites |
+
+Next: [Quarkus](/guide/quarkus) · [Server Setup](/guide/server-setup) ·
+[Security](/guide/security) · [SSR](/guide/ssr)
+
+---
+
+# File: docs-site/guide/quarkus.md
+
+# Quarkus
+
+`quarkus-inertia` integrates the Inertia v3 protocol with Quarkus 3.40. It
+supports JAX-RS resources, Reactive Routes and Qute root templates, and
+auto-provisions the Vert.x session needed by flash messages and session-based
+CSRF.
+
+## Requirements
+
+| Tool | Version |
+|---|---|
+| JDK | 21+ |
+| Quarkus | 3.40.1.2 (3.39.2 compatibility only; 3.40.1.2+ carries the Vert.x security fixes) |
+| Maven | 3.9+ |
+| Node.js | 22+ |
+
+## Install
+
+```xml
+<dependency>
+  <groupId>io.github.diovamny.quarkus.inertia</groupId>
+  <artifactId>quarkus-inertia</artifactId>
+  <version>0.0.7</version>
+</dependency>
+
+<dependency>
+  <groupId>io.quarkus</groupId>
+  <artifactId>quarkus-rest-jackson</artifactId>
+</dependency>
+
+<!-- Optional: @RouteBase / @Route reactive routes -->
+<dependency>
+  <groupId>io.quarkus</groupId>
+  <artifactId>quarkus-reactive-routes</artifactId>
+</dependency>
+```
+
+```properties
+inertia.root-template=index.html
+inertia.use-qute=true
+inertia.session.enabled=true
+```
+
+::: warning Prefix
+Quarkus binds the same `inertia.*` prefix as Spring. Do **not** write
+`quarkus.inertia.*`: those keys are ignored by the config mapping.
+:::
+
+## Auto-provisioned Vert.x session
+
+The adapter registers a Vert.x `SessionHandler` with
+`order(-2)` on every router when `inertia.session.enabled=true` (the default).
+The handler uses a `LocalSessionStore` and makes flash messages and
+session-based CSRF work without manual wiring.
+
+```properties
+# default
+inertia.session.enabled=true
+
+# only when the application registers its own SessionHandler
+inertia.session.enabled=false
+```
+
+Disabling it emits a startup `WARN` describing the consequences: flash data is
+lost and session-based CSRF cannot be validated. In a clustered deployment the
+local store is per-JVM, so either register a distributed `SessionHandler`
+(Redis, Infinispan) and disable auto-provisioning, or avoid flash and
+session-based CSRF entirely.
+
+Spring Boot needs no equivalent setting: the servlet container provides the HTTP
+session and `spring-session` handles clustering.
+
+## First resource
+
+```java
+@Path("/")
+public class WelcomeResource {
+
+    @Inject Inertia inertia;
+
+    @GET
+    public Uni<Object> welcome() {
+        return inertia.render("Welcome", Map.of(
+            "appName", "Hello Inertia",
+            "framework", "Quarkus"
+        ));
+    }
+}
+```
+
+Return `Uni<Object>` for JAX-RS resources. A synchronous `Response` variant is
+available through `renderSync` when the resource is fully blocking.
+
+## CRUD resource
+
+```java
+@Path("/contacts")
+public class ContactsResource {
+
+    @Inject Inertia inertia;
+    @Inject ContactRepository repository;
+
+    @GET
+    public Uni<Object> index() {
+        return inertia.render("Contacts/Index",
+            Map.of("contacts", repository.listAll()));
+    }
+
+    @GET
+    @Path("create")
+    public Uni<Object> create() {
+        return inertia.render("Contacts/Create", Map.of());
+    }
+
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Uni<Object> store(@Valid ContactForm form) {
+        repository.create(form);
+        return inertia.redirect("/contacts")
+            .withFlash("success", "Contact created.");
+    }
+
+    @GET
+    @Path("{id}/edit")
+    public Uni<Object> edit(@PathParam("id") long id) {
+        var contact = repository.find(id);
+        if (contact == null) {
+            return inertia.back().withFlash("error", "Contact not found.");
+        }
+        return inertia.render("Contacts/Edit", Map.of("contact", contact));
+    }
+
+    @PUT
+    @Path("{id}")
+    public Uni<Object> update(@PathParam("id") long id,
+            @Valid ContactForm form) {
+        repository.update(id, form);
+        return inertia.redirect("/contacts")
+            .withFlash("success", "Contact updated.");
+    }
+
+    @DELETE
+    @Path("{id}")
+    public Uni<Object> destroy(@PathParam("id") long id) {
+        repository.delete(id);
+        return inertia.redirect("/contacts")
+            .withFlash("success", "Contact deleted.");
+    }
+}
+```
+
+Add `@Blocking` when the repository performs blocking I/O (classic JPA/JDBC).
+Remove it when the client is reactive.
+
+## Qute root template
+
+Enable Qute with `inertia.use-qute=true` and add the `quarkus-qute` extension.
+Qute receives `pageTitle`, `ssrHead`, `ssrBody`, `dataPage`, `dataPageAttr` and
+`cspNonce`:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>{pageTitle ?: 'Hello Inertia'}</title>
+    {#if ssrHead}{ssrHead.raw}{/if}
+    <link rel="stylesheet" href="/assets/app.css" />
+</head>
+<body>
+    <noscript>This application requires JavaScript.</noscript>
+    {#if ssrBody}{ssrBody.raw}{#else}<div id="app"></div>
+    <script type="application/json" data-page="app">{dataPage}</script>{/if}
+    <script type="module" src="/assets/app.js"></script>
+</body>
+</html>
+```
+
+The adapter wraps `dataPage` in a `RawString`, so Qute does not escape the JSON.
+Without Qute, use the `__INERTIA_*__` placeholders described in
+[Root Template](/guide/root-template).
+
+## Reactive Routes
+
+`@RouteBase` + `@Route` are covered in
+[Quarkus Reactive](/guide/quarkus-reactive). The short version:
+
+```java
+@RouteBase(path = "/contacts")
+public class ContactsRoutes {
+
+    @Inject Inertia inertia;
+
+    @Route(path = "", methods = HttpMethod.GET)
+    public Uni<Object> index() {
+        return inertia.render("Contacts/Index",
+            Map.of("contacts", repository.listAll()));
+    }
+}
+```
+
+## Security integration
+
+With `quarkus-inertia-security` and `inertia.security.mode=auto`:
+
+- unauthenticated Inertia visits answer `409 + X-Inertia-Location`;
+- forbidden pages render the configured Inertia component;
+- CSRF is owned by `quarkus-rest-csrf`, and the adapter checks that
+  `quarkus.rest-csrf.verify-token=true` at startup in `framework` mode;
+- mutating Reactive Route prefixes must be declared explicitly with
+  `inertia.security.reactive-csrf-paths`, because `quarkus-rest-csrf` only sees
+  JAX-RS endpoints.
+
+```properties
+inertia.security.mode=framework
+inertia.security.fail-on-fallback=true
+inertia.security.reactive-csrf-paths=/contacts,/api
+```
+
+## Validation
+
+Add `quarkus-hibernate-validator`, annotate the parameter with `@Valid` and let
+the adapter map failures. Normal submits redirect back with `errors` and `old`;
+Precognition requests answer `422`.
+
+### Precognition
+
+A precognition visit is a read-only validation probe: it never redirects,
+flashes or renders the root template. The same `@Valid` rules serve both the
+real submit and the probe.
+
+```java
+@Path("/contacts")
+public class ContactsResource {
+
+    @Inject
+    Inertia inertia;
+
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Blocking
+    public Uni<Object> store(@Valid ContactForm form) {
+        PrecognitionGuard.assertMutationsAllowed(); // blocks validate-only writes
+        repository.create(form);
+        return inertia.redirect("/contacts").withFlash("success", "Created.");
+    }
+}
+```
+
+| Request | Status | Headers | Body |
+|---|---|---|---|
+| `Precognition: true`, valid | `204` | `Precognition: true`, `Precognition-Success: true`, `Vary: Precognition` | empty |
+| `Precognition: true`, invalid | `422` | `Precognition: true`, `Vary: Precognition` | `{"errors": {...}}` |
+| Normal submit, invalid | `303` back | `Vary: X-Inertia` | flash `errors` + `old` |
+
+Both `Precognition` / `X-Inertia-Precognition` and
+`Precognition-Validate-Only` / `X-Inertia-Precognition-Validate-Fields` are
+accepted; validate-only responses contain only the requested fields. Reactive
+Routes use the same handler; declare mutating reactive paths in
+`inertia.security.reactive-csrf-paths` when the security integration is active.
+
+```js
+const form = useForm('post', '/contacts', { name: '', email: '' })
+await form.validate('email')
+```
+
+See the full [Precognition guide](/guide/precognition) for details.
+
+## Testing
+
+```java
+@QuarkusTest
+class WelcomeResourceTest {
+
+    @Test
+    void initialVisitReturnsHtml() {
+        given().when().get("/")
+            .then().statusCode(200)
+            .body(containsString("id=\"app\""));
+    }
+
+    @Test
+    void inertiaVisitReturnsJson() {
+        given()
+            .header("X-Inertia", "true")
+            .when().get("/")
+            .then().statusCode(200)
+            .header("X-Inertia", equalTo("true"))
+            .body("component", equalTo("Welcome"));
+    }
+}
+```
+
+Use `InertiaPage.fromJson(body)` for fluent prop, bag and metadata assertions.
+
+## Production notes
+
+- Run `npm run build` before packaging; the Maven build copies the frontend
+  output into the application.
+- Quarkus native builds are supported; see [Native Image](/guide/native-image).
+- Configure a distributed session store before scaling horizontally with flash
+  or session CSRF.
+- The first SSR render may log one `BlockedThreadChecker` warning while the JVM
+  warms up; it is self-healing.
+- Keep `inertia.security.mode=auto` unless you need a hard guardrail; use
+  `fail-on-fallback=true` in regulated environments.
+
+## Module map
+
+| Module | Purpose |
+|---|---|
+| `inertia-core` | Protocol model and shared wire types |
+| `quarkus-inertia` | JAX-RS, Reactive Routes, Qute, Vert.x session |
+| `quarkus-inertia-security` | Quarkus Security bridge |
+| `inertia-tck` | Executable conformance suites |
+
+Next: [Quarkus Reactive](/guide/quarkus-reactive) · [Server Setup](/guide/server-setup) ·
+[SSR](/guide/ssr) · [Security](/guide/security)
+
+---
+
+# File: docs-site/guide/props.md
+
+# Props
+
+Props are the data a page receives. The Java adapter supports the full Inertia
+v3 prop taxonomy: plain values, deferred groups, optional props, once props,
+mergeable collections, scroll metadata, live props and server-side caching.
+
+Every strategy is declared on the `Inertia` facade before rendering. The page
+object then carries the value plus the protocol metadata the official client
+needs to merge, defer or refresh it.
+
+Snippets without a framework tab use the Spring Boot API. In Quarkus, resolver
+parameters are `Supplier<Uni<Object>>` — write
+`() -> Uni.createFrom().item(value)` or return the `Uni` from a reactive
+client.
+
+## Prop kinds at a glance
+
+| Kind | Declared with | First visit | Partial reload |
+|---|---|---|---|
+| Plain | `render("Page", Map.of(...))` | Resolved | Filtered by `only`/`except` |
+| Shared | `share(...)` / `always(...)` | Merged into every page | `always` survives |
+| Deferred | `deferred(group, key, supplier)` | `null` + `deferredProps` | Resolved when selected |
+| Optional | `optional(key, supplier)` | Omitted | Resolved when requested |
+| Once | `once(key, value[, ttl])` | Delivered once | Omitted afterwards |
+| Merge | `merge(key, value, rule)` | Listed in `mergeProps` | Client merges |
+| Append plan | `mergeable(key, value)...value()` | Dotted merge metadata | Per-path merge |
+| Scroll | `scroll(key, value, metadata)` | Value + `scrollProps` | Infinite scroll |
+| Live | `live(key, supplier[, throttle], listeners...)` | Value + `liveProps` | Refreshed on event |
+| Cached | Spring `cached(...)` / Quarkus `cache(...)` | Resolved once per TTL | Reuses cache |
+| Raw JSON | `rawJson(json)` | Embedded verbatim | Same |
+| Flash | `redirect(...).withFlash(...)` | Props once | Same |
+
+## Plain props
+
+::: code-group
+
+```java [Spring Boot]
+@GetMapping("/users/{id}")
+public Object show(@PathVariable long id) {
+    var user = users.findById(id);
+    return inertia.render("Users/Show", Map.of(
+        "user", user,
+        "canEdit", permissions.canEdit(user)
+    ));
+}
+```
+
+```java [Quarkus]
+@GET
+@Path("/users/{id}")
+public Uni<Object> show(@PathParam("id") long id) {
+    var user = users.findById(id);
+    return inertia.render("Users/Show", Map.of(
+        "user", user,
+        "canEdit", permissions.canEdit(user)
+    ));
+}
+```
+
+:::
+
+A record, DTO or `Map` can be used directly. DTOs implementing
+`ProvidesInertiaProperties` decide which fields they contribute and are
+resolved recursively at any depth:
+
+```java
+public record UserDto(Long id, String name, String email)
+        implements ProvidesInertiaProperties {
+
+    @Override
+    public Map<String, Object> toInertiaProperties(RenderContext context) {
+        var props = new HashMap<String, Object>();
+        props.put("id", id);
+        props.put("name", name);
+        if (context.isPropRequested("email")) {
+            props.put("email", email);
+        }
+        return props;
+    }
+}
+```
+
+## Deferred props
+
+Deferred props keep the first paint fast. The server sends `null` plus a
+`deferredProps` map; the client requests the group after mount.
+
+```java
+inertia.deferred("slow", "stats", () -> analytics.summary());
+inertia.deferred("slow", "activity", () -> audit.recent(20));
+return inertia.render("Dashboard", Map.of("user", user));
+```
+
+On the client, reload the group when the section becomes visible:
+
+::: code-group
+
+```vue [Vue 3]
+<script setup lang="ts">
+import { router, WhenVisible } from '@inertiajs/vue3'
+</script>
+
+<template>
+  <WhenVisible data="stats" #default="{ loading }">
+    <div v-if="loading">Loading stats…</div>
+    <Stats v-else :stats="$attrs.stats" />
+  </WhenVisible>
+</template>
+```
+
+```tsx [React 19]
+import { WhenVisible } from '@inertiajs/react'
+
+<WhenVisible data="stats" fallback={<div>Loading stats…</div>}>
+  <Stats />
+</WhenVisible>
+```
+
+```svelte [Svelte 5]
+<script lang="ts">
+  import { WhenVisible } from '@inertiajs/svelte'
+</script>
+
+<WhenVisible data="stats">
+  <Stats />
+</WhenVisible>
+```
+
+:::
+
+`WhenVisible` performs a partial reload with `only: ['stats']` when the element
+enters the viewport. You can also trigger it manually:
+
+```js
+router.reload({ only: ['stats'] })
+```
+
+## Optional props
+
+Optional props are never sent on a full visit and are not announced in
+`deferredProps`. They exist only for explicit partial reloads, which makes them
+ideal for panels the user opens on demand:
+
+```java
+inertia.optional("audit", () -> audit.forEntity(entityId));
+return inertia.render("Orders/Show", Map.of("order", order));
+```
+
+```js
+router.reload({ only: ['audit'] })
+```
+
+## Once props
+
+A once prop is delivered once per client session and then remembered through
+`X-Inertia-Except-Once-Props`. Use it for announcements, onboarding copy or
+one-time configuration:
+
+::: code-group
+
+```java [Spring Boot]
+inertia.once("announcement", announcements.current());
+inertia.once("welcome", welcomePayload, "onboarding");
+inertia.once("trialBanner", banner, Duration.ofDays(7));
+```
+
+```java [Quarkus]
+inertia.once("announcement",
+    () -> Uni.createFrom().item(announcements.current()));
+inertia.once("welcome", welcomePayload, "onboarding");
+inertia.once("trialBanner",
+    () -> Uni.createFrom().item(banner),
+    "onboarding", Instant.now().plus(Duration.ofDays(7)));
+```
+
+:::
+
+| Signature (Spring) | Meaning |
+|---|---|
+| `once(key, value)` | Default client tracking key |
+| `once(key, value, customKey)` | Several props can share one tracking key |
+| `once(key, value, ttl)` | The client forgets it after the TTL |
+| `once(key, value, customKey, ttl)` | Both custom key and expiry |
+
+In Quarkus, the value can also be a `Supplier<Uni<Object>>`; expiry uses an
+absolute `Instant`:
+`once(key, supplier, customKey, expiresAt)`.
+
+A client can force a once prop to be re-sent by listing it in `only`; the
+adapter always honors an explicit request.
+
+## Merge props
+
+Merge props let the client append a new page of data to the previous value
+instead of replacing it. The adapter emits `mergeProps`, `prependProps`,
+`deepMergeProps` and `matchPropsOn` metadata.
+
+```java
+// Append a page to the existing list
+inertia.merge("posts", posts.page(2), Inertia.MergeRule.MERGE);
+
+// Add pinned items at the top
+inertia.merge("notifications", newOnes, Inertia.MergeRule.PREPEND);
+
+// Recursively merge nested maps
+inertia.merge("settings", patch, Inertia.MergeRule.DEEP_MERGE);
+```
+
+### Explicit per-path plans
+
+For nested payloads use `mergeable()`, which maps directly to the official
+`append()` API:
+
+```java
+return inertia.render("Posts/Index", Map.of(
+    "posts", inertia.mergeable("posts", page)
+        .append("data")       // mergeProps: posts.data
+        .prepend("pinned")    // prependProps: posts.pinned
+        .matchOn("data.id")   // matchPropsOn: posts.data.id
+        .value()
+));
+```
+
+Rules:
+
+- Paths are dot-notation and relative to the prop root.
+- Blank or malformed paths fail fast.
+- A path declared twice keeps the last operation.
+- `matchOn` accepts several fields and is relative to the prop root.
+- `X-Inertia-Reset` of a parent prunes the dotted descendants.
+
+The legacy `merge(key, value, rule, matchOn...)` overload remains available in
+`0.x` and uses the same wire metadata.
+
+## Scroll props
+
+Scroll props power the official `InfiniteScroll` component. The metadata tells
+the client which page it is on, whether there is a next page and how to match
+elements:
+
+```java
+inertia.scroll("contacts", page.content(), Map.of(
+    "currentPage", page.number(),
+    "previousPage", page.number() - 1,
+    "nextPage", page.hasNext() ? page.number() + 1 : null,
+    "pageName", "page",
+    "matchOn", "id"
+));
+return inertia.render("Contacts/Index", Map.of());
+```
+
+`rememberScrollProp(key, value)` (Spring) is a shortcut for a plain scroll prop
+whose position should survive a return visit.
+
+## Cached props
+
+Caching memoizes an expensive resolver server-side without changing the wire
+shape. Spring calls it `cached`, Quarkus calls it `cache`:
+
+::: code-group
+
+```java [Spring Boot]
+inertia.cached("revenue", Duration.ofMinutes(5), () -> reports.revenue());
+inertia.cached("exchangeRates", () -> fx.latest());
+return inertia.render("Finance", Map.of());
+```
+
+```java [Quarkus]
+inertia.cache("revenue", Duration.ofMinutes(5),
+    () -> Uni.createFrom().item(reports.revenue()));
+inertia.cache("exchangeRates", () -> financialClient.latest());
+return inertia.render("Finance", Map.of());
+```
+
+:::
+
+A failed or `null` deferred/cached resolver can be marked as rescued with
+`inertia.rescue("revenue")`; the key is then listed in `rescuedProps` and the
+client can render a fallback instead of failing the visit.
+
+## Raw JSON
+
+When a prop is already a JSON document and must not be re-escaped, wrap it:
+
+```java
+inertia.rawJson("""
+    {"type":"FeatureCollection","features":[]}
+    """);
+```
+
+`RawJson` is embedded verbatim. Only use it with trusted, valid JSON; it is not
+a sanitizer.
+
+## Client-side typing
+
+Declare props explicitly so TypeScript catches server/client drift:
+
+```ts
+interface Contact {
+  id: number
+  name: string
+  email: string
+  phone: string | null
+}
+
+defineProps<{ contacts: Contact[]; flash?: { success?: string } }>()
+```
+
+## Testing props
+
+Both adapters ship fluent assertions for props, deferred groups and merge
+metadata:
+
+```java
+// Spring
+result.andExpect(InertiaResultMatchers.inertia()
+    .component("Dashboard")
+    .prop("user.name", "Alice")
+    .hasDeferredProps("stats"));
+
+// Quarkus
+InertiaPage.fromJson(response.asString())
+    .assertComponent("Dashboard")
+    .assertProp("user.name", "Alice")
+    .assertDeferredProps("stats");
+```
+
+## Props security
+
+Do not pass JPA entities or Hibernate proxies directly as props: lazy
+associations cause N+1 queries or `LazyInitializationException`, and entities
+often contain fields that were never meant for the browser. Map to records,
+projections or `ProvidesInertiaProperties` DTOs instead.
+
+Both adapters expose `inertia.guardrails.jpa.mode=warn|error|disabled` plus
+`depth=shallow|recursive`, `max-depth` and `collection-sample-limit`. The check
+runs after deferred and live props are resolved, so lazily produced entities
+are also caught. In `warn` mode the adapter logs `[INERTIA-JPA-001]` with
+remediation advice; `error` fails the render before serialization. See
+[Not Supported](/reference/not-supported#configurable-jpa-guardrails) and the
+repository guide `docs/props-security-guide.md`.
+
+See [Testing](/guide/testing) for the full DSL, [Live Props](/guide/live-props)
+for real-time values and [Partial Reloads](/guide/partial-reloads) for the
+request protocol.
+
+---
+
+# File: docs-site/guide/live-props.md
+
+# Live Props
+
+Live props are resolved by the server like any other prop, but their page
+metadata tells the official client which broadcast channel and event should
+refresh them. The value is real data, not a subscription token: the resolver
+runs on the initial visit and again whenever a selected partial reload asks
+for it.
+
+Live props require `@inertiajs/*` **3.11.0** on the client.
+
+## Declaring a live prop
+
+::: code-group
+
+```java [Spring Boot]
+import io.github.diovamny.inertia.core.model.LiveChannel;
+import io.github.diovamny.inertia.core.model.LivePropListener;
+
+@GetMapping("/inventory")
+public Object index() {
+    inertia.live("stockCount", stock::current, 2000,
+        new LivePropListener(
+            LiveChannel.privateChannel("inventory"),
+            "StockUpdated"
+        ));
+
+    return inertia.render("Inventory/Index", Map.of(
+        "channelName", "inventory",
+        "channelType", "private"
+    ));
+}
+```
+
+```java [Quarkus]
+import io.github.diovamny.inertia.core.model.LiveChannel;
+import io.github.diovamny.inertia.core.model.LivePropListener;
+
+@GET
+@Path("/inventory")
+public Uni<Object> index() {
+    inertia.live("stockCount",
+        () -> Uni.createFrom().item(stock.current()), 2000,
+        new LivePropListener(
+            LiveChannel.privateChannel("inventory"),
+            "StockUpdated"
+        ));
+
+    return inertia.render("Inventory/Index", Map.of(
+        "channelName", "inventory",
+        "channelType", "private"
+    ));
+}
+```
+
+:::
+
+| Parameter | Meaning |
+|---|---|
+| `key` | Prop name exposed to the component |
+| `resolver` | Spring `Supplier<Object>`; Quarkus `Supplier<Uni<Object>>` |
+| `throttleMs` | Minimum interval between refresh requests |
+| `listeners` | Channels and event names that trigger an update |
+
+There are two overloads: `live(key, resolver, listeners...)` and
+`live(key, resolver, throttleMs, listeners...)`. The throttle is optional and
+is omitted from the wire when not set.
+
+## Channels
+
+`LiveChannel` has three factories, matching the official broadcasting
+visibility model:
+
+| Factory | Wire `type` | Use |
+|---|---|---|
+| `LiveChannel.publicChannel("orders")` | `public` | Public dashboards and stock tickers |
+| `LiveChannel.privateChannel("orders.1")` | `private` | Per-user or per-tenant data |
+| `LiveChannel.presence("room.42")` | `presence` | Collaborative screens with membership |
+
+A live prop may listen to several channels and events:
+
+```java
+// Spring (Quarkus: Supplier<Uni<Object>>)
+inertia.live("orderStatus", order::status,
+    new LivePropListener(LiveChannel.privateChannel("orders.1"), "OrderUpdated", "OrderCancelled"),
+    new LivePropListener(LiveChannel.privateChannel("tenant.7"), "Refresh"));
+```
+
+The server never opens the connection. It only describes the subscription; the
+client uses its configured broadcaster (Pusher, Reverb, Ably, Mercure, …).
+
+## Wire shape
+
+The page object contains the evaluated value in `props` and the metadata in
+`liveProps`:
+
+```json
+{
+  "component": "Inventory/Index",
+  "props": {
+    "stockCount": 42,
+    "channelName": "inventory",
+    "channelType": "private"
+  },
+  "liveProps": {
+    "stockCount": {
+      "listeners": [
+        {
+          "channel": { "name": "inventory", "type": "private" },
+          "events": ["StockUpdated"]
+        }
+      ],
+      "throttle": 2000
+    }
+  }
+}
+```
+
+`liveProps` is omitted entirely when no live prop is registered, so existing
+applications keep the exact previous payload. The resolver is never serialized:
+only the channel names, types, events and throttle travel.
+
+## Resolution semantics
+
+| Visit | Resolver behavior |
+|---|---|
+| Full visit | Runs once and the value is included |
+| Partial reload selecting the key | Runs and returns the fresh value |
+| Partial reload selecting another key | Not called |
+| Partial component mismatch | Not called |
+| Deferred + live, full visit | Not called until selected |
+
+This is pinned by TCK suite `11-live-props.yaml` and the Spring/Quarkus
+integration suites. Foreign keys never execute the resolver, which matters when
+the resolver performs a query or calls a remote service.
+
+## Deferred + live
+
+A prop can be both deferred and live. The key appears in `deferredProps` and
+`liveProps`, and the value is not resolved on the first visit:
+
+::: code-group
+
+```java [Spring Boot]
+return ((InertiaRender) inertia.render("Inventory/Index", Map.of()))
+    .defer("slow", "stockCount", stock::current)
+    .live("stockCount", stock::current, 2000,
+        new LivePropListener(
+            LiveChannel.privateChannel("inventory"), "StockUpdated"));
+```
+
+```java [Quarkus]
+inertia.deferred("slow", "stockCount",
+    () -> Uni.createFrom().item(stock.current()));
+inertia.live("stockCount",
+    () -> Uni.createFrom().item(stock.current()), 2000,
+    new LivePropListener(
+        LiveChannel.privateChannel("inventory"), "StockUpdated"));
+
+return inertia.render("Inventory/Index", Map.of());
+```
+
+:::
+
+The client first loads the deferred group (`only: ['stockCount']`), then keeps
+it fresh from the broadcast events. `LivePropsSpringIntegrationTest` and
+`LivePropsQuarkusTest` assert the composition on all three transports.
+
+## Client behavior
+
+The official 3.11 client reads `liveProps` and subscribes to the named channels
+through the broadcast adapter configured in `createInertiaApp`. When a listed
+event fires, it performs a partial reload of exactly that key, respecting the
+throttle. No page-specific code is required.
+
+If the application does not configure a broadcaster, the metadata is inert and
+the page still renders the server value. You can always refresh manually:
+
+::: code-group
+
+```js [Vue 3]
+import { router } from '@inertiajs/vue3'
+
+// Called from a websocket handler, a poll or a button
+router.reload({ only: ['stockCount'] })
+```
+
+```js [React 19]
+import { router } from '@inertiajs/react'
+
+router.reload({ only: ['stockCount'] })
+```
+
+```js [Svelte 5]
+import { router } from '@inertiajs/svelte'
+
+router.reload({ only: ['stockCount'] })
+```
+
+:::
+
+The partial reload response keeps `liveProps.stockCount`, so the subscription
+metadata survives every refresh without extra work.
+
+## Component example
+
+::: code-group
+
+```vue [Vue 3]
+<script setup lang="ts">
+defineProps<{ stockCount: number; channelName: string }>()
+</script>
+
+<template>
+  <section>
+    <h2>Inventory</h2>
+    <p data-testid="stock">{{ stockCount }} units left</p>
+    <small>Live on {{ channelName }}</small>
+  </section>
+</template>
+```
+
+```tsx [React 19]
+export default function Inventory({
+  stockCount,
+  channelName,
+}: {
+  stockCount: number
+  channelName: string
+}) {
+  return (
+    <section>
+      <h2>Inventory</h2>
+      <p data-testid="stock">{stockCount} units left</p>
+      <small>Live on {channelName}</small>
+    </section>
+  )
+}
+```
+
+```svelte [Svelte 5]
+<script lang="ts">
+  let { stockCount, channelName } = $props()
+</script>
+
+<section>
+  <h2>Inventory</h2>
+  <p data-testid="stock">{stockCount} units left</p>
+  <small>Live on {channelName}</small>
+</section>
+```
+
+:::
+
+## Testing live props
+
+Assert both the value and the metadata:
+
+```java
+// Spring MockMvc
+result.andExpect(InertiaResultMatchers.inertia()
+    .component("Inventory/Index")
+    .prop("stockCount", 42));
+
+// Quarkus RestAssured
+InertiaPage.fromJson(response.asString())
+    .assertComponent("Inventory/Index")
+    .assertProp("stockCount", 42);
+```
+
+For the wire metadata, parse the page JSON and check
+`liveProps.stockCount.listeners[0].channel.type` and
+`liveProps.stockCount.throttle`; that is exactly what the `LP-01..LP-04`
+Playwright contracts do against both kitchen sinks.
+
+## Checklist
+
+- [ ] Client pinned to `@inertiajs/*` 3.11.0 or newer.
+- [ ] Resolver is cheap, safe to call repeatedly and never returns secrets.
+- [ ] Channel visibility matches the data: private for per-user values.
+- [ ] Throttle set for high-frequency events.
+- [ ] Partial reload test proves foreign keys do not run the resolver.
+- [ ] Broadcaster configured on the client, or a manual reload fallback exists.
+
+Next: [Partial Reloads](/guide/partial-reloads) · [Props](/guide/props) ·
+[Responses & BigInt](/guide/responses)
+
+---
+
+# File: docs-site/guide/forms.md
+
+# Forms
+
+Inertia forms are normal HTML forms handled by the client. The official
+`useForm` helper tracks data, errors, processing state and upload progress while
+the request still ends in a server redirect or a validation response.
+
+The server contract is always the same:
+
+1. `POST`/`PUT`/`PATCH`/`DELETE` reaches a controller.
+2. Validation succeeds → mutate, then redirect with flash data (`303`).
+3. Validation fails → redirect back with `errors` and `old` input.
+
+## Server side
+
+::: code-group
+
+```java [Spring Boot]
+@PostMapping("/contacts")
+public Object store(@Valid ContactForm form, BindingResult result) {
+    if (result.hasErrors()) {
+        return inertia.back()
+            .withErrors(fieldErrors(result))
+            .withInput(inputOf(form));
+    }
+    repository.create(form);
+    return inertia.redirect("/contacts")
+        .withFlash("success", "Contact created.");
+}
+```
+
+```java [Quarkus]
+@POST
+public Uni<Object> store(@Valid ContactForm form) {
+    repository.create(form);
+    return inertia.redirect("/contacts")
+        .withFlash("success", "Contact created.");
+}
+```
+
+:::
+
+`withInput` makes the submitted values available as `props.old`, so the form
+can repopulate itself after a validation redirect. The starters rely on this
+instead of client-side schemas.
+
+## `useForm` in Vue
+
+```vue
+<script setup lang="ts">
+import { useForm } from '@inertiajs/vue3'
+
+const props = defineProps<{ contact?: Contact }>()
+
+const form = useForm({
+  name: props.contact?.name ?? '',
+  email: props.contact?.email ?? '',
+  phone: props.contact?.phone ?? '',
+})
+
+function submit() {
+  if (props.contact) {
+    form.put(`/contacts/${props.contact.id}`)
+  } else {
+    form.post('/contacts')
+  }
+}
+</script>
+
+<template>
+  <form @submit.prevent="submit">
+    <label for="name">Name</label>
+    <input id="name" v-model="form.name" />
+    <p v-if="form.errors.name" class="error">{{ form.errors.name }}</p>
+
+    <label for="email">Email</label>
+    <input id="email" type="email" v-model="form.email" />
+    <p v-if="form.errors.email" class="error">{{ form.errors.email }}</p>
+
+    <button type="submit" :disabled="form.processing">
+      {{ form.processing ? 'Saving…' : 'Save' }}
+    </button>
+  </form>
+</template>
+```
+
+## `useForm` in React
+
+```tsx
+import { useForm } from '@inertiajs/react'
+
+export default function Create() {
+  const { data, setData, post, processing, errors, reset } = useForm({
+    name: '',
+    email: '',
+    phone: '',
+  })
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault()
+    post('/contacts', {
+      onSuccess: () => reset(),
+    })
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <label htmlFor="name">Name</label>
+      <input
+        id="name"
+        value={data.name}
+        onChange={(e) => setData('name', e.target.value)}
+      />
+      {errors.name && <p className="error">{errors.name}</p>}
+
+      <label htmlFor="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        value={data.email}
+        onChange={(e) => setData('email', e.target.value)}
+      />
+      {errors.email && <p className="error">{errors.email}</p>}
+
+      <button type="submit" disabled={processing}>
+        {processing ? 'Saving…' : 'Save'}
+      </button>
+    </form>
+  )
+}
+```
+
+## `useForm` in Svelte
+
+```svelte
+<script lang="ts">
+  import { useForm } from '@inertiajs/svelte'
+
+  const form = useForm({
+    name: '',
+    email: '',
+    phone: '',
+  })
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault()
+    form.post('/contacts')
+  }
+</script>
+
+<form onsubmit={submit}>
+  <label for="name">Name</label>
+  <input id="name" bind:value={form.name} />
+  {#if form.errors.name}<p class="error">{form.errors.name}</p>{/if}
+
+  <button type="submit" disabled={form.processing}>
+    {form.processing ? 'Saving…' : 'Save'}
+  </button>
+</form>
+```
+
+## The `<Form>` component
+
+For simple forms the official `<Form>` component removes most boilerplate. It
+reads the server errors itself and tracks processing:
+
+::: code-group
+
+```vue [Vue 3]
+<script setup lang="ts">
+import { Form } from '@inertiajs/vue3'
+</script>
+
+<template>
+  <Form action="/contacts" method="post" v-slot="{ errors, processing }">
+    <input name="name" placeholder="Name" />
+    <p v-if="errors.name" class="error">{{ errors.name }}</p>
+    <input name="email" type="email" placeholder="Email" />
+    <button type="submit" :disabled="processing">Save</button>
+  </Form>
+</template>
+```
+
+```tsx [React 19]
+import { Form } from '@inertiajs/react'
+
+<Form action="/contacts" method="post">
+  {({ errors, processing }) => (
+    <>
+      <input name="name" placeholder="Name" />
+      {errors.name && <p className="error">{errors.name}</p>}
+      <input name="email" type="email" placeholder="Email" />
+      <button type="submit" disabled={processing}>Save</button>
+    </>
+  )}
+</Form>
+```
+
+```svelte [Svelte 5]
+<script lang="ts">
+  import { Form } from '@inertiajs/svelte'
+</script>
+
+<Form action="/contacts" method="post" let:errors let:processing>
+  <input name="name" placeholder="Name" />
+  {#if errors.name}<p class="error">{errors.name}</p>{/if}
+  <input name="email" type="email" placeholder="Email" />
+  <button type="submit" disabled={processing}>Save</button>
+</Form>
+```
+
+:::
+
+The component expects plain `name` attributes and serializes the form itself.
+Use `useForm` when you need transforms, watched fields or programmatic resets.
+
+## `useForm` state
+
+| Field | Meaning |
+|---|---|
+| `data` | Current form values |
+| `errors` | Server validation errors keyed by field |
+| `processing` | Request in flight |
+| `progress` | Upload progress (`percentage`, `loaded`, `total`) |
+| `recentlySuccessful` | True for two seconds after success |
+| `isDirty` | Data differs from defaults |
+| `hasErrors` | At least one error is present |
+| `validating` | A precognition request is in flight |
+
+| Method | Effect |
+|---|---|
+| `setData(key, value)` | Updates one field (React/Svelte style) |
+| `post/put/patch/delete(url, options)` | Submits with the current data |
+| `reset(...fields)` | Restores defaults (all or selected fields) |
+| `clearErrors(...fields)` | Clears one or more errors |
+| `transform(fn)` | Reshapes the payload before sending |
+| `validate(field)` | Runs a Precognition validation request |
+| `touch(...fields)` | Marks fields as touched for validation UI |
+
+## Redirects and flash
+
+A successful mutation never returns a page object. The client follows the
+redirect and the next page receives `flash`:
+
+```java
+return inertia.redirect("/contacts")
+    .withFlash("success", "Contact created.");
+```
+
+```vue
+<div v-if="$page.props.flash?.success" class="flash">
+  {{ $page.props.flash.success }}
+</div>
+```
+
+The redirect is `303 See Other` after a mutation, so a browser refresh repeats
+the `GET` and not the write.
+
+## Transform before submit
+
+Use `transform` when the wire payload differs from the form state:
+
+```js
+form.transform((data) => ({
+  ...data,
+  phone: data.phone || null,
+  tags: data.tags.split(',').map((tag) => tag.trim()),
+})).post('/contacts')
+```
+
+`transform` is applied for that submission only. Call `form.transform(null)`
+(or a new transform) before the next one.
+
+## File uploads
+
+`useForm` sends multipart data automatically when a `File` is present. Track
+progress with `form.progress` and see [File Uploads](/guide/file-uploads) for
+the Spring `MultipartFile` and Quarkus `FileUpload` endpoints.
+
+## Optimistic UI
+
+`<Form>` supports an `optimistic` callback that merges predicted props while
+the request is in flight:
+
+```vue
+<Form
+  action="/contacts"
+  method="post"
+  :optimistic="(props, data) => ({
+    contacts: [...props.contacts, { ...data, id: 'pending' }],
+  })"
+>
+  <!-- fields -->
+</Form>
+```
+
+A failure discards the optimistic state and renders the real response.
+
+## Testing forms
+
+```java
+// Spring: validation redirect
+mvc.perform(post("/contacts")
+        .param("name", "")
+        .param("email", "not-an-email"))
+    .andExpect(status().isSeeOther())
+    .andExpect(redirectedUrl("/contacts/create"))
+    .andExpect(flash().attributeExists("errors"));
+
+// Quarkus: successful create
+given()
+    .formParam("name", "Ada")
+    .formParam("email", "ada@example.com")
+    .when().post("/contacts")
+    .then().statusCode(303);
+```
+
+## Checklist
+
+- [ ] Every mutating form ends in `inertia.redirect(...)` or `inertia.back()`.
+- [ ] Validation failures include `withErrors` and `withInput`.
+- [ ] The submit button is disabled while `processing`.
+- [ ] Server errors are rendered next to their fields.
+- [ ] A successful create/edit form resets or navigates as intended.
+- [ ] Multipart forms include CSRF and use the correct `enctype`.
+
+Next: [Validation](/guide/validation) · [Precognition](/guide/precognition) ·
+[File Uploads](/guide/file-uploads)
+
+---
+
+# File: docs-site/guide/validation.md
+
+# Validation
+
+Validation stays on the server. Inertia does not prescribe a schema language:
+Bean Validation, a manual `BindingResult` check or any service-level rule all
+work. The adapter normalizes the failure into the `errors` prop and redirects
+back with the submitted input.
+
+## The validation flow
+
+```text
+POST /contacts
+  ├── valid   → mutate → 303 /contacts + flash.success
+  └── invalid → 303 back   + errors + old input
+```
+
+A validation failure is never a `200` page response and never a `422` for a
+normal form submit. The redirect keeps the browser refresh-safe. `422` is
+reserved for Precognition requests.
+
+## Spring Boot
+
+### Form posts with `BindingResult`
+
+```java
+@PostMapping("/contacts")
+public Object store(@Valid ContactForm form, BindingResult result) {
+    if (result.hasErrors()) {
+        return inertia.back()
+            .withErrors(fieldErrors(result))
+            .withInput(inputOf(form));
+    }
+    repository.create(form);
+    return inertia.redirect("/contacts")
+        .withFlash("success", "Contact created.");
+}
+
+private static Map<String, String> fieldErrors(BindingResult result) {
+    var errors = new LinkedHashMap<String, String>();
+    for (FieldError error : result.getFieldErrors()) {
+        errors.putIfAbsent(error.getField(), error.getDefaultMessage());
+    }
+    return errors;
+}
+```
+
+### JSON bodies
+
+For `@Valid @RequestBody`, the adapter's `PrecognitionHandler` catches
+`MethodArgumentNotValidException` and redirects back with the errors already
+flashed. You can still write an explicit handler when you need custom messages.
+
+### The form record
+
+```java
+public record ContactForm(
+    @NotBlank(message = "Name is required") String name,
+    @NotBlank @Email(message = "Enter a valid email") String email,
+    String phone
+) {}
+```
+
+Bean Validation annotations are enforced only when the method parameter is
+annotated with `@Valid` (or `@Validated` at class level).
+
+## Quarkus
+
+```java
+@POST
+public Uni<Object> store(@Valid ContactForm form) {
+    repository.create(form);
+    return inertia.redirect("/contacts")
+        .withFlash("success", "Contact created.");
+}
+```
+
+Add `quarkus-hibernate-validator` and keep `@Valid`. Validation failures are
+mapped by the adapter's exception mapper: the client receives a `303` back
+with `errors` and `old`, exactly like Spring.
+
+For manual control:
+
+```java
+var violations = validator.validate(form);
+if (!violations.isEmpty()) {
+    return inertia.back()
+        .withErrors(violations.stream().collect(
+            Collectors.toMap(
+                v -> v.getPropertyPath().toString(),
+                ConstraintViolation::getMessage,
+                (first, second) -> first)))
+        .withInput(inputOf(form));
+}
+```
+
+## Error wire shape
+
+By default each field maps to a single message:
+
+```json
+{
+  "errors": {
+    "name": "Name is required",
+    "email": "Enter a valid email"
+  }
+}
+```
+
+With `inertia.validation.all-errors=true`, every field maps to an ordered
+array:
+
+```json
+{
+  "errors": {
+    "email": [
+      "Enter a valid email",
+      "Email is already registered"
+    ]
+  }
+}
+```
+
+The flag applies consistently to flash errors, named bags and Precognition
+`422` responses. The legacy single-message shape is the default so upgrading
+does not change existing clients.
+
+## Explicit error APIs
+
+| API | Wire result |
+|---|---|
+| `withErrors(Map<String, String>)` | One message per field |
+| `withValidationErrors(ValidationErrors)` | Ordered arrays, always |
+| `withErrorMessages(Map<String, Collection<String>>)` | Ordered arrays, always |
+
+```java
+// Array shape regardless of the global flag
+return inertia.back()
+    .withErrorMessages(Map.of(
+        "email", List.of("Enter a valid email", "Email is already registered")
+    ))
+    .withInput(inputOf(form));
+```
+
+## Error bags
+
+Named bags let several forms coexist on one page. The client sends
+`X-Inertia-Error-Bag: contact` and the server exposes:
+
+```json
+{
+  "errors": {
+    "contact": {
+      "email": "Enter a valid email"
+    }
+  }
+}
+```
+
+Without a bag the payload stays flat (`errors.email`). The bag is honored by:
+
+- automatic validation exception handling,
+- manual `withErrors` / `withValidationErrors` / `withErrorMessages`,
+- the validation redirect itself,
+- Precognition `422` filtering.
+
+Client side:
+
+```js
+form.post('/contacts', { errorBag: 'contact' })
+```
+
+```vue
+<Form action="/contacts" method="post" error-bag="contact">
+  <!-- fields -->
+</Form>
+```
+
+Bags are useful for an inbox with a quick-create form and a separate settings
+form on the same screen; each form reads only its own errors.
+
+## Old input
+
+`withInput` / `withOldInput` stores the submitted payload for one request:
+
+```java
+return inertia.back()
+    .withErrors(fieldErrors(result))
+    .withInput(Map.of(
+        "name", form.name(),
+        "email", form.email(),
+        "phone", form.phone()
+    ));
+```
+
+The next page receives it as `props.old`, so the form can restore values
+without trusting the client:
+
+```vue
+<input :value="old.name ?? contact?.name ?? ''" name="name" />
+```
+
+Never serialize password fields or other secrets into `old`.
+
+## Client rendering
+
+`useForm` reads `errors` automatically:
+
+```vue
+<p v-if="form.errors.email" class="error">
+  {{ form.errors.email }}
+</p>
+```
+
+With `all-errors` the value is an array; render every message:
+
+```vue
+<ul v-if="form.errors.email">
+  <li v-for="message in form.errors.email" :key="message">
+    {{ message }}
+  </li>
+</ul>
+```
+
+Use the same markup for both shapes by normalizing on the client, or opt into
+arrays globally and type the errors accordingly.
+
+## Precognition
+
+Precognition validates a field without running the mutation. It is a separate
+request with its own headers and a `422` response; see
+[Precognition](/guide/precognition). The same Bean Validation annotations and
+the same error shape are reused, so there is only one source of truth.
+
+## Testing validation
+
+::: code-group
+
+```java [Spring Boot]
+mvc.perform(post("/contacts")
+        .param("name", "")
+        .param("email", "not-an-email"))
+    .andExpect(status().isSeeOther())
+    .andExpect(redirectedUrl("/contacts/create"))
+    .andExpect(flash().attributeExists("errors"));
+```
+
+```java [Quarkus]
+given()
+    .formParam("name", "")
+    .formParam("email", "not-an-email")
+    .redirects().follow(false)
+    .when().post("/contacts")
+    .then().statusCode(303)
+    .header("Location", containsString("/contacts"));
+```
+
+:::
+
+Assert the rendered page separately with `X-Inertia: true` to verify the
+`errors` and `old` props, including the bag shape when relevant.
+
+## Checklist
+
+- [ ] Every validated endpoint uses `@Valid` and a message per constraint.
+- [ ] Manual `BindingResult` checks redirect back with `withErrors` + `withInput`.
+- [ ] Multi-message fields use `withValidationErrors` or `all-errors=true`.
+- [ ] Named bags are tested with the `X-Inertia-Error-Bag` header.
+- [ ] `old` input excludes passwords and tokens.
+- [ ] Precognition and normal submits share the same rules.
+
+Next: [Forms](/guide/forms) · [Precognition](/guide/precognition) ·
+[Security](/guide/security)
+
+---
+
+# File: docs-site/guide/ssr.md
+
+# Server-Side Rendering
+
+SSR renders the first page on a Node.js sidecar before it reaches the browser.
+The Java application still owns routing, data and sessions; Node only turns the
+page object into HTML with the same Vue, React or Svelte components used in the
+browser. The result hydrates into a normal Inertia SPA.
+
+SSR is optional. When the sidecar is unavailable the adapter degrades to
+client-side rendering for that request instead of failing the visit.
+
+## How it works
+
+```text
+Browser ──GET /contacts──▶ Java adapter
+                             │  page object (props, url, version)
+                             ▼
+                        POST /render ──▶ Node sidecar (createServer)
+                             │                 │ render component
+                             │◀── { head, body }
+                             ▼
+                     inject into root template
+                             │
+Browser ◀── HTML + page JSON ┘
+```
+
+1. The adapter builds the page object exactly as in a client-side visit.
+2. On a full page load with SSR enabled, it POSTs the page JSON to the sidecar.
+3. The sidecar runs `createInertiaApp` with a server renderer and returns
+   `{ head, body }`.
+4. The adapter injects both into the root template (`__INERTIA_SSR_HEAD__` and
+   `__INERTIA_ROOT__` / `__INERTIA_SSR_BODY__`).
+5. The browser hydrates the existing markup with the embedded page JSON.
+
+Inertia visits (`X-Inertia: true`) never use SSR: they already run in the
+browser and receive JSON only.
+
+## Build the sidecar
+
+The starter kits already contain `src/ssr.ts` and the scripts. The pattern is
+the same for every framework.
+
+::: code-group
+
+```ts [Vue 3]
+// src/ssr.ts
+import createServer from '@inertiajs/vue3/server'
+import { createInertiaApp } from '@inertiajs/vue3'
+import { createSSRApp, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import type { DefineComponent } from 'vue'
+
+createServer(
+  (page) =>
+    createInertiaApp({
+      page,
+      render: renderToString,
+      resolve: (name) => {
+        const pages = import.meta.glob<{ default: DefineComponent }>(
+          './pages/**/*.vue',
+          { eager: true },
+        )
+        const resolved = pages[`./pages/${name}.vue`]
+        if (!resolved) throw new Error(`Page not found: ${name}`)
+        return resolved
+      },
+      setup({ App, props, plugin }) {
+        return createSSRApp({ render: () => h(App, props) }).use(plugin)
+      },
+    }),
+  { host: '127.0.0.1', port: 13714 },
+)
+```
+
+```tsx [React 19]
+// src/ssr.tsx
+import createServer from '@inertiajs/react/server'
+import { createInertiaApp } from '@inertiajs/react'
+import ReactDOMServer from 'react-dom/server'
+import type { ResolvedComponent } from '@inertiajs/react'
+
+createServer(
+  (page) =>
+    createInertiaApp({
+      page,
+      render: ReactDOMServer.renderToString,
+      resolve: (name) => {
+        const pages = import.meta.glob<{ default: ResolvedComponent }>(
+          './pages/**/*.tsx',
+          { eager: true },
+        )
+        const resolved = pages[`./pages/${name}.tsx`]
+        if (!resolved) throw new Error(`Page not found: ${name}`)
+        return resolved
+      },
+      setup: ({ App, props }) => <App {...props} />,
+    }),
+  { host: '127.0.0.1', port: 13714 },
+)
+```
+
+```ts [Svelte 5]
+// src/ssr.ts
+import createServer from '@inertiajs/svelte/server'
+import { createInertiaApp } from '@inertiajs/svelte'
+import { render } from 'svelte/server'
+import type { ResolvedComponent } from '@inertiajs/svelte'
+
+createServer(
+  (page) =>
+    createInertiaApp({
+      page,
+      render,
+      resolve: (name) => {
+        const pages = import.meta.glob<ResolvedComponent>(
+          './pages/**/*.svelte',
+          { eager: true },
+        )
+        const resolved = pages[`./pages/${name}.svelte`]
+        if (!resolved) throw new Error(`Page not found: ${name}`)
+        return resolved
+      },
+    }),
+  { host: '127.0.0.1', port: 13714 },
+)
+```
+
+:::
+
+`createServer` comes from the framework package, not from `@inertiajs/core`.
+It starts an HTTP server with `/render` and `/health` routes and listens on
+port `13714` by default.
+
+::: warning Bind to localhost
+The upstream default host is `0.0.0.0`. Always pass
+`{ host: '127.0.0.1', port: 13714 }` unless you intentionally run the sidecar on
+a private network with the adapter's remote-SSR allowlist configured. The
+sidecar receives every server prop and its HTML is injected without
+sanitization.
+:::
+
+Build and run scripts:
+
+```json
+{
+  "scripts": {
+    "build": "vite build",
+    "build:ssr": "vite build --ssr src/ssr.ts --outDir dist-ssr",
+    "ssr": "node dist-ssr/ssr.js"
+  }
+}
+```
+
+```bash
+npm install
+npm run build      # client bundle
+npm run build:ssr  # dist-ssr/ssr.js
+npm run ssr        # sidecar on 127.0.0.1:13714
+```
+
+`build:ssr` compiles the SSR entry only. The client build and the SSR build must
+come from the same source revision, or hydration will mismatch.
+
+## Configure the Java side
+
+::: code-group
+
+```properties [Spring Boot]
+inertia.ssr-enabled=true
+# Spring posts to this URL verbatim: include /render
+inertia.ssr-url=http://localhost:13714/render
+inertia.ssr-connect-timeout=5s
+inertia.ssr-read-timeout=10s
+```
+
+```properties [Quarkus]
+inertia.ssr-enabled=true
+# Quarkus appends /render when missing
+inertia.ssr-url=http://localhost:13714
+inertia.ssr-connect-timeout=5s
+inertia.ssr-read-timeout=10s
+```
+
+:::
+
+`inertia.ssr-exclude-paths` skips SSR for specific paths (comma-separated),
+which is useful for health endpoints, webhooks or pages that must always be
+client-rendered:
+
+```properties
+inertia.ssr-exclude-paths=/health,/webhooks/*
+```
+
+## Root template
+
+The recommended template is mode-agnostic:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>__INERTIA_PAGE_TITLE__</title>
+    __INERTIA_SSR_HEAD__
+    <link rel="stylesheet" href="/assets/app.css" />
+</head>
+<body>
+    __INERTIA_ROOT__
+    <script type="module" src="/assets/app.js"></script>
+</body>
+</html>
+```
+
+| Placeholder | CSR | SSR |
+|---|---|---|
+| `__INERTIA_ROOT__` | Mount point + page JSON | Server body + page JSON |
+| `__INERTIA_SSR_BODY__` | Empty | Rendered HTML |
+| `__INERTIA_SSR_HEAD__` | Empty | Rendered `<head>` tags |
+| `__INERTIA_PAGE_JSON__` | Page object | Page object |
+
+If you spell out the mount point yourself, keep the v3-pure contract:
+
+```html
+<div id="app">__INERTIA_SSR_BODY__</div>
+<script type="application/json" data-page="app">__INERTIA_PAGE_JSON__</script>
+```
+
+Do not put `data-page` on the mount element. See [Root Template](/guide/root-template)
+for the full placeholder table and the Qute variant.
+
+## What the client does
+
+- With SSR HTML present, the official client hydrates instead of mounting from
+  scratch. Component state, refs and event listeners attach to the existing DOM.
+- If hydration fails (usually a mismatch between the server and client markup),
+  the client logs the mismatch and recovers by rendering on the client.
+- Inertia visits after the first load never touch SSR; they use the JSON
+  protocol as usual.
+
+Common hydration mismatches:
+
+| Cause | Fix |
+|---|---|
+| `Date.now()` or random values rendered directly | Compute on the server and pass as a prop, or render after mount |
+| `window`/`localStorage` read during render | Guard with `onMounted` / `useEffect` |
+| Different component build on each side | Build client and SSR from one source revision |
+| Invalid HTML nesting (e.g. `<div>` inside `<p>`) | Fix the markup; browsers reparse it and hydration diverges |
+
+## Resilience: fallback, breaker, cache
+
+SSR failures are non-fatal by design. The adapter classifies a failure as
+`unreachable`, `timeout`, `error-status` or `unknown`, logs it with scheme, host
+and port only, and serves the page with client-side rendering.
+
+### Circuit breaker
+
+After a configurable number of consecutive failures the breaker opens and the
+adapter skips the sidecar entirely (fail-fast CSR) until a cooldown elapses and
+a half-open probe succeeds.
+
+```properties
+inertia.ssr-breaker-failure-threshold=5
+inertia.ssr-breaker-cooldown=30s
+```
+
+| State | Behavior |
+|---|---|
+| Closed | Every full page load tries SSR |
+| Open | Every render falls back to CSR immediately |
+| Half-open | One probe is allowed; success closes, failure re-opens |
+
+### Response cache
+
+The cache keys rendered output by the page hash, so an unchanged page does not
+pay the Node render cost twice.
+
+```properties
+inertia.ssr-cache-enabled=true
+inertia.ssr-cache-ttl=15m
+```
+
+Per-render override:
+
+```java
+return ((InertiaRender) inertia.render("Marketing/Home", Map.of()))
+    .enableSsrCache(Duration.ofMinutes(5));
+```
+
+Do not cache pages that embed per-user secrets or rapidly changing data unless
+the page hash includes everything that varies.
+
+### Process supervisor
+
+The adapter can start, restart and stop the sidecar itself. This is convenient
+for single-node deployments and unnecessary when systemd, Docker or Kubernetes
+already owns the process.
+
+```properties
+inertia.ssr-supervisor-enabled=true
+inertia.ssr-supervisor-command=node
+inertia.ssr-supervisor-entry=dist-ssr/ssr.js
+inertia.ssr-supervisor-workdir=/opt/app
+inertia.ssr-supervisor-max-restarts=5
+```
+
+The supervisor restarts with backoff and stops the child on application
+shutdown. Do not enable it together with an external orchestrator that also
+restarts the sidecar; two supervisors will fight.
+
+### Health
+
+The Node server exposes `GET /health` returning
+`{ "status": "OK", "timestamp": ... }`.
+
+Quarkus exposes `SsrHealthBean`, which aggregates the breaker and supervisor
+state. Wire it into SmallRye Health without duplicating logic:
+
+```java
+@Readiness
+@ApplicationScoped
+public class InertiaSsrHealthCheck implements HealthCheck {
+
+    @Inject SsrHealthBean ssr;
+
+    @Override
+    public HealthCheckResponse call() {
+        var snapshot = ssr.snapshot();
+        return HealthCheckResponse.named("inertia-ssr")
+            .status(snapshot.status() != SsrHealth.Status.DOWN)
+            .withData(snapshot.details())
+            .build();
+    }
+}
+```
+
+For Spring Boot, a small `HealthIndicator` that calls `/health` with a short
+timeout is enough. Alert on the breaker being open, not on a single failure.
+
+## Trust boundary
+
+The sidecar is part of your server, not a public service:
+
+- It receives the complete page object, including props the browser may never
+  see in a JSON visit (deferred keys are excluded, but everything resolved is
+  sent).
+- Its HTML is injected into the root template **without sanitization**. A
+  compromised sidecar can inject scripts.
+- URLs with credentials (`user:pass@`) or fragments are rejected at startup.
+- Redirects from the sidecar are never followed; a `3xx` is a CSR fallback.
+
+Remote sidecars require an explicit opt-in, HTTPS and an allowlist:
+
+```properties
+inertia.ssr-enabled=true
+inertia.ssr-url=https://ssr.internal.example.com/render
+inertia.ssr-remote-enabled=true
+inertia.ssr-allowed-hosts=ssr.internal.example.com
+```
+
+Anything else fails fast at startup. Startup errors report scheme, host and port
+only — never tokens or payloads.
+
+Timeout defaults are intentionally short (`5s` connect, `10s` read): a sidecar
+that cannot render quickly should not delay the page. Tune them only with
+measured evidence.
+
+## Development workflow
+
+Two terminals are enough:
+
+```bash
+# terminal 1 — Java
+mvn spring-boot:run          # or: mvn quarkus:dev
+
+# terminal 2 — frontend
+npm run dev                  # Vite with HMR
+npm run ssr                  # rebuild ssr after changing server-rendered code
+```
+
+During development, disable the response cache and leave the breaker at its
+defaults:
+
+```properties
+inertia.ssr-cache-enabled=false
+inertia.template-cache-enabled=false
+```
+
+If a page renders correctly without SSR but not with it, compare the server and
+client props: a component that branches on `typeof window` will produce
+different markup on the first render.
+
+## Production checklist
+
+- [ ] Client and SSR bundles built from the same commit.
+- [ ] Sidecar bound to `127.0.0.1` (or remote allowlist + HTTPS configured).
+- [ ] Process supervised by exactly one owner (adapter or orchestrator).
+- [ ] `/health` scraped and the breaker state alerted.
+- [ ] Timeouts and breaker thresholds tuned from real latency data.
+- [ ] Response cache disabled for personalized pages.
+- [ ] Root template contains `__INERTIA_ROOT__` (or the explicit placeholders).
+- [ ] Hydration warnings fail the browser test suite.
+- [ ] A sidecar outage test proves the page still loads with CSR.
+
+Next: [Performance](/guide/performance) · [Testing](/guide/testing) ·
+[Configuration](/reference/configuration)
+
+---
+
+# File: docs-site/guide/native-image.md
+
+# Native Image
+
+Both adapters are GraalVM-native ready. Every starter kit ships a multi-stage
+`Dockerfile` that builds the frontend, runs the AOT step and produces a small
+UBI Micro runtime image. Native images cut startup to tens of milliseconds and
+reduce memory, at the cost of a long build.
+
+## What is verified
+
+The release pipeline generates a starter, builds the native binary and boots it:
+
+1. Generate the archetype (`0.0.7`).
+2. `npm install && npm run build` for the frontend.
+3. `./mvnw package -DskipTests -Pnative`.
+4. Boot the binary.
+5. Assert the initial HTML and the Inertia JSON response over HTTP.
+
+The adapter ships Jackson reflection hints for every wire record (`PageObject`,
+props, `RawJson`, live metadata, validation errors), so the generated starter
+needs no extra configuration.
+
+## Requirements
+
+| Tool | Version |
+|---|---|
+| JDK | 21+ to compile the application |
+| GraalVM / Mandrel | JDK 25 toolchain for the native build |
+| Docker | Any recent version (for the container path) |
+| Network | The builder image runs `npm install` |
+
+The `Dockerfile` pins
+`quay.io/quarkus/ubi9-quarkus-mandrel-builder-image:jdk-25` for both adapters.
+Local native builds need the same toolchain; a stock JDK cannot run
+`native-image`.
+
+## Spring Boot starter
+
+```bash
+# from the generated project root
+docker build -t hello-inertia .
+docker run --rm -p 8080:8080 hello-inertia
+```
+
+The generated `pom.xml` activates a `native` profile with:
+
+- `spring-boot-maven-plugin:process-aot` (Spring AOT);
+- `native-maven-plugin:compile-no-fork` bound to `package`, with
+  `<classesDirectory>${project.build.outputDirectory}</classesDirectory>` so
+  `native-image` sees the exploded classes instead of the repackaged
+  `BOOT-INF` layout.
+
+Local build:
+
+```bash
+./mvnw package -DskipTests -Pnative
+./target/hello-inertia
+```
+
+The executable name matches the artifact ID. Startup should complete in well
+under a second.
+
+## Quarkus starter
+
+```bash
+docker build -t hello-inertia .
+docker run --rm --name app -p 8080:8080 hello-inertia
+```
+
+The `native` profile sets `quarkus.package.type=native`. Local build:
+
+```bash
+./mvnw package -DskipTests -Pnative
+./target/*-runner -Dquarkus.http.host=0.0.0.0
+```
+
+Quarkus performs its own build-time augmentation. Most extension metadata is
+generated automatically; the adapter's model classes are already registered.
+
+## Reflection hints
+
+The adapter registers its own types. Register **your** DTOs when they are
+serialized reflectively:
+
+::: code-group
+
+```java [Spring Boot]
+@ImportRuntimeHints(ContactHints.class)
+@Configuration
+public class NativeConfig {
+}
+
+public class ContactHints implements RuntimeHintsRegistrar {
+    @Override
+    public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
+        hints.reflection().registerType(ContactDto.class,
+            MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
+            MemberCategory.INVOKE_PUBLIC_METHODS);
+    }
+}
+```
+
+```java [Quarkus]
+@RegisterForReflection(targets = { ContactDto.class })
+public class ReflectionConfig {
+}
+```
+
+:::
+
+Records serialized by Jackson usually work because the adapter registers the
+Jackson module; custom serializers, `@JsonCreator` factories and polymorphic
+types are the usual sources of `No serializer found` or
+`Cannot construct instance` errors in native mode.
+
+## Testing the native binary
+
+Run the same smoke checks as the release pipeline:
+
+```bash
+# Initial HTML
+curl -s http://localhost:8080/ | grep -q 'id="app"'
+
+# Inertia JSON
+curl -s -H 'X-Inertia: true' -H 'X-Inertia-Version: x' \
+  http://localhost:8080/ | head -c 200
+
+# Health (Quarkus)
+curl -fsS http://localhost:8080/q/health/ready
+
+# Health (Spring Boot Actuator)
+curl -fsS http://localhost:8080/actuator/health
+```
+
+The response for a stale version is `409`, not a page; use the current version
+from a first JSON response when scripting assertions.
+
+## Known limitations
+
+- Native builds take roughly 10–20 minutes; the frontend build runs inside the
+  builder image and needs network access.
+- The SSR sidecar is a separate Node.js process. It is **not** part of the
+  native binary; containerize it independently and point `inertia.ssr-url` at
+  it. The adapter falls back to CSR if it is unavailable.
+- `docker build` resolves the adapter from Maven Central, so native images
+  require a published adapter release. Building from a local snapshot needs a
+  mirror or `mvn install` before the Docker build.
+- Reflection-heavy libraries (some templating engines, reporting tools) may
+  need additional hints. Test the exact endpoints you ship.
+- Native images are platform-specific: build on the target architecture or use
+  a multi-arch builder.
+- Heap and thread defaults differ from the JVM; measure and set
+  `-Xmx`/`-XX:MaximumHeapSizePercent` for your workload.
+
+## Container notes
+
+Both Dockerfiles use UBI Micro and run as UID `1001`:
+
+```dockerfile
+FROM registry.access.redhat.com/ubi9/ubi-micro:latest
+WORKDIR /app
+COPY --from=builder --chown=1001:root /app-root /app
+USER 1001
+ENTRYPOINT ["./hello-inertia"]
+```
+
+The Spring image copies `libz.so.1` explicitly because the native binary links
+against it and UBI Micro does not include it. The Quarkus image does the same.
+
+Do not copy the whole `target/` directory into the runtime image: it includes
+JARs, test reports and source artifacts that are useless at runtime and enlarge
+the attack surface.
+
+## When native is worth it
+
+| Workload | Recommendation |
+|---|---|
+| Serverless / scale-to-zero | Strong fit: fast cold start and low memory |
+| CLI or short-lived process | Strong fit |
+| Long-running monolith with heavy JIT warmup | Measure; JVM may be faster under sustained load |
+| SSR-heavy application | Native Java + separate Node sidecar; measure end-to-end |
+| Native + reflection-heavy stack | Budget time for hints and smoke tests |
+
+Use JMH results and production traces, not intuition. Native startup wins are
+easy to measure; throughput differences depend on the workload.
+
+## Checklist
+
+- [ ] The starter was generated with version `0.0.7`.
+- [ ] Frontend builds inside the builder image (network available).
+- [ ] `-Pnative` completes and the binary boots.
+- [ ] Initial HTML and Inertia JSON are asserted over HTTP.
+- [ ] Custom DTOs have reflection hints.
+- [ ] The SSR sidecar is containerized separately, if used.
+- [ ] The runtime image runs as a non-root user.
+- [ ] The image is built for the deployment architecture.
+- [ ] Heap and thread limits are set from measurements.
+
+Next: [Performance](/guide/performance) · [SSR](/guide/ssr) ·
+[Migration](/reference/migration)
+
+---
+
+# File: docs-site/reference/configuration.md
+
+# Configuration
+
+All settings live under the `inertia` prefix in `application.properties` (or
+`application.yml`) for both Spring Boot and Quarkus. Defaults are identical
+unless the table says otherwise.
+
+The first table lists the 29 core properties. Framework-specific and advanced
+properties are grouped in the sections that follow.
+
+## Core properties
+
+| Property | Default | Spring | Quarkus | Description |
+|---|---|---|---|---|
+| `inertia.root-template` | `index.html` | ✅ | ✅ | Root HTML template resolved from `templates/` on the classpath. |
+| `inertia.template-cache-enabled` | `true` | ✅ | ✅ | Cache the root template in memory; disable in development for live reload. |
+| `inertia.ssr-enabled` | `false` | ✅ | ✅ | Render pages through the Node.js SSR sidecar. |
+| `inertia.ssr-url` | Spring `http://localhost:13714/render`; Quarkus `http://localhost:13714` | ✅ | ✅ | SSR endpoint. Quarkus appends `/render` when missing. |
+| `inertia.ssr-remote-enabled` | `false` | ✅ | ✅ | Allow a non-localhost sidecar. Remote also requires HTTPS and an allowlist. |
+| `inertia.ssr-allowed-hosts` | _(empty)_ | ✅ | ✅ | Comma-separated allowlist of remote SSR hosts (host only, case-insensitive). |
+| `inertia.ssr-exclude-paths` | _(empty)_ | ✅ | ✅ | Comma-separated paths that always use client-side rendering. |
+| `inertia.ssr-connect-timeout` | `5s` | ✅ | ✅ | SSR HTTP connect timeout. |
+| `inertia.ssr-read-timeout` | `10s` | ✅ | ✅ | SSR HTTP read timeout. |
+| `inertia.version-strategy` | `sha256` | ✅ | ✅ | Asset version strategy: `sha256`, `vite-manifest` or `custom`. |
+| `inertia.version-custom` | _(unset)_ | ✅ | ✅ | Fixed version string; wins over the strategy. |
+| `inertia.encrypt-history` | `false` | ✅ | ✅ | Ask the client to encrypt history state. |
+| `inertia.clear-history` | `false` | ✅ | ✅ | Ask the client to clear history state on the next visit. |
+| `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |
+| `inertia.bigint-enabled` | `false` | ✅ | ✅ | Serialize unsafe 64-bit integers as `{"$bigint":"..."}` markers. |
+| `inertia.guardrails.jpa.mode` | `warn` | ✅ | ✅ | Diagnostic guardrail for raw JPA entities/proxies in props: `warn`, `error` or `disabled`. |
+| `inertia.guardrails.jpa.depth` | `shallow` | ✅ | ✅ | `shallow` inspects root props; `recursive` inspects nested maps, collections and records. |
+| `inertia.guardrails.jpa.max-depth` | `5` | ✅ | ✅ | Maximum nesting depth in recursive mode (1-10). |
+| `inertia.guardrails.jpa.collection-sample-limit` | `5` | ✅ | ✅ | Elements sampled per collection in recursive mode (1-100). |
+| `inertia.csrf-enabled` | `true` | ✅ | ✅ | Legacy CSRF flag; maps to `security.mode` when that is unset. |
+| `inertia.security.non-inertia-csrf-action` | `pass-through` | ✅ | ✅ | Non-Inertia state-changing requests pass through on all transports; `reject-419` is opt-in. |
+| `inertia.root-view` | _(unset)_ | ✅ | ✅ | Explicit root view name; defaults to `root-template`. |
+| `inertia.flash-keys` | _(empty)_ | ✅ | ✅ | Comma-separated session keys flashed on every page. |
+| `inertia.session.enabled` | `true` | ➖ | ✅ | Quarkus only: auto-register the Vert.x `SessionHandler`. |
+| `inertia.always-include-errors` | `true` | ✅ | ✅ | Always inject the validation `errors` prop. |
+| `inertia.validation.all-errors` | `false` | ✅ | ✅ | `true` emits `Map<field, List<message>>` instead of one message per field. |
+| `inertia.error-status` | `500` | ✅ | ✅ | HTTP status used for error pages. |
+| `inertia.error-component` | `ErrorPage` | ✅ | ✅ | Component rendered for error pages. |
+| `inertia.error-details-enabled` | `false` | ✅ | ✅ | Include exception details in responses; development only. |
+| `inertia.max-page-bytes` | `33554432` (32 MiB) | ✅ | ✅ | Maximum serialized page size; larger pages answer `413` (`-1` disables). |
+| `inertia.page-size-warning-bytes` | `2097152` (2 MiB) | ✅ | ✅ | Early-warning threshold for page size (`-1` disables). |
+| `inertia.lazy-etag-enabled` | `true` | ✅ | ✅ | ETag / `304 Not Modified` handling. |
+| `inertia.use-qute` | `false` | ➖ | ✅ | Quarkus only: render the root template with Qute. |
+| `inertia.convention-routing-enabled` | `false` | ✅ | ✅ | Resolve component names by convention. |
+| `inertia.convention-routing-prefix` | _(empty)_ | ✅ | ✅ | Prefix prepended to auto-resolved component names. |
+
+Both adapters read `inertia.clear-history` (default `false`). The per-request
+API overrides the global value: `setClearHistory(boolean)` in Spring and
+`clearHistory(boolean)` in Quarkus. Passing `false` disables a global `true`
+for that response. The same precedence applies to `inertia.encrypt-history`.
+
+Both frameworks support relaxed binding from environment variables: replace
+dots and hyphens with underscores and upper-case the name, for example
+`inertia.root-template` → `INERTIA_ROOT_TEMPLATE` and
+`inertia.security.mode` → `INERTIA_SECURITY_MODE`.
+
+## Version precedence
+
+1. `inertia.version-custom`, when set.
+2. `inertia.version-strategy=vite-manifest`, when
+   `.vite/manifest.json` is on the classpath.
+3. `inertia.version-strategy=sha256`, the default.
+4. A startup fallback when none of the above can produce a version.
+
+Use a fixed `version-custom` in tests that assert `409` behavior, so the value
+does not change between builds.
+
+## SSR resilience and supervisor
+
+These properties extend the three SSR properties in the core table:
+
+| Property | Default | Description |
+|---|---|---|
+| `inertia.ssr-breaker-failure-threshold` | `5` | Consecutive failures before the circuit opens. |
+| `inertia.ssr-breaker-cooldown` | `30s` | Time before a half-open probe is allowed. |
+| `inertia.ssr-cache-enabled` | `false` | Cache rendered output keyed by page hash. |
+| `inertia.ssr-cache-ttl` | `15m` | Default cache TTL; overridable per render. |
+| `inertia.ssr-supervisor-enabled` | `false` | Let the adapter start and supervise the sidecar. |
+| `inertia.ssr-supervisor-command` | `node` | Executable used to launch the sidecar. |
+| `inertia.ssr-supervisor-entry` | `dist-ssr/ssr.mjs` | Sidecar entry point. |
+| `inertia.ssr-supervisor-workdir` | _(empty)_ | Working directory for the child process. |
+| `inertia.ssr-supervisor-max-restarts` | `5` | Restart budget before the supervisor gives up. |
+
+The supervisor default entry is `dist-ssr/ssr.mjs`, while the generated
+starters emit `dist-ssr/ssr.js`. Set
+`inertia.ssr-supervisor-entry=dist-ssr/ssr.js` when you enable the supervisor
+with a generated starter.
+
+Enable the supervisor only when no orchestrator (systemd, Docker, Kubernetes)
+already owns the Node process. See [SSR](/guide/ssr).
+
+## Security
+
+Security settings use the `inertia.security` prefix:
+
+| Property | Default | Description |
+|---|---|---|
+| `inertia.security.mode` | `auto` | `auto`, `framework`, `adapter` or `disabled`. |
+| `inertia.security.fail-on-fallback` | `false` | Refuse to boot when `auto` resolves to the adapter. |
+| `inertia.security.allow-disabled-in-production` | `false` | Permit `disabled` under the `prod` profile. |
+| `inertia.security.login-url` | `/login` | Target of the `409` authentication challenge. |
+| `inertia.security.forbidden-component` | `Errors/Forbidden` | Component used for the Inertia `403` page. |
+| `inertia.security.csrf-failure-path` | `/` | Fallback when the referer is not same-origin. |
+| `inertia.security.csrf-flash-key` | `error` | Flash key for the CSRF message. |
+| `inertia.security.csrf-flash-message` | localized | Generic session-expired message. |
+| `inertia.security.cookie-same-site` | `Lax` | `SameSite` attribute of the XSRF cookie. |
+| `inertia.security.cookie-secure` | `false` | `Secure` attribute of the XSRF cookie. |
+| `inertia.security.cookie-path` | `/` | XSRF cookie path. |
+| `inertia.security.cookie-domain` | _(empty)_ | XSRF cookie domain. |
+| `inertia.security.reactive-csrf-paths` | _(empty)_ | Quarkus Reactive Routes prefixes that need CSRF. |
+| `inertia.security.auth-props-enabled` | `false` | Contribute an allowlisted `auth.user` summary. |
+
+One CSRF owner only: when `security.mode=framework`, do not also enable the
+adapter filter. See [Security](/guide/security).
+
+## Head and metadata
+
+| Property | Default | Description |
+|---|---|---|
+| `inertia.server-head` | `false` | Publish collected `<head>` tags as the `head` page prop. |
+| `inertia.meta-title-template` | `%s` | Format applied to the page title (`%s` is replaced). |
+
+When `server-head=true`, the collected tags travel in the `head` page prop and
+the client `<Head>` component renders them. See
+[Title & Meta](/guide/title-and-meta).
+
+## Per-visit overrides
+
+Most flags can also be set from a controller for the current request:
+
+```java
+// Spring
+inertia.setVersion("abc123");
+inertia.setEncryptHistory(true);
+inertia.setClearHistory(true);
+inertia.flash("success", "Saved.");
+
+// Quarkus
+inertia.version("abc123");
+inertia.encryptHistory(true);
+inertia.clearHistory(true);
+inertia.flash("success", "Saved.");
+```
+
+Per-visit values win over global configuration but do not leak into the next
+request.
+
+## Environment profiles
+
+Spring Boot and Quarkus both support profile-specific files:
+
+```properties
+# application.properties
+inertia.ssr-enabled=false
+inertia.template-cache-enabled=true
+
+# application-dev.properties
+inertia.template-cache-enabled=false
+
+# application-prod.properties
+inertia.security.mode=framework
+inertia.security.fail-on-fallback=true
+inertia.ssr-enabled=true
+inertia.ssr-url=http://127.0.0.1:13714/render
+```
+
+Keep production security explicit. Relying on `auto` is convenient in
+development and risky in a deployment where a dependency accidentally changes
+the classpath.
+
+## Related pages
+
+- [Server Setup](/guide/server-setup) — wiring and auto-configuration.
+- [Asset Versioning](/guide/asset-versioning) — strategies and `409` behavior.
+- [SSR](/guide/ssr) — sidecar, breaker, cache and supervisor.
+- [Security](/guide/security) — modes, CSRF and framework integration.
+
+Next: [Protocol](/reference/protocol) · [Migration](/reference/migration) ·
+[Changelog](/reference/changelog)
