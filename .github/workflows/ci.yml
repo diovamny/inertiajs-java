@@ -27,7 +27,7 @@ jobs:
           cache: maven
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
           cache: npm
@@ -393,7 +393,7 @@ jobs:
           cache: maven
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
 
@@ -712,7 +712,7 @@ jobs:
           cache: maven
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
 
@@ -832,7 +832,7 @@ jobs:
           cache: maven
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
           cache: npm
@@ -962,7 +962,7 @@ jobs:
           cache: maven
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
           cache: npm
