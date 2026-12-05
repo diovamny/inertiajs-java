@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Require green CI and Native Image checks for this commit
         # Fail-closed release gate: never publish an unverified SHA.
