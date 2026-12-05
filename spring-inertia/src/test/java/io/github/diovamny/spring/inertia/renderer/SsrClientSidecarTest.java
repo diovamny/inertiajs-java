@@ -23,11 +23,37 @@ class SsrClientSidecarTest {
     }
 
     private static SsrClient clientFor(String ssrUrl) {
+        return clientFor(ssrUrl, Duration.ofSeconds(2), Duration.ofSeconds(2));
+    }
+
+    private static SsrClient clientFor(String ssrUrl, Duration connect, Duration read) {
         var properties = new InertiaProperties();
         properties.setSsrUrl(ssrUrl);
-        properties.setSsrConnectTimeout(Duration.ofSeconds(2));
-        properties.setSsrReadTimeout(Duration.ofSeconds(2));
+        properties.setSsrConnectTimeout(connect);
+        properties.setSsrReadTimeout(read);
         return new SsrClient(properties, new JacksonJsonProvider(new ObjectMapper()));
+    }
+
+    @Test
+    void configuredReadTimeoutIsApplied() throws Exception {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/render", exchange -> {
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            var url = "http://127.0.0.1:" + server.getAddress().getPort() + "/render";
+            var result = clientFor(url, Duration.ofMillis(200), Duration.ofMillis(100)).render(page());
+            assertTrue(result.isEmpty());
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test

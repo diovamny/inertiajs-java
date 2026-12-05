@@ -40,4 +40,25 @@ class EtagQuarkusTest {
             .then()
                 .statusCode(304);
     }
+
+    @Test
+    void wildcardAndCommaListIfNoneMatchReturn304() {
+        var etag = given()
+            .header("X-Inertia", "true")
+            .when().get("/root-view/default")
+            .then().statusCode(200)
+            .extract().header("ETag");
+
+        given()
+            .header("X-Inertia", "true")
+            .header("If-None-Match", "*")
+            .when().get("/root-view/default")
+            .then().statusCode(304);
+
+        given()
+            .header("X-Inertia", "true")
+            .header("If-None-Match", "\"bogus\", " + etag)
+            .when().get("/root-view/default")
+            .then().statusCode(304);
+    }
 }

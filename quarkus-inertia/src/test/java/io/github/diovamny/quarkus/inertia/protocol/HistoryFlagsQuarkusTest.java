@@ -36,4 +36,15 @@ class HistoryFlagsQuarkusTest {
                 .statusCode(200)
                 .body("clearHistory", equalTo(true));
     }
+
+    @Test
+    void perRequestEncryptHistoryTrueOverridesDefault() {
+        given()
+            .header("X-Inertia", "true")
+            .when().get("/history-test/encrypt-on")
+            .then()
+                .log().ifValidationFails()
+                .statusCode(200)
+                .body("encryptHistory", equalTo(true));
+    }
 }

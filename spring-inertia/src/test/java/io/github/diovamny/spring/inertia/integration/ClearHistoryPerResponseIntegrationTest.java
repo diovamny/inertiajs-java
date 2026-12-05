@@ -44,4 +44,13 @@ class ClearHistoryPerResponseIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("\"clearHistory\":true")));
     }
+
+    @Test
+    void perRequestEncryptHistoryTrueOverridesDefault() throws Exception {
+        mockMvc.perform(get("/history-encrypt-on")
+                .header("X-Inertia", "true")
+                .header("X-Inertia-Version", "test-version"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("\"encryptHistory\":true")));
+    }
 }

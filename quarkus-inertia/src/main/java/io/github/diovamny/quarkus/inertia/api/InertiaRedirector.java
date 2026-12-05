@@ -3,7 +3,6 @@ package io.github.diovamny.quarkus.inertia.api;
 import java.util.Map;
 import io.github.diovamny.inertia.core.result.InertiaLocationResult;
 import io.github.diovamny.inertia.core.result.InertiaRedirectResult;
-import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.core.Response;
 
@@ -46,9 +45,9 @@ public interface InertiaRedirector {
      * Answer an external location from a typed location result.
      *
      * @param result the typed location request
-     * @return a Uni resolving to the response object
+     * @return a chainable redirect; resolves to the redirect response
      */
-    Uni<Object> location(InertiaLocationResult result);
+    InertiaRedirect location(InertiaLocationResult result);
 
     /**
      * Redirect to an internal URL, optionally forcing a full page load.
@@ -73,9 +72,9 @@ public interface InertiaRedirector {
      * {@code Inertia::location()}).</p>
      *
      * @param url the external destination URL
-     * @return a Uni resolving to the redirect response
+     * @return a chainable redirect; resolves to the redirect response
      */
-    Uni<Object> location(String url);
+    InertiaRedirect location(String url);
 
     /**
      * Redirect back to the previous page.

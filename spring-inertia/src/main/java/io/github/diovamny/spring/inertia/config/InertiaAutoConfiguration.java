@@ -299,7 +299,7 @@ public class InertiaAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public InertiaFilter inertiaFilter(InertiaProperties properties) {
-        return new InertiaFilter(properties);
+        return new InertiaFilter(properties, inertiaFlashStore());
     }
 
     @Bean

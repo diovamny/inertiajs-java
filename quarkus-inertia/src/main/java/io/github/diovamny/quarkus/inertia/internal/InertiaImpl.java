@@ -304,7 +304,7 @@ public class InertiaImpl implements Inertia {
     }
 
     @Override
-    public Uni<Object> location(
+    public InertiaRedirect location(
             io.github.diovamny.inertia.core.result.InertiaLocationResult result) {
         return location(result.url());
     }
@@ -419,8 +419,8 @@ public class InertiaImpl implements Inertia {
     }
 
     @Override
-    public Uni<Object> location(String url) {
-        return redirectProcessor.external(url);
+    public InertiaRedirect location(String url) {
+        return new InertiaRedirect(redirectProcessor.location(url), flashStore);
     }
 
     @Override

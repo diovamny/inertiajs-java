@@ -9,7 +9,7 @@
 # client), generated starters (SSR). Quarkus kitchen-sink serves
 # /features/navigation/* via Reactive Routes (@Route), forms/data via JAX-RS.
 version: 1
-updated: 2026-11-29
+updated: 2026-12-01
 clients: [vue, react, svelte]
 transports: [spring-mvc, quarkus-rest, quarkus-reactive]
 fixtures:

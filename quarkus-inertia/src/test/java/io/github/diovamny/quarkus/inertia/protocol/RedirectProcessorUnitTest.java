@@ -73,6 +73,24 @@ class RedirectProcessorUnitTest {
     }
 
     @Test
+    void locationSameOriginOnInertiaIs409() {
+        when(request.getHeader("X-Inertia")).thenReturn("true");
+
+        Response response = processor.locationSync("/users");
+
+        assertThat(response.getStatus()).isEqualTo(409);
+        assertThat(response.getHeaderString("X-Inertia-Location")).isEqualTo("/users");
+    }
+
+    @Test
+    void locationOnPlainVisitIs302WithLocation() {
+        Response response = processor.locationSync("/users");
+
+        assertThat(response.getStatus()).isEqualTo(302);
+        assertThat(response.getHeaderString("Location")).isEqualTo("/users");
+    }
+
+    @Test
     void precognitionValidateOnlyReturnsNoContent() {
         lenient().when(request.getHeader("Precognition")).thenReturn("true");
         when(request.getHeader("Precognition-Validate-Only")).thenReturn("true");

@@ -16,6 +16,7 @@ import io.github.diovamny.inertia.core.model.LiveChannel;
 import io.github.diovamny.inertia.core.model.LivePropListener;
 import io.github.diovamny.spring.inertia.api.Inertia;
 import io.github.diovamny.spring.inertia.api.Inertia.MergeRule;
+import io.github.diovamny.spring.inertia.internal.InertiaRequestContext;
 
 @RestController
 public class TestController {
@@ -233,6 +234,17 @@ public class TestController {
     public Object historyClearOff() {
         inertia.setClearHistory(false);
         return inertia.render("HistoryPage", Map.of());
+    }
+
+    @GetMapping("/history-encrypt-on")
+    public Object historyEncryptOn() {
+        inertia.setEncryptHistory(true);
+        return inertia.render("HistoryPage", Map.of());
+    }
+
+    @GetMapping("/socket-id")
+    public Object socketId() {
+        return inertia.render("SocketPage", Map.of("socketId", InertiaRequestContext.socketId()));
     }
 
     @GetMapping("/live")

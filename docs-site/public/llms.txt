@@ -26,7 +26,7 @@
 - Runtime targets: JVM and GraalVM Native Image (AOT)
 
 ## Core Capabilities
-- Full Inertia.js v3 Protocol compliance (TCK: 11 normative suites, 75/75 contract checks, 99/99 official-client interop cells)
+- Full Inertia.js v3 Protocol compliance (TCK: 11 normative suites, 79/79 contract checks, 99/99 official-client interop cells)
 - Zero-API Architecture: controllers return page objects via Inertia.render(), no REST boilerplate
 - Deferred Props, Once Props, Live Props (real-time channels/events/throttle), Partial Reloads
 - Bean Validation error bags, 422/303 redirects, Precognition validation

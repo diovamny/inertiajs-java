@@ -106,6 +106,23 @@ public class RedirectProcessor {
     }
 
     /**
+     * Force a full browser navigation to {@code url}. Unlike
+     * {@link #external(String)} this applies to same-origin URLs too: an
+     * Inertia visit always receives 409 + {@code X-Inertia-Location}, while a
+     * plain request receives a normal 302 with {@code Location}.
+     */
+    public Uni<Object> location(String url) {
+        return Uni.createFrom().deferred(() -> reactiveWriter.write(locationSync(url)));
+    }
+
+    /** Synchronous counterpart of {@link #location(String)}. */
+    public Response locationSync(String url) {
+        return isInertiaRequest()
+            ? buildConflict(url, java.util.Map.of())
+            : buildRedirect(url, false, java.util.Map.of());
+    }
+
+    /**
      * Redirect back to the previous page (from the {@code Referer}
      * header), falling back to {@code /} when unknown.
      *
@@ -304,7 +321,8 @@ public class RedirectProcessor {
     private Response buildRedirect(String url, boolean nonGet, Map<String, String> headers) {
         url = io.github.diovamny.inertia.core.security.RedirectTargets.check(url);
         if (isPrecognitionValidateOnly()) {
-            flashStore.drain();
+            // Do not drain flash here: messages written before a validate-only
+            // request belong to the next real page, not to this empty response.
             return Response.status(Response.Status.NO_CONTENT)
                 .header("Precognition", "true")
                 .header("Precognition-Success", "true")

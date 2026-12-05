@@ -11,6 +11,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import io.vertx.core.Context;
 import io.vertx.core.MultiMap;
+import io.vertx.core.Vertx;
 import io.vertx.ext.web.RoutingContext;
 
 import io.github.diovamny.quarkus.inertia.config.InertiaConfig;
@@ -31,6 +32,9 @@ public class InertiaResponseDecorator {
 
     @Inject
     InertiaCsrfService csrfService;
+
+    @Inject
+    io.github.diovamny.inertia.core.spi.FlashStore flashStore;
 
     /**
      * Decorate the given response for the reactive routes transport.
@@ -197,11 +201,28 @@ public class InertiaResponseDecorator {
         if ("GET".equalsIgnoreCase(rc.request().method().name())) {
             var ifNoneMatch = rc.request().getHeader("If-None-Match");
             if (ifNoneMatch != null && ifNoneMatch.replace("W/", "").trim().equals(etag)) {
+                restoreFlash();
                 return new DecoratedResponse(Response.Status.NOT_MODIFIED.getStatusCode(), headers, null);
             }
         }
 
         return new DecoratedResponse(Response.Status.OK.getStatusCode(), headers, entity);
+    }
+
+    private void restoreFlash() {
+        var ctx = Vertx.currentContext();
+        if (ctx == null) return;
+        var snapshot = io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals.get(
+            ctx, "inertia-flash-snapshot");
+        if (snapshot instanceof Map<?, ?> flashed && !flashed.isEmpty()) {
+            Map<String, Object> restored = new java.util.LinkedHashMap<>();
+            for (var entry : flashed.entrySet()) {
+                if (entry.getKey() instanceof String key) {
+                    restored.put(key, entry.getValue());
+                }
+            }
+            flashStore.putAll(restored);
+        }
     }
 
     private String computeEtag(Object entity, Context ctx) {

@@ -61,6 +61,20 @@ class PrecognitionGuardTest {
     }
 
     @Test
+    void xInertiaPrecognitionAliasIsRecognized() {
+        var request = mock(HttpServerRequest.class);
+        when(request.getHeader("X-Inertia-Precognition")).thenReturn("true");
+        var rc = mock(RoutingContext.class);
+        when(rc.request()).thenReturn(request);
+        var current = mock(CurrentVertxRequest.class);
+        when(current.getCurrent()).thenReturn(rc);
+        var guard = new PrecognitionGuard();
+        guard.currentVertxRequest = current;
+
+        assertThat(guard.isPrecognitionRequest()).isTrue();
+    }
+
+    @Test
     void missingRequestScopeAllowsMutations() {
         var current = mock(CurrentVertxRequest.class);
         when(current.getCurrent()).thenThrow(new IllegalStateException("no scope"));

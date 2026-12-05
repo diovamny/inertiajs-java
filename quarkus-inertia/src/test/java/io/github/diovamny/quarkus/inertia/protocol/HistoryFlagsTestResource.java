@@ -32,4 +32,11 @@ public class HistoryFlagsTestResource {
         inertia.clearHistory(false);
         return inertia.render("HistoryPage", Map.of());
     }
+
+    @GET
+    @Path("encrypt-on")
+    public Uni<Object> encryptOn() {
+        inertia.encryptHistory(true);
+        return inertia.render("HistoryPage", Map.of());
+    }
 }

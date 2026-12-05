@@ -14,7 +14,8 @@ import io.github.diovamny.quarkus.inertia.spi.ErrorMapper;
 
 class ErrorResponseFactoryUnitTest {
 
-    private ErrorResponseFactory factory(int errorStatus, String errorComponent, String version) {
+    private ErrorResponseFactory factory(int errorStatus, String errorComponent, String version,
+            boolean errorDetailsEnabled) {
         var factory = new ErrorResponseFactory();
         factory.config = new InertiaConfig() {
             @Override public String rootTemplate() { return "index.html"; }
@@ -53,7 +54,7 @@ class ErrorResponseFactoryUnitTest {
             @Override public long pageSizeWarningBytes() { return 2097152L; }
             @Override public java.util.Optional<java.util.List<String>> ssrExcludePaths() { return java.util.Optional.empty(); }
             @Override public boolean useQute() { return false; }
-            @Override public boolean errorDetailsEnabled() { return true; }
+            @Override public boolean errorDetailsEnabled() { return errorDetailsEnabled; }
             @Override public boolean templateCacheEnabled() { return true; }
             @Override public boolean conventionRoutingEnabled() { return false; }
             @Override public java.util.Optional<String> conventionRoutingPrefix() { return java.util.Optional.empty(); }
@@ -85,7 +86,7 @@ class ErrorResponseFactoryUnitTest {
 
     @Test
     void returnsErrorPageWithConfiguredStatusWithoutMapper() {
-        var factory = factory(500, "ErrorPage", "v1.0.0");
+        var factory = factory(500, "ErrorPage", "v1.0.0", true);
         var response = factory.handle(new RuntimeException("boom"));
 
         assertThat(response.getStatus()).isEqualTo(500);
@@ -101,7 +102,7 @@ class ErrorResponseFactoryUnitTest {
 
     @Test
     void usesExplicitStatusForWebApplicationExceptions() {
-        var factory = factory(500, "ErrorPage", "v1.0.0");
+        var factory = factory(500, "ErrorPage", "v1.0.0", true);
         var response = factory.handle(new IllegalStateException("forbidden"), 403);
 
         assertThat(response.getStatus()).isEqualTo(403);
@@ -113,7 +114,7 @@ class ErrorResponseFactoryUnitTest {
     @Test
     void usesRegisteredMapperWhenResolvable() {
         var mapper = (ErrorMapper) error -> Response.status(500).entity("custom").build();
-        var base = factory(500, "ErrorPage", "v1.0.0");
+        var base = factory(500, "ErrorPage", "v1.0.0", true);
         ErrorResponseFactory factory = new ErrorResponseFactory() {
             @Override
             public ErrorMapper resolveMapper() {
@@ -131,7 +132,7 @@ class ErrorResponseFactoryUnitTest {
 
     @Test
     void mapsBusinessExceptionsToSemanticStatuses() {
-        var factory = factory(500, "ErrorPage", "v1.0.0");
+        var factory = factory(500, "ErrorPage", "v1.0.0", true);
 
         assertThat(factory.statusFor(new IllegalArgumentException("bad")))
             .isEqualTo(400);
@@ -145,7 +146,7 @@ class ErrorResponseFactoryUnitTest {
 
     @Test
     void mapsCauseWhenWrapped() {
-        var factory = factory(500, "ErrorPage", "v1.0.0");
+        var factory = factory(500, "ErrorPage", "v1.0.0", true);
 
         assertThat(factory.statusFor(new RuntimeException(new IllegalArgumentException("bad"))))
             .isEqualTo(400);
@@ -153,11 +154,23 @@ class ErrorResponseFactoryUnitTest {
 
     @Test
     void fallsBackToConfiguredStatusForUnknownExceptions() {
-        var factory = factory(500, "ErrorPage", "v1.0.0");
+        var factory = factory(500, "ErrorPage", "v1.0.0", true);
 
         assertThat(factory.statusFor(new RuntimeException("boom"))).isEqualTo(500);
         assertThat(factory.statusFor(null)).isEqualTo(500);
         assertThat(factory.statusFor(new jakarta.validation.ConstraintViolationException("cve", Set.of())))
             .isEqualTo(500);
+    }
+
+    @Test
+    void errorDetailsAreHiddenByDefault() {
+        var factory = factory(500, "ErrorPage", "v1.0.0", false);
+
+        var response = factory.handle(new RuntimeException("boom"));
+
+        var entity = (Map<String, Object>) response.getEntity();
+        var props = (Map<String, Object>) entity.get("props");
+        assertThat(props).containsEntry("message", "Internal Server Error");
+        assertThat(props).doesNotContainValue("boom");
     }
 }

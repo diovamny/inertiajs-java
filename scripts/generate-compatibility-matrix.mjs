@@ -72,6 +72,9 @@ for (const e of entries) {
   if ((e.status === 'IMPLEMENTED' || e.status === 'IMPLEMENTADO') && !e.test_ref) {
     failures.push(`${e.id}: IMPLEMENTADO without test_ref`);
   }
+  if (e.test_ref && /\b[A-Za-z_]\w*\(\)/.test(e.test_ref)) {
+    failures.push(`${e.id}: test_ref cites an API method, not a test class: ${e.test_ref}`);
+  }
   if (!e.description || !e.section) failures.push(`${e.id}: missing description/section`);
 }
 if (failures.length > 0) {

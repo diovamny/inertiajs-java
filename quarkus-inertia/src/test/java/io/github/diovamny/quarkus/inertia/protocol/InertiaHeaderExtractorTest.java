@@ -31,4 +31,22 @@ class InertiaHeaderExtractorTest {
 
         assertThat(values).containsEntry("inertia-socket-id", "socket-7");
     }
+
+    @Test
+    void capturesScrollMergeIntentInRoutingContext() {
+        Map<String, Object> values = new HashMap<>();
+        RoutingContext rc = mock(RoutingContext.class);
+        when(rc.get(anyString())).thenAnswer(inv -> values.get(inv.getArgument(0)));
+        doAnswer(inv -> {
+            values.put(inv.getArgument(0), inv.getArgument(1));
+            return rc;
+        }).when(rc).put(anyString(), org.mockito.ArgumentMatchers.any());
+
+        var headers = Map.of(
+            "X-Inertia", "true",
+            "X-Inertia-Infinite-Scroll-Merge-Intent", "prepend");
+        new InertiaHeaderExtractor().extract(rc, null, "GET", "/users", headers::get);
+
+        assertThat(values).containsEntry("inertia-scroll-merge-intent", "prepend");
+    }
 }

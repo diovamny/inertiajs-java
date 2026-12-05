@@ -79,6 +79,7 @@ class ValidationIntegrationTest {
                 .content("{\"name\":\"\"}"))
             .andExpect(status().isUnprocessableContent())
             .andExpect(header().string("Precognition", "true"))
+            .andExpect(header().string("Vary", org.hamcrest.Matchers.containsString("Precognition")))
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.errors.name").exists());
     }
@@ -105,7 +106,8 @@ class ValidationIntegrationTest {
                 .content("{\"name\":\"Ada\"}"))
             .andExpect(status().isNoContent())
             .andExpect(header().string("Precognition", "true"))
-            .andExpect(header().string("Precognition-Success", "true"));
+            .andExpect(header().string("Precognition-Success", "true"))
+            .andExpect(header().string("Vary", org.hamcrest.Matchers.containsString("Precognition")));
     }
 
     @Test
