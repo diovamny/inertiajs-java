@@ -99,7 +99,7 @@ the trusted server boundary. See [SSR](/guide/ssr#trust-boundary).
 | DevTools server endpoints | Not supported | ADR-007 |
 | Server-side frontend state | Out of scope | Client responsibility |
 | Automatic JPA entity filtering | Not implemented | Diagnostic guardrails instead: `inertia.guardrails.jpa.mode` |
-| PIT mutation gate on Windows | Not blocking locally | Runs on Linux CI |
+| Full PIT mutation gate | CI gate (runtime cost) | Passed at 45% mutation / 65% line on Linux CI for `0.0.7` |
 | Remote SSR without allowlist | Rejected at startup | Security policy |
 | `data-page` on the mount div | Rejected | v3 contract |
 

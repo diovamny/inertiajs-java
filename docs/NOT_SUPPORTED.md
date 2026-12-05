@@ -64,6 +64,7 @@ v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
 - **Remote SSR sidecars**: supported only with explicit validation
   (`SsrEndpointPolicy`, fail-fast at startup); default posture is
   `localhost` (see `ssr-setup.md#trust-boundary`).
-- **PIT mutation gate on Windows dev machines**: the PIT coverage minion
-  aborts locally on some Windows setups; the release gate runs it blocking on Linux CI
-  with SBOM generated per release.
+- **PIT mutation gate**: full-reactor mutation analysis is a CI gate, not a
+  local one — it exceeds a local workstation's practical runtime. For `0.0.7`
+  it ran blocking on Linux CI at 45% mutation / 65% line and passed. `@QuarkusTest`
+  classes stay excluded for runtime/CI cost, not technical impossibility.

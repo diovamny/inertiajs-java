@@ -20,8 +20,18 @@ affect application code and documentation.
 - The same Live Props Playwright scenario now runs on Vue, React and Svelte
   across Spring MVC, Quarkus REST and Quarkus Reactive.
 
+### Changed
+
+- Quality gates held at 45% mutation / 65% line: the full PIT gate passed in CI
+  and Quarkus JaCoCo measured 74.11% (floor 70%). The conformance matrix stays
+  at 79/79 contracts and 99/99 official-client interop cells.
+
 ### Fixed
 
+- `ProvidesInertiaProperties` resolves recursively in maps, lists, arrays and
+  suppliers in both adapters, with cycle protection and unified error handling.
+- Flash survives `location()`, precognition validate-only and 304 responses;
+  per-request history flags and `X-Socket-Id` are now verified over HTTP.
 - v3.11 interoperability: `serverHead` HTML strings, `QUERY` 303 redirects,
   `X-Socket-Id`, encrypted-private Live Props channels and parameterized names.
 - JPA guardrail timing is now identical in Spring and Quarkus; recursive
