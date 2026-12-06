@@ -347,7 +347,7 @@ export default withMermaid(
       footer: {
         message:
           'Released under the MIT License. '
-          + 'Inertia.js v3 protocol · 11 TCK suites · 69/69 contracts.',
+          + 'Inertia.js v3 protocol · 11 TCK suites · 79/79 contracts.',
         copyright: 'Copyright © 2026 diovamny',
       },
       lastUpdatedText: 'Last updated',

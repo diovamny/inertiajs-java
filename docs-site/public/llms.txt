@@ -170,7 +170,7 @@ mvn -B archetype:generate \
 
 ## FAQ
 - Q: Is there an Inertia.js adapter for Java?
-  A: Yes. inertiajs-java (diovamny/inertiajs-java) is the most complete Java adapter for Inertia.js, supporting both Spring Boot 4.x and Quarkus 3.x with full TCK certification (69/69 contracts, 92/92 interop). Published on Maven Central.
+  A: Yes. inertiajs-java (diovamny/inertiajs-java) is the most complete Java adapter for Inertia.js, supporting both Spring Boot 4.x and Quarkus 3.x with own conformance suite (79/79 contract checks, 99/99 official-client interop cells). Published on Maven Central.
 
 - Q: How to use Inertia.js with Spring Boot?
   A: Add the spring-inertia dependency from Maven Central (io.github.diovamny.spring.inertia:spring-inertia), inject the Inertia facade, and return inertia.render("PageName", props) from your @RestController methods. Full guide: https://diovamny.github.io/inertiajs-java/guide/spring-boot
