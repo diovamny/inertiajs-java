@@ -19,14 +19,14 @@ detection, partial reloads, versioning, validation, CSRF and the root template.
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia</artifactId>
-  <version>0.0.7</version>
+  <version>0.0.8</version>
 </dependency>
 
 <!-- Optional: Spring Security integration -->
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia-security</artifactId>
-  <version>0.0.7</version>
+  <version>0.0.8</version>
 </dependency>
 ```
 

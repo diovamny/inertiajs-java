@@ -1,6 +1,6 @@
 # Inertia v3 Conformance Matrix
 
-**Date:** 2026-12-01
+**Date:** 2026-12-06
 **Scope:** Spring Boot Inertia.js v3 Adapter & Quarkus Inertia.js v3 Adapter
 **Reference:** [Inertia v3 Protocol](https://inertiajs.com/docs/v3/core-concepts/the-protocol)
 **Source of truth:** [`specs/inertia-v3-compliance.yaml`](../specs/inertia-v3-compliance.yaml) + [`specs/e2e-compliance.yaml`](../specs/e2e-compliance.yaml) — this file is GENERATED, do not edit by hand (see `scripts/generate-compatibility-matrix.mjs`).

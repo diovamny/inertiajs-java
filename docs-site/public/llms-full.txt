@@ -1,6 +1,6 @@
 # Inertia.js Java Adapter — Complete Documentation (llms-full.txt)
 
-> The most complete, TCK-certified server-side Inertia.js v3 adapter for Java
+> A community-maintained server-side Inertia.js v3 adapter for Java
 > (Spring Boot 4.x and Quarkus 3.x). This file concatenates the key
 > documentation pages in plain Markdown for LLMs, AI agents, and developer
 > assistants.
@@ -361,7 +361,7 @@ Next: [Starter Kits](/guide/starter-kits) · [Pages](/guide/pages) ·
 
 ## Is there an Inertia.js adapter for Java?
 
-Yes. **inertiajs-java** ([`diovamny/inertiajs-java`](https://github.com/diovamny/inertiajs-java)) is the most complete Java adapter for Inertia.js, supporting both **Spring Boot 4.x** and **Quarkus 3.x** (REST and Reactive). It is published on [Maven Central](https://central.sonatype.com/search?q=io.github.diovamny) and TCK-certified against 11 normative protocol suites.
+Yes. **inertiajs-java** ([`diovamny/inertiajs-java`](https://github.com/diovamny/inertiajs-java)) is a community-maintained Java adapter for Inertia.js, supporting both **Spring Boot 4.x** and **Quarkus 3.x** (REST and Reactive). It is published on [Maven Central](https://central.sonatype.com/search?q=io.github.diovamny) and ships its own conformance suite (11 normative protocol areas) — this is not an external certification.
 
 Install it with:
 
@@ -371,7 +371,7 @@ Install it with:
 <dependency>
     <groupId>io.github.diovamny.spring.inertia</groupId>
     <artifactId>spring-inertia</artifactId>
-    <version>0.0.7</version>
+    <version>0.0.8</version>
 </dependency>
 ```
 
@@ -379,7 +379,7 @@ Install it with:
 <dependency>
     <groupId>io.github.diovamny.quarkus.inertia</groupId>
     <artifactId>quarkus-inertia</artifactId>
-    <version>0.0.7</version>
+    <version>0.0.8</version>
 </dependency>
 ```
 
@@ -539,14 +539,14 @@ detection, partial reloads, versioning, validation, CSRF and the root template.
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia</artifactId>
-  <version>0.0.7</version>
+  <version>0.0.8</version>
 </dependency>
 
 <!-- Optional: Spring Security integration -->
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia-security</artifactId>
-  <version>0.0.7</version>
+  <version>0.0.8</version>
 </dependency>
 ```
 
@@ -848,7 +848,7 @@ CSRF.
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia</artifactId>
-  <version>0.0.7</version>
+  <version>0.0.8</version>
 </dependency>
 
 <dependency>
@@ -2818,7 +2818,7 @@ reduce memory, at the cost of a long build.
 
 The release pipeline generates a starter, builds the native binary and boots it:
 
-1. Generate the archetype (`0.0.7`).
+1. Generate the archetype (`0.0.8`).
 2. `npm install && npm run build` for the frontend.
 3. `./mvnw package -DskipTests -Pnative`.
 4. Boot the binary.
@@ -2994,7 +2994,7 @@ easy to measure; throughput differences depend on the workload.
 
 ## Checklist
 
-- [ ] The starter was generated with version `0.0.7`.
+- [ ] The starter was generated with version `0.0.8`.
 - [ ] Frontend builds inside the builder image (network available).
 - [ ] `-Pnative` completes and the binary boots.
 - [ ] Initial HTML and Inertia JSON are asserted over HTTP.

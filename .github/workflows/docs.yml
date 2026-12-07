@@ -7,6 +7,10 @@ on:
     tags: [ 'v*' ]
     paths:
       - 'docs-site/**'
+      - 'docs/**'
+      - 'specs/**'
+      - 'scripts/generate-*.mjs'
+      - 'scripts/check-*.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/docs.yml'
@@ -14,6 +18,10 @@ on:
     branches: [ main ]
     paths:
       - 'docs-site/**'
+      - 'docs/**'
+      - 'specs/**'
+      - 'scripts/generate-*.mjs'
+      - 'scripts/check-*.mjs'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -41,6 +49,13 @@ jobs:
 
       - name: Install Node dependencies
         run: npm ci
+
+      - name: Verify generated docs are current
+        # Regenerate the AI corpus and fail on drift before building.
+        run: |
+          node scripts/generate-llms-full.mjs
+          git diff --exit-code docs-site/public/llms-full.txt
+          node scripts/check-forbidden-claims.mjs
 
       - name: Build docs site
         run: npm run docs:build

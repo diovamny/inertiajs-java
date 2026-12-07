@@ -40,8 +40,17 @@ jobs:
         run: node scripts/check-conformance-matrix.mjs
 
       - name: Verify single-source version
-        # Fails when version.properties, poms, README, CHANGELOG or ROADMAP disagree.
+        # Fails when version.properties, poms, README, CHANGELOG or ROADMAP disagree,
+        # and validates the release-gate policy structurally.
         run: node scripts/check-versions.mjs
+
+      - name: Verify version/claims guards and script units
+        # Rejects stray previous-version references and unprovable
+        # certification/"most complete" claims, and unit-tests the guards.
+        run: |
+          node --test scripts/lib/*.test.mjs
+          node scripts/check-current-version-refs.mjs
+          node scripts/check-forbidden-claims.mjs
 
       - name: Verify pinned official clients
         # Fails unless every template + demo package.json declares exactly
@@ -54,6 +63,13 @@ jobs:
         run: |
           node scripts/generate-compatibility-matrix.mjs
           git diff --exit-code docs/protocol-compatibility.md
+
+      - name: Verify generated docs artifacts
+        # llms-full.txt is generated from the documentation pages; a stale copy
+        # means the site content and the AI corpus have drifted.
+        run: |
+          node scripts/generate-llms-full.mjs
+          git diff --exit-code docs-site/public/llms-full.txt
 
       - name: Verify PIT exclusions cover all @QuarkusTest classes
         # @QuarkusTest boots the container per minion, so it stays out of PIT
@@ -274,7 +290,7 @@ jobs:
           cache: maven
 
       - name: Install adapters (resolve locally, not from Central)
-        # Same as e2e job: demos need inertia-parent/adapters 0.0.7 installed,
+        # Same as e2e job: demos need inertia-parent/adapters 0.0.8 installed,
         # otherwise the job only passes on a warm Maven cache.
         run: ./mvnw -B -q -DskipTests install
 
@@ -417,12 +433,12 @@ jobs:
           -DarchetypeCatalog=local
           -DarchetypeGroupId=io.github.diovamny
           -DarchetypeArtifactId=${{ matrix.archetype }}
-          -DarchetypeVersion=0.0.7
+          -DarchetypeVersion=0.0.8
           -DgroupId=com.acme
           -DartifactId=hello-inertia
           -Dpackage=com.acme.hello
           -DappName="Hello Inertia"
-          -DinertiaAdapterVersion=0.0.7
+          -DinertiaAdapterVersion=0.0.8
           -DjavaVersion=21
           -DframeworkVersion=${{ matrix.framework-version }}
         working-directory: /tmp
@@ -731,7 +747,7 @@ jobs:
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
       - name: Install adapters (resolve locally, not from Central)
-        # Demos resolve inertia-parent/adapters 0.0.7, which are not published
+        # Demos resolve inertia-parent/adapters 0.0.8, which are not published
         # to Central yet; install the current reactor first (same as examples
         # job). Without this the job only passes on a warm Maven cache.
         run: ./mvnw -B -q -DskipTests install
@@ -861,12 +877,12 @@ jobs:
           -DarchetypeCatalog=local
           -DarchetypeGroupId=io.github.diovamny
           -DarchetypeArtifactId=${{ matrix.archetype }}
-          -DarchetypeVersion=0.0.7
+          -DarchetypeVersion=0.0.8
           -DgroupId=com.acme
           -DartifactId=hello-inertia
           -Dpackage=com.acme.hello
           -DappName="Hello Inertia"
-          -DinertiaAdapterVersion=0.0.7
+          -DinertiaAdapterVersion=0.0.8
           -DjavaVersion=21
           -DframeworkVersion=${{ matrix.framework-version }}
         working-directory: /tmp

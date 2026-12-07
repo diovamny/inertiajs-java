@@ -25,7 +25,7 @@ const pages = [
 
 const header = `# Inertia.js Java Adapter — Complete Documentation (llms-full.txt)
 
-> The most complete, TCK-certified server-side Inertia.js v3 adapter for Java
+> A community-maintained server-side Inertia.js v3 adapter for Java
 > (Spring Boot 4.x and Quarkus 3.x). This file concatenates the key
 > documentation pages in plain Markdown for LLMs, AI agents, and developer
 > assistants.

@@ -3,7 +3,7 @@ layout: home
 hero:
   name: Inertia.js Java
   text: Build single-page apps with Vue, React or Svelte — without writing a REST API.
-  tagline: v0.0.7 · JDK 21+ · Spring Boot 4.1 & Quarkus 3.40 · C100 79/79 · I100 99/99
+  tagline: v0.0.8 · JDK 21+ · Spring Boot 4.1 & Quarkus 3.40 · C100/I100 generated from specs
   actions:
     - theme: brand
       text: Get Started
@@ -205,7 +205,7 @@ export default function Index({ contacts }: { contacts: Contact[] }) {
 mvn -B archetype:generate \
   -DarchetypeGroupId=io.github.diovamny \
   -DarchetypeArtifactId=inertia-spring-vue-archetype \
-  -DarchetypeVersion=0.0.7 \
+  -DarchetypeVersion=0.0.8 \
   -DgroupId=com.example \
   -DartifactId=hello-inertia \
   -Dpackage=com.example.hello
@@ -226,21 +226,22 @@ variants use `-react-archetype` and `-svelte-archetype`.
 
 <div class="home-section">
 
-## What's new in 0.0.7
+## What's new in 0.0.8
 
-- **Unified CSRF posture** — non-Inertia state-changing requests pass through on
-  Spring MVC, Quarkus REST and Quarkus Reactive; `reject-419` is opt-in.
-- **JPA prop guardrails** — detect lazy cascades and accidental leaks with
-  `inertia.guardrails.jpa.mode=warn|error|disabled`, fail-fast mode and OSIV
-  startup diagnostics. See [Security](/guide/security).
-- **Page-size early warning** — monitor response payloads with
-  `inertia.page-size-warning-bytes` and dev `X-Inertia-Page-Bytes` headers.
-- **v3-only root template validation** — legacy `<div data-page>` fails fast at
-  render time with `InertiaLegacyTemplateException`.
-- **Precognition conformance** — normative protocol section (`PROTO-PRE-01..06`)
-  verified across all transports. See [Precognition](/guide/precognition).
-- **Live Props across 9 cells** — verified on Vue, React and Svelte across
-  Spring MVC, Quarkus REST and Quarkus Reactive.
+- **Fail-closed URL handling** — scheme-relative, backslash, control and
+  non-HTTP(S) redirect destinations are rejected; only validated absolute
+  HTTP(S) externals use `409 + X-Inertia-Location`.
+- **Correct redirect precedence** — external destination first, then
+  `301/302 → 303` for `PUT/PATCH/DELETE/QUERY`, then same-origin fragments;
+  `307/308` stay intact.
+- **Flash preserved on `409`, `304`, `location()` and empty `200`** — proven by
+  real drain-and-restore regression tests per transport.
+- **Partial filtering inside lists** — stable indices, explicit `SKIP`
+  placeholders, safe primitive-array materialization and consistent `except`.
+- **Live Props consistency** — one `LivePropSelection`, `live + merge/scroll`
+  rejected in both orders, extensible channel types with JSON-safe `params`.
+- **Generated evidence** — C100/I100 derived from real JUnit/Playwright reports
+  for the exact SHA; BigInt now covered on Quarkus Reactive too.
 
 <div class="pill-row">
   <span class="pill">Java 21+</span>

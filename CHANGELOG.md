@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.0.8
+
+### Fixed
+
+- Fail-closed `UrlIdentity`: scheme-relative (`//host`), backslash, control/whitespace,
+  malformed and non-HTTP(S) destinations are rejected; only validated absolute
+  HTTP(S) externals follow the `409 + X-Inertia-Location` flow.
+- Redirect precedence for Inertia requests: external destination first, then `301/302 → 303`
+  for `PUT/PATCH/DELETE/QUERY`, then same-origin fragments; `307/308` stay intact.
+- Flash is preserved through version-mismatch `409`, `304`, `location()` and empty `200`
+  responses after a drained snapshot, with per-transport regression tests.
+- Spring `ErrorResponseFactory` only forces Inertia JSON/headers for Inertia requests;
+  non-Inertia requests keep standard negotiation. The server version comes from
+  `VersionProvider`, never from the client `X-Inertia-Version` header.
+- Partial filtering inside Java `List`/arrays keeps length and stable indices with an
+  explicit `SKIP` placeholder (real `null` values are preserved); primitive arrays are
+  materialized safely; `except` and `AlwaysProp` behave consistently at depth.
+
+### Changed
+
+- `HttpMethodSemantics`: `QUERY` is safe/idempotent and excluded from `isStateChanging`;
+  it still participates in `requiresSeeOther` and validation-carrying rules per RFC 10008.
+- Live Props share one `LivePropSelection`; `live` combined with `merge`, `prepend`,
+  `deepMerge`, `matchOn`, `mergeable/applyMergePlan` or `scroll` is rejected in both
+  call orders (`live + deferred` remains valid).
+- `LiveChannel` accepts the four standard types plus non-empty custom types and optional
+  JSON-safe `params`; `LivePropListener`/`LivePropMetadata` validate channels, events and
+  resolvers with defensive immutable copies.
+- Metadata: lazy `optional(...)` suppliers, `except-once` only on full navigation,
+  Laravel `3.8.0`-aligned `liveProps` on partial reloads, `camelizeProps` path mapping,
+  optional strict `VersionPolicy`, and dotted/indexed `InertiaPage.hasProp` in both adapters.
+
+### Added
+
+- BigInt evidence for Quarkus Reactive, closing the three-transport C100 gap.
+- Generated C100/I100 manifest from real JUnit/Playwright reports for the exact SHA,
+  with fail-closed handling of skipped/not-run cells and explicit `N/A` rationale.
+- Upstream adapter baseline (Laravel `3.8.0`, Rails `3.24.0`, `@inertiajs/* 3.11.0`),
+  `docs/OFFICIAL_READINESS.md` and `docs/release-0.0.8-evidence.md`.
+- Reproducible version gates: strict `release-0.0.8` branch grammar, current-version
+  reference guard, and `docs/release-gates.yml` validated by `verify:metadata`.
+
+### Notes
+
+- Live Props server-to-broker E2E is not claimed in `0.0.8`
+  (`live_props_broker_e2e_claim: false`); the typed API and wire metadata are covered by
+  unit/wire tests and the broker/publisher remain application responsibilities.
+- DevTools Server Protocol remains out of scope (ADR 007).
+
 ## 0.0.7
 
 ### Added

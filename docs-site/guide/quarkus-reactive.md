@@ -5,7 +5,7 @@ programming model: `@RouteBase` and `@Route` on a CDI bean, with handlers
 running on the Vert.x event loop. The Inertia contract is identical to Spring
 MVC and Quarkus REST — the transport differs, not the protocol.
 
-Reactive Routes are a **stable** target in 0.0.7. They are covered by the same
+Reactive Routes are a **stable** target (stable since 0.0.7). They are covered by the same
 TCK suites, the same validation bags and the same CSRF rules as the other two
 transports.
 
@@ -26,7 +26,7 @@ request regardless of how the route was registered.
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia</artifactId>
-  <version>0.0.7</version>
+  <version>0.0.8</version>
 </dependency>
 
 <dependency>

@@ -7,7 +7,7 @@ description: "Common questions about using Inertia.js with Java, Spring Boot, an
 
 ## Is there an Inertia.js adapter for Java?
 
-Yes. **inertiajs-java** ([`diovamny/inertiajs-java`](https://github.com/diovamny/inertiajs-java)) is the most complete Java adapter for Inertia.js, supporting both **Spring Boot 4.x** and **Quarkus 3.x** (REST and Reactive). It is published on [Maven Central](https://central.sonatype.com/search?q=io.github.diovamny) and TCK-certified against 11 normative protocol suites.
+Yes. **inertiajs-java** ([`diovamny/inertiajs-java`](https://github.com/diovamny/inertiajs-java)) is a community-maintained Java adapter for Inertia.js, supporting both **Spring Boot 4.x** and **Quarkus 3.x** (REST and Reactive). It is published on [Maven Central](https://central.sonatype.com/search?q=io.github.diovamny) and ships its own conformance suite (11 normative protocol areas) — this is not an external certification.
 
 Install it with:
 
@@ -17,7 +17,7 @@ Install it with:
 <dependency>
     <groupId>io.github.diovamny.spring.inertia</groupId>
     <artifactId>spring-inertia</artifactId>
-    <version>0.0.7</version>
+    <version>0.0.8</version>
 </dependency>
 ```
 
@@ -25,7 +25,7 @@ Install it with:
 <dependency>
     <groupId>io.github.diovamny.quarkus.inertia</groupId>
     <artifactId>quarkus-inertia</artifactId>
-    <version>0.0.7</version>
+    <version>0.0.8</version>
 </dependency>
 ```
 

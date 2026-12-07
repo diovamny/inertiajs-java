@@ -16,7 +16,7 @@ Visit [Web Inertia Java Adapters](https://diovamny.github.io/inertiajs-java/)
 
 ## What is Inertia.js Java?
 
-**Inertia.js Java** (`diovamny/inertiajs-java`) is the most complete, protocol-certified server-side adapter for [Inertia.js v3](https://inertiajs.com/) on the JVM. It provides first-class integration with **Spring Boot 4.x** and **Quarkus 3.x** (REST and Reactive), letting you build modern single-page applications with **Vue 3**, **React 19**, or **Svelte 5** without writing a REST API.
+**Inertia.js Java** (`diovamny/inertiajs-java`) is a community-maintained server-side adapter for [Inertia.js v3](https://inertiajs.com/) on the JVM. It provides first-class integration with **Spring Boot 4.x** and **Quarkus 3.x** (REST and Reactive), letting you build modern single-page applications with **Vue 3**, **React 19**, or **Svelte 5** without writing a REST API.
 
 **Key facts:**
 - 📦 Published on [Maven Central](https://central.sonatype.com/search?q=io.github.diovamny): `spring-inertia` & `quarkus-inertia`
@@ -61,7 +61,7 @@ React and Svelte on all three transports through public probe fixtures.
 
 | inertiajs-java | Inertia.js client | Spring Boot | Quarkus | Java | Node.js (SSR) |
 |---|---|---|---|---|---|
-| 0.0.7 | 3.11.0 (pinned) | 4.1.x | 3.40.x | 21+ | 20+ |
+| 0.0.8 | 3.11.0 (pinned) | 4.1.x | 3.40.x | 21+ | 20+ |
 
 ## Your controllers. Your routes. Modern components.
 
@@ -374,7 +374,7 @@ sessions and validation on the server.
 <dependency>
       <groupId>io.github.diovamny.spring.inertia</groupId>
       <artifactId>spring-inertia</artifactId>
-      <version>0.0.7</version>
+      <version>0.0.8</version>
 </dependency>
 ```
 
@@ -382,7 +382,7 @@ sessions and validation on the server.
 <dependency>
       <groupId>io.github.diovamny.quarkus.inertia</groupId>
       <artifactId>quarkus-inertia</artifactId>
-      <version>0.0.7</version>
+      <version>0.0.8</version>
 </dependency>
 ```
 
@@ -421,7 +421,7 @@ React 19, TypeScript, Vite, tests and an optional native `Dockerfile`:
 
 | Starter | Command |
 |---|---|
-| Spring Boot + Vue 3 | `mvn -B archetype:generate -DarchetypeGroupId=io.github.diovamny -DarchetypeArtifactId=inertia-spring-vue-archetype -DarchetypeVersion=0.0.7 -DgroupId=com.example -DartifactId=hello-inertia -Dpackage=com.example.hello` |
+| Spring Boot + Vue 3 | `mvn -B archetype:generate -DarchetypeGroupId=io.github.diovamny -DarchetypeArtifactId=inertia-spring-vue-archetype -DarchetypeVersion=0.0.8 -DgroupId=com.example -DartifactId=hello-inertia -Dpackage=com.example.hello` |
 | Spring Boot + React 19 | Same with `-DarchetypeArtifactId=inertia-spring-react-archetype` |
 | Spring Boot + Svelte 5 | Same with `-DarchetypeArtifactId=inertia-spring-svelte-archetype` |
 | Quarkus + Vue 3 | Same with `-DarchetypeArtifactId=inertia-quarkus-vue-archetype` |
@@ -458,7 +458,7 @@ linked row-by-row to contract tests that CI verifies on every push.
 See the [full FAQ](https://diovamny.github.io/inertiajs-java/guide/faq) for installation, validation, SSR, GraalVM and migration questions.
 
 ### Is there an Inertia.js adapter for Java?
-Yes. **inertiajs-java** (`diovamny/inertiajs-java`) is the most complete, protocol-certified Java adapter for Inertia.js, supporting both **Spring Boot 4.x** and **Quarkus 3.x**. Published on Maven Central:
+Yes. **inertiajs-java** (`diovamny/inertiajs-java`) is a community-maintained Java adapter for Inertia.js, supporting both **Spring Boot 4.x** and **Quarkus 3.x**. Published on Maven Central:
 - Spring Boot: `io.github.diovamny.spring.inertia:spring-inertia`
 - Quarkus: `io.github.diovamny.quarkus.inertia:quarkus-inertia`
 

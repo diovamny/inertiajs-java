@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
+import { parseReleaseBranch } from './lib/version-label.mjs';
+import { parseReleaseGates, validateReleaseGates } from './lib/release-gates.mjs';
+
 // Single-source version check (PLAN v4 §3.1 / H4 / Audit Remediation 0.0.7).
 // Fails when version.properties, root pom, module parents, archetypes,
 // workflows, examples, specs, policies, README, CHANGELOG or ROADMAP disagree.
@@ -29,8 +32,12 @@ try {
     branch = execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   }
   if (branch.startsWith('release-')) {
-    const branchVersion = branch.replace(/^release-/, '').replace(/^v/, '');
-    if (branchVersion !== expected) {
+    // Canonical grammar: release-<major>.<minor>.<patch>. Variants such as
+    // release-v.0.0.8 or release-.0.0.8 are rejected, never normalized.
+    const branchVersion = parseReleaseBranch(branch);
+    if (branchVersion === null) {
+      fail(`Git branch "${branch}" is not a canonical release branch (expected release-<major>.<minor>.<patch>)`);
+    } else if (branchVersion !== expected) {
       fail(`Git branch "${branch}" disagrees with expected version "${expected}"`);
     } else {
       ok(`Git branch "${branch}" matches release version`);
@@ -131,6 +138,7 @@ const examplePoms = [
   'examples/quarkus/pingcrm-react/pom.xml',
   'examples/quarkus/demo-app/pom.xml',
   'examples/quarkus/kitchen-sink/pom.xml',
+  'examples/quarkus/quarkus-pingcrm-svelte/pom.xml',
 ];
 for (const rel of examplePoms) {
   const text = read(rel);
@@ -202,6 +210,45 @@ const notSupported = read('docs/NOT_SUPPORTED.md');
 if (!notSupported.includes(`Honest scope for \`${expected}\``)) {
   fail(`docs/NOT_SUPPORTED.md: missing "Honest scope for \`${expected}\`"`);
 } else ok('docs/NOT_SUPPORTED.md honest scope');
+
+// 10. Root package.json is a private tooling workspace, not a Maven artifact.
+// It deliberately stays at 1.0.0 and must never be bumped as the adapter version.
+const pkg = JSON.parse(read('package.json'));
+if (pkg.private !== true) {
+  fail('package.json: root workspace must be "private": true');
+} else if (pkg.version !== '1.0.0') {
+  fail(`package.json: root workspace version must stay "1.0.0" (got "${pkg.version}")`);
+} else ok('package.json private tooling workspace (1.0.0)');
+
+// 11. Current-version surfaces that are easy to forget.
+const docsIndex = read('docs-site/index.md');
+if (!docsIndex.includes(`tagline: v${expected} `)) {
+  fail(`docs-site/index.md: hero tagline must reference v${expected}`);
+} else ok('docs-site/index.md hero tagline');
+
+const llms = read('docs-site/public/llms.txt');
+if (!llms.includes(`Current version: ${expected}`)) {
+  fail(`docs-site/public/llms.txt: missing "Current version: ${expected}"`);
+} else ok('docs-site/public/llms.txt current version');
+
+// 12. Release-gate policy parsed structurally (fail-closed on typos/contradictions).
+let gates;
+try {
+  gates = parseReleaseGates(read('docs/release-gates.yml'));
+} catch (error) {
+  fail(`docs/release-gates.yml: could not be parsed (${error.message})`);
+}
+if (gates !== undefined) {
+  const workflowFiles = fs
+    .readdirSync(path.join(root, '.github', 'workflows'))
+    .filter((name) => /\.ya?ml$/.test(name));
+  const gateProblems = validateReleaseGates(gates, {
+    expectedVersion: expected,
+    requiredWorkflowFiles: workflowFiles,
+  });
+  if (gateProblems.length > 0) gateProblems.forEach(fail);
+  else ok('docs/release-gates.yml policy');
+}
 
 if (failures.length > 0) {
   console.error('Version check FAILED:');

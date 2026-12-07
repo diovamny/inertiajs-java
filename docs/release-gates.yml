@@ -1,0 +1,44 @@
+# Versioned release-gate policy for the Inertia.js Java adapters.
+#
+# Consumed by scripts/check-versions.mjs (`npm run verify:metadata`) and by the
+# release workflow. Edit deliberately: every check listed as required must be
+# produced by the referenced workflow for the exact release SHA.
+schema_version: 1
+project_version: 0.0.8
+live_props_broker_e2e_claim: false
+required_checks:
+  - name: Java 21 / unit + quality
+    workflow: ci.yml
+    match: exact
+  - name: Java 25 / unit + quality
+    workflow: ci.yml
+    match: exact
+  - name: OWASP Dependency Check (fail-closed)
+    workflow: ci.yml
+    match: exact
+  - name: Demo smoke tests
+    workflow: ci.yml
+    match: exact
+  - name: E2E contracts
+    workflow: ci.yml
+    match: prefix
+  - name: SSR E2E
+    workflow: ci.yml
+    match: prefix
+  - name: Clean checkout
+    workflow: ci.yml
+    match: prefix
+  - name: Quarkus starter native build + HTTP smoke
+    workflow: native-tests.yml
+    match: exact
+  - name: Spring starter native build + HTTP smoke
+    workflow: native-tests.yml
+    match: exact
+  - name: Build VitePress site
+    workflow: docs.yml
+    match: exact
+optional_checks:
+  - name: live-props-broker-real
+    workflow: ci.yml
+    match: prefix
+    required_when_claim: true

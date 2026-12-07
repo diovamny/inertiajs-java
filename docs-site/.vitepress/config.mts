@@ -13,7 +13,7 @@ const FAQ_SCHEMA = {
       acceptedAnswer: {
         '@type': 'Answer',
         text:
-          'Yes. inertiajs-java (diovamny/inertiajs-java) is the most complete '
+          'Yes. inertiajs-java (diovamny/inertiajs-java) is a community-maintained '
           + 'Java adapter for Inertia.js, supporting both Spring Boot 4.x and '
           + 'Quarkus 3.x. It is published on Maven Central as '
           + 'io.github.diovamny.spring.inertia:spring-inertia and '
@@ -89,7 +89,7 @@ export default withMermaid(
     title: 'Inertia.js Java',
     titleTemplate: ':title | Inertia.js Java Adapter',
     description:
-      'Inertia.js Java Adapter — the TCK-certified server-side Inertia.js v3 adapter for Spring Boot and Quarkus. Build modern Vue, React, and Svelte single-page apps without a REST API.',
+      'Inertia.js Java Adapter — a community-maintained server-side Inertia.js v3 adapter for Spring Boot and Quarkus. Build modern Vue, React, and Svelte single-page apps without a REST API.',
     base: '/inertiajs-java/',
     lang: 'en-US',
     lastUpdated: true,
@@ -132,7 +132,7 @@ export default withMermaid(
           property: 'og:description',
           content:
             'Build modern Vue, React, and Svelte SPAs with Java. '
-            + 'TCK-certified Inertia.js v3 adapter for Spring Boot and Quarkus. '
+            + 'Community-maintained Inertia.js v3 adapter with its own conformance suite. '
             + 'GraalVM Native Image ready. Published on Maven Central.',
         },
       ],
@@ -150,7 +150,7 @@ export default withMermaid(
         {
           name: 'twitter:description',
           content:
-            'TCK-certified Inertia.js v3 server-side adapter for Java. '
+            'Community-maintained Inertia.js v3 server-side adapter for Java. '
             + 'Spring Boot 4.x, Quarkus 3.x, Vue, React, Svelte.',
         },
       ],
@@ -168,7 +168,7 @@ export default withMermaid(
             'Inertia.js Java Adapter for Spring Boot and Quarkus',
           ],
           description:
-            'The most complete, TCK-certified server-side Inertia.js v3 '
+            'A community-maintained server-side Inertia.js v3 '
             + 'adapter for Java (Spring Boot 4.x and Quarkus 3.x). Build '
             + 'Vue, React, and Svelte single-page applications without a '
             + 'REST API.',

@@ -1,6 +1,6 @@
 # What is NOT supported (yet) and why
 
-Honest scope for `0.0.7` (branch `release-0.0.7`). Each item links its tracking row in
+Honest scope for `0.0.8` (branch `release-0.0.8`). Each item links its tracking row in
 [`specs/inertia-v3-compliance.yaml`](../specs/inertia-v3-compliance.yaml)
 or its release task. Policy: [`COMPATIBILITY_POLICY.md`](COMPATIBILITY_POLICY.md).
 v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
@@ -65,6 +65,6 @@ v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
   (`SsrEndpointPolicy`, fail-fast at startup); default posture is
   `localhost` (see `ssr-setup.md#trust-boundary`).
 - **PIT mutation gate**: full-reactor mutation analysis is a CI gate, not a
-  local one — it exceeds a local workstation's practical runtime. For `0.0.7`
+  local one — it exceeds a local workstation's practical runtime. For `0.0.8`
   it ran blocking on Linux CI at 45% mutation / 65% line and passed. `@QuarkusTest`
   classes stay excluded for runtime/CI cost, not technical impossibility.
