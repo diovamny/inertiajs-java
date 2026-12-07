@@ -112,7 +112,8 @@ public class PrecognitionExceptionMapper implements ExceptionMapper<ConstraintVi
         var referer = (String) InertiaContextLocals.get(ctx, "referer-url");
         var location = (referer != null && !referer.isBlank()) ? referer : "/";
         var method = (String) InertiaContextLocals.get(ctx, "request-method");
-        var nonGet = io.github.diovamny.inertia.core.protocol.StateChangingMethods.isStateChanging(method);
+        var nonGet = io.github.diovamny.inertia.core.protocol.HttpMethodSemantics
+            .supportsInertiaValidation(method);
         var status = nonGet ? Response.Status.SEE_OTHER : Response.Status.FOUND;
         return Response.status(status)
             .header("Location", location)

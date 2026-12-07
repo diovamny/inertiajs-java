@@ -14,10 +14,24 @@ import io.github.diovamny.quarkus.inertia.vertx.ReactiveResponseWriter;
 import java.util.Map;
 
 /**
- * Builds the redirect responses for Inertia visits: plain 302 redirects for
- * GET requests, 303 for non-GET, and 409 conflict responses
- * ({@code X-Inertia-Location}) when an external/full-page redirect is
- * requested from an Inertia client.
+ * Builds the redirect responses for Inertia visits. All status/shape
+ * decisions live in inertia-core ({@code UrlIdentity} +
+ * {@code RedirectClassifier}); this class only builds the JAX-RS response
+ * around that decision:
+ *
+ * <ul>
+ *   <li>plain {@code 302} for GET/HEAD; {@code 303} when the method requires
+ *       See Other ({@code PUT}, {@code PATCH}, {@code DELETE}, {@code QUERY})
+ *       or is a {@code POST} (historical policy)</li>
+ *   <li>validated external HTTP(S) redirects on an Inertia visit become
+ *       {@code 409 + X-Inertia-Location} for {@code 301}/{@code 302}/
+ *       {@code 303}; {@code 307}/{@code 308} stay intact</li>
+ *   <li>same-origin fragment redirects on an Inertia visit become
+ *       {@code 409 + X-Inertia-Redirect}</li>
+ *   <li>{@code location()} forces a full page load</li>
+ *   <li>invalid/unsafe targets fail closed with {@code 400} and are never
+ *       reflected in a header</li>
+ * </ul>
  *
  * <p>Precognition validate-only requests never receive a redirect: when the
  * request carries the {@code Precognition-Validate-Only} header (and the
@@ -65,29 +79,20 @@ public class RedirectProcessor {
      * @return the redirect or conflict response as a Uni
      */
     public Uni<Object> process(String url, boolean fullPage) {
-        return Uni.createFrom().deferred(() -> {
-            if (fullPage && isInertiaRequest()) {
-                return reactiveWriter.write(buildConflict(url, java.util.Map.of()));
-            }
-            return reactiveWriter.write(buildRedirect(url, isNonGetRequest(), java.util.Map.of()));
-        });
+        return Uni.createFrom().deferred(() -> reactiveWriter.write(
+            build(url, 302, java.util.Map.of(), fullPage)));
     }
 
     /**
-     * Redirect to a URL with extra headers; external URLs from an Inertia
-     * request produce a 409 conflict response.
+     * Redirect to a URL with extra headers.
      *
      * @param url     the target URL
      * @param headers additional response headers
      * @return the redirect or conflict response as a Uni
      */
     public Uni<Object> process(String url, Map<String, String> headers) {
-        return Uni.createFrom().deferred(() -> {
-            if (isInertiaRequest() && isExternal(url)) {
-                return reactiveWriter.write(buildConflict(url, headers));
-            }
-            return reactiveWriter.write(buildRedirect(url, isNonGetRequest(), headers));
-        });
+        return Uni.createFrom().deferred(() -> reactiveWriter.write(
+            build(url, 302, headers, false)));
     }
 
     /**
@@ -97,12 +102,8 @@ public class RedirectProcessor {
      * @return the redirect response as a Uni
      */
     public Uni<Object> external(String url) {
-        return Uni.createFrom().deferred(() -> {
-            if (isInertiaRequest() && isExternal(url)) {
-                return reactiveWriter.write(buildConflict(url, java.util.Map.of()));
-            }
-            return reactiveWriter.write(buildRedirect(url, isNonGetRequest(), java.util.Map.of()));
-        });
+        return Uni.createFrom().deferred(() -> reactiveWriter.write(
+            build(url, 302, java.util.Map.of(), false)));
     }
 
     /**
@@ -117,9 +118,7 @@ public class RedirectProcessor {
 
     /** Synchronous counterpart of {@link #location(String)}. */
     public Response locationSync(String url) {
-        return isInertiaRequest()
-            ? buildConflict(url, java.util.Map.of())
-            : buildRedirect(url, false, java.util.Map.of());
+        return build(url, 302, java.util.Map.of(), true);
     }
 
     /**
@@ -178,19 +177,10 @@ public class RedirectProcessor {
 
     private Uni<Object> back0(String fallback, int forcedStatus, Map<String, String> headers) {
         var effectiveFallback = (fallback != null && !fallback.isBlank()) ? fallback : "/";
-        final var url = io.github.diovamny.inertia.core.security.RedirectTargets.check(
-            io.github.diovamny.inertia.core.protocol.RedirectClassifier.refererOr(
-                getRefererUrl(), effectiveFallback));
-        if (forcedStatus > 0) {
-            return Uni.createFrom().deferred(() -> {
-                var builder = Response.status(forcedStatus)
-                    .header("Location", url)
-                    .header("Vary", "X-Inertia");
-                applyHeaders(builder, headers);
-                return reactiveWriter.write(builder.build());
-            });
-        }
-        return process(url, headers);
+        final var url = io.github.diovamny.inertia.core.protocol.RedirectClassifier.refererOr(
+            getRefererUrl(), effectiveFallback);
+        var status = forcedStatus > 0 ? forcedStatus : 302;
+        return Uni.createFrom().deferred(() -> reactiveWriter.write(build(url, status, headers, false)));
     }
 
     // ========================================================================
@@ -216,10 +206,7 @@ public class RedirectProcessor {
      * @return the redirect or conflict response
      */
     public Response processSync(String url, boolean fullPage) {
-        if (fullPage && isInertiaRequest()) {
-            return buildConflict(url, java.util.Map.of());
-        }
-        return buildRedirect(url, isNonGetRequest(), java.util.Map.of());
+        return build(url, 302, java.util.Map.of(), fullPage);
     }
 
     /**
@@ -230,10 +217,7 @@ public class RedirectProcessor {
      * @return the redirect or conflict response
      */
     public Response processSync(String url, Map<String, String> headers) {
-        if (isInertiaRequest() && isExternal(url)) {
-            return buildConflict(url, headers);
-        }
-        return buildRedirect(url, isNonGetRequest(), headers);
+        return build(url, 302, headers, false);
     }
 
     /**
@@ -243,10 +227,7 @@ public class RedirectProcessor {
      * @return the redirect response
      */
     public Response externalSync(String url) {
-        if (isInertiaRequest() && isExternal(url)) {
-            return buildConflict(url, java.util.Map.of());
-        }
-        return buildRedirect(url, isNonGetRequest(), java.util.Map.of());
+        return build(url, 302, java.util.Map.of(), false);
     }
 
     /**
@@ -305,21 +286,23 @@ public class RedirectProcessor {
 
     private Response back0Sync(String fallback, int forcedStatus, Map<String, String> headers) {
         var effectiveFallback = (fallback != null && !fallback.isBlank()) ? fallback : "/";
-        final var url = io.github.diovamny.inertia.core.security.RedirectTargets.check(
-            io.github.diovamny.inertia.core.protocol.RedirectClassifier.refererOr(
-                getRefererUrl(), effectiveFallback));
-        if (forcedStatus > 0) {
-            var builder = Response.status(forcedStatus)
-                .header("Location", url)
-                .header("Vary", "X-Inertia");
-            applyHeaders(builder, headers);
-            return builder.build();
-        }
-        return processSync(url, headers);
+        final var url = io.github.diovamny.inertia.core.protocol.RedirectClassifier.refererOr(
+            getRefererUrl(), effectiveFallback);
+        var status = forcedStatus > 0 ? forcedStatus : 302;
+        return build(url, status, headers, false);
     }
 
-    private Response buildRedirect(String url, boolean nonGet, Map<String, String> headers) {
-        url = io.github.diovamny.inertia.core.security.RedirectTargets.check(url);
+    /**
+     * Build the response from the centralized redirect decision.
+     *
+     * @param url      target, may be {@code null}
+     * @param status   application-produced status
+     * @param headers  extra headers
+     * @param fullPage whether a full page load was forced
+     * @return the JAX-RS response
+     */
+    private Response build(String url, int status, Map<String, String> headers, boolean fullPage) {
+        var target = url == null || url.isBlank() ? "/" : url;
         if (isPrecognitionValidateOnly()) {
             // Do not drain flash here: messages written before a validate-only
             // request belong to the next real page, not to this empty response.
@@ -328,12 +311,37 @@ public class RedirectProcessor {
                 .header("Precognition-Success", "true")
                 .build();
         }
-        var status = nonGet ? Response.Status.SEE_OTHER : Response.Status.FOUND;
-        var builder = Response.status(status)
-            .header("Location", url)
-            .header("Vary", "X-Inertia");
-        applyHeaders(builder, headers);
-        return builder.build();
+
+        var decision = io.github.diovamny.inertia.core.protocol.RedirectClassifier.classify(
+            currentMethod(), status, isInertiaRequest(), isPrefetch(), fullPage,
+            target, currentScheme(), currentAuthority());
+
+        return switch (decision.kind()) {
+            case REJECTED -> Response.status(Response.Status.BAD_REQUEST).build();
+            case CONFLICT_LOCATION -> {
+                var builder = Response.status(Response.Status.CONFLICT)
+                    .header("X-Inertia-Location", decision.location())
+                    .header("Vary", "X-Inertia");
+                applyHeaders(builder, headers);
+                yield builder.build();
+            }
+            case CONFLICT_REDIRECT -> {
+                var builder = Response.status(Response.Status.CONFLICT)
+                    .header("X-Inertia-Redirect", decision.location())
+                    .header("Vary", "X-Inertia");
+                applyHeaders(builder, headers);
+                yield builder.build();
+            }
+            case LOCATION -> {
+                var builder = Response.status(decision.status())
+                    .header("Vary", "X-Inertia");
+                if (decision.location() != null) {
+                    builder.header("Location", decision.location());
+                }
+                applyHeaders(builder, headers);
+                yield builder.build();
+            }
+        };
     }
 
     private boolean isPrecognitionValidateOnly() {
@@ -351,33 +359,12 @@ public class RedirectProcessor {
             && request.getHeader("Precognition-Validate-Only") != null;
     }
 
-    private Response buildConflict(String url, Map<String, String> headers) {
-        url = io.github.diovamny.inertia.core.security.RedirectTargets.check(url);
-        var builder = Response.status(Response.Status.CONFLICT)
-            .header("X-Inertia-Location", url)
-            .header("Vary", "X-Inertia");
-        applyHeaders(builder, headers);
-        return builder.build();
-    }
-
     private void applyHeaders(Response.ResponseBuilder builder, Map<String, String> headers) {
         if (headers == null) return;
         for (var entry : headers.entrySet()) {
             if (entry.getKey() == null || entry.getValue() == null) continue;
             builder.header(entry.getKey(), entry.getValue());
         }
-    }
-
-    private boolean isExternal(String url) {
-        // URL identity lives in inertia-core (UrlIdentity): RFC
-        // case-insensitivity plus default-port normalization (previously this
-        // method compared case-sensitively without port normalization);
-        // unparseable targets fail closed.
-        if (url == null || url.isBlank() || url.startsWith("/")) return false;
-        var request = resolveRequest();
-        if (request == null) return true;
-        return io.github.diovamny.inertia.core.protocol.UrlIdentity.isExternal(
-            url, request.scheme(), request.authority().toString());
     }
 
     private boolean isInertiaRequest() {
@@ -394,27 +381,35 @@ public class RedirectProcessor {
         return false;
     }
 
-    private boolean isNonGetRequest() {
+    private boolean isPrefetch() {
+        var ctx = Vertx.currentContext();
+        if (ctx != null) {
+            var val = InertiaContextLocals.get(ctx, "inertia-prefetch");
+            if (val != null) return Boolean.TRUE.equals(val);
+        }
+        var request = resolveRequest();
+        return request != null && "true".equalsIgnoreCase(request.getHeader("X-Inertia-Prefetch"));
+    }
+
+    private String currentMethod() {
         var ctx = Vertx.currentContext();
         if (ctx != null) {
             var method = InertiaContextLocals.get(ctx, "request-method");
-            if (method != null) {
-                var m = (String) method;
-                return "POST".equalsIgnoreCase(m) ||
-                       "PUT".equalsIgnoreCase(m) ||
-                       "PATCH".equalsIgnoreCase(m) ||
-                       "DELETE".equalsIgnoreCase(m);
-            }
+            if (method != null) return String.valueOf(method);
         }
         var request = resolveRequest();
-        if (request != null) {
-            var m = request.method().toString();
-            return "POST".equalsIgnoreCase(m) ||
-                   "PUT".equalsIgnoreCase(m) ||
-                   "PATCH".equalsIgnoreCase(m) ||
-                   "DELETE".equalsIgnoreCase(m);
-        }
-        return false;
+        return request != null ? request.method().name() : null;
+    }
+
+    private String currentScheme() {
+        var request = resolveRequest();
+        return request != null ? request.scheme() : null;
+    }
+
+    private String currentAuthority() {
+        var request = resolveRequest();
+        if (request == null || request.authority() == null) return null;
+        return request.authority().toString();
     }
 
     private String getRefererUrl() {

@@ -11,16 +11,24 @@ import io.github.diovamny.spring.inertia.internal.InertiaRequestContext;
 import io.github.diovamny.inertia.core.spi.FlashStore;
 
 /**
- * Builds the redirect responses of the visit:
+ * Builds the redirect responses of the visit. Status codes, external
+ * classification and conflict shapes are all decided in inertia-core
+ * ({@code UrlIdentity} + {@code RedirectClassifier}); this class only builds
+ * the Spring response around that decision:
  *
  * <ul>
- *   <li>302 for GET, 303 for state-changing requests</li>
- *   <li>full-page redirects on Inertia visits become 409 +
- *       {@code X-Inertia-Location} so the client performs the navigation
- *       itself</li>
- *   <li>fragment redirects on Inertia visits become 409 +
- *       {@code X-Inertia-Redirect}</li>
+ *   <li>{@code 301}/{@code 302} on a method that requires See Other
+ *       ({@code PUT}, {@code PATCH}, {@code DELETE}, {@code QUERY}) becomes
+ *       {@code 303}; {@code POST} keeps its historical {@code 303}
+ *       normalization</li>
+ *   <li>validated external HTTP(S) redirects on an Inertia visit become
+ *       {@code 409 + X-Inertia-Location} for {@code 301}/{@code 302}/
+ *       {@code 303}; {@code 307}/{@code 308} stay intact</li>
+ *   <li>same-origin fragment redirects on an Inertia visit become
+ *       {@code 409 + X-Inertia-Redirect}</li>
  *   <li>{@code location()} forces a full page load</li>
+ *   <li>invalid/unsafe targets are rejected with {@code 400} and never
+ *       reflected in a header</li>
  * </ul>
  */
 @RequestScope
@@ -40,25 +48,7 @@ public class RedirectProcessor {
      * @return the redirect response
      */
     public InertiaRedirect redirect(String url, boolean fullPage) {
-        try {
-            url = io.github.diovamny.inertia.core.security.RedirectTargets.check(url);
-        } catch (IllegalArgumentException rejected) {
-            return rejected();
-        }
-        // Status/shape decided in inertia-core (RedirectClassifier); this
-        // class only builds the framework response around the decision.
-        var decision = io.github.diovamny.inertia.core.protocol.RedirectClassifier.classify(
-            isGet(), isInertiaRequest(), isPrefetch(), url, fullPage, false);
-        return switch (decision.kind()) {
-            case CONFLICT_REDIRECT -> {
-                var headers = new HttpHeaders();
-                headers.set("X-Inertia-Redirect", decision.location());
-                yield new InertiaRedirect(HttpStatus.CONFLICT, headers, null, flashStore);
-            }
-            case CONFLICT_LOCATION ->
-                back(HttpStatus.CONFLICT.value(), Map.of(), decision.location(), true);
-            default -> back(decision.status(), Map.of(), decision.location(), false);
-        };
+        return decide(url, HttpStatus.FOUND.value(), fullPage);
     }
 
     /**
@@ -77,7 +67,7 @@ public class RedirectProcessor {
      * @return the redirect response
      */
     public InertiaRedirect back(String fallback) {
-        return back(302, Map.of(), fallback, true);
+        return back(302, Map.of(), fallback);
     }
 
     /**
@@ -88,7 +78,7 @@ public class RedirectProcessor {
      * @return the redirect response
      */
     public InertiaRedirect back(int status, Map<String, String> headers) {
-        return back(status, headers, refererOrDefault("/"), false);
+        return back(status, headers, "/");
     }
 
     /**
@@ -101,7 +91,10 @@ public class RedirectProcessor {
      * @return the redirect response
      */
     public InertiaRedirect back(int status, Map<String, String> headers, String fallback) {
-        return back(status, headers, refererOrDefault(fallback), true);
+        var effectiveFallback = (fallback != null && !fallback.isBlank()) ? fallback : "/";
+        var url = io.github.diovamny.inertia.core.protocol.RedirectClassifier.refererOr(
+            InertiaRequestContext.header("Referer"), effectiveFallback);
+        return build(status, headers, url, false);
     }
 
     /**
@@ -111,56 +104,56 @@ public class RedirectProcessor {
      * @return the redirect response
      */
     public InertiaRedirect location(String url) {
-        try {
-            url = io.github.diovamny.inertia.core.security.RedirectTargets.check(url);
-        } catch (IllegalArgumentException rejected) {
-            return rejected();
-        }
-        // Reuse back(..., fullPage=true) so plain visits get a usable Location
-        // header while Inertia visits keep 409 + X-Inertia-Location. Flash is
-        // still chained through the returned InertiaRedirect in both cases.
-        return back(HttpStatus.FOUND.value(), Map.of(), url, true);
+        return build(HttpStatus.FOUND.value(), Map.of(), url, true);
     }
 
-    private InertiaRedirect back(int status, Map<String, String> headers, String url, boolean fullPage) {
-        if (url == null || url.isBlank()) {
-            url = "/";
-        }
-        try {
-            url = io.github.diovamny.inertia.core.security.RedirectTargets.check(url);
-        } catch (IllegalArgumentException rejected) {
-            return rejected();
-        }
+    private InertiaRedirect decide(String url, int status, boolean fullPage) {
+        return build(status, Map.of(), url, fullPage);
+    }
+
+    private InertiaRedirect build(int status, Map<String, String> headers, String url, boolean fullPage) {
+        var target = url == null || url.isBlank() ? "/" : url;
+        var request = InertiaRequestContext.request();
+        var scheme = request != null ? request.getScheme() : null;
+        var authority = authority(request);
+        var decision = io.github.diovamny.inertia.core.protocol.RedirectClassifier.classify(
+            InertiaRequestContext.method(), status, isInertiaRequest(), isPrefetch(), fullPage,
+            target, scheme, authority);
         var httpHeaders = new HttpHeaders();
-        headers.forEach(httpHeaders::set);
-        if (fullPage) {
-            httpHeaders.set("X-Inertia-Location", url);
-            if (isInertiaRequest()) {
-                return new InertiaRedirect(HttpStatus.CONFLICT, httpHeaders, null, flashStore);
+        headers.forEach((key, value) -> {
+            if (key != null && value != null) {
+                httpHeaders.set(key, value);
             }
-            httpHeaders.set("Location", url);
-            return new InertiaRedirect(HttpStatusCode.valueOf(status), httpHeaders, null, flashStore);
+        });
+        return switch (decision.kind()) {
+            case REJECTED -> new InertiaRedirect(HttpStatus.BAD_REQUEST, new HttpHeaders(), null, flashStore);
+            case CONFLICT_LOCATION -> {
+                httpHeaders.set("X-Inertia-Location", decision.location());
+                yield new InertiaRedirect(HttpStatus.CONFLICT, httpHeaders, null, flashStore);
+            }
+            case CONFLICT_REDIRECT -> {
+                httpHeaders.set("X-Inertia-Redirect", decision.location());
+                yield new InertiaRedirect(HttpStatus.CONFLICT, httpHeaders, null, flashStore);
+            }
+            case LOCATION -> {
+                if (decision.location() != null) {
+                    httpHeaders.set("Location", decision.location());
+                }
+                yield new InertiaRedirect(HttpStatusCode.valueOf(decision.status()), httpHeaders, null, flashStore);
+            }
+        };
+    }
+
+    private static String authority(jakarta.servlet.http.HttpServletRequest request) {
+        if (request == null) {
+            return null;
         }
-        httpHeaders.set("Location", url);
-        return new InertiaRedirect(HttpStatusCode.valueOf(status), httpHeaders, null, flashStore);
-    }
-
-    /**
-     * Fail-closed rejection for malicious redirect targets: {@code 400} with
-     * no {@code Location} header ever emitted (Quarkus reaches the same
-     * outcome via {@code ErrorResponseFactory#statusFor}).
-     */
-    private InertiaRedirect rejected() {
-        return new InertiaRedirect(HttpStatus.BAD_REQUEST, new HttpHeaders(), null, flashStore);
-    }
-
-    private static String refererOrDefault(String fallback) {
-        return io.github.diovamny.inertia.core.protocol.RedirectClassifier.refererOr(
-            InertiaRequestContext.header("Referer"), fallback);
-    }
-
-    private static boolean isGet() {
-        return "GET".equalsIgnoreCase(InertiaRequestContext.method());
+        var host = request.getServerName();
+        var port = request.getServerPort();
+        if (host == null || host.isBlank()) {
+            return null;
+        }
+        return host.indexOf(':') >= 0 ? "[" + host + "]:" + port : host + ":" + port;
     }
 
     private static boolean isInertiaRequest() {

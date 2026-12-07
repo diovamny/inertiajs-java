@@ -61,6 +61,34 @@ class FlashIntegrationTest {
     }
 
     @Test
+    void flashSurvivesVersionMismatchThenDocumentLoad() throws Exception {
+        var session = new MockHttpSession();
+        mockMvc.perform(post("/submit").session(session).header("X-Inertia", "true"))
+            .andExpect(status().isSeeOther());
+
+        // Stale client version: the Inertia GET is answered with 409 and the
+        // flash must not be consumed.
+        mockMvc.perform(get("/flash").session(session)
+                .header("X-Inertia", "true")
+                .header("X-Inertia-Version", "stale"))
+            .andExpect(status().isConflict())
+            .andExpect(header().string("X-Inertia-Location", "/flash"));
+
+        // The browser retries with a document load (correct version).
+        mockMvc.perform(get("/flash").session(session)
+                .header("X-Inertia", "true")
+                .header("X-Inertia-Version", "test-version"))
+            .andExpect(status().isOk())
+            .andExpect(inertia().flash("message", equalTo("Saved")));
+
+        // Exactly one consumption.
+        mockMvc.perform(get("/flash").session(session)
+                .header("X-Inertia", "true")
+                .header("X-Inertia-Version", "test-version"))
+            .andExpect(inertia().flash("message", org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
     void flashIsOneTime() throws Exception {
         var session = new MockHttpSession();
         mockMvc.perform(post("/submit").session(session).header("X-Inertia", "true"))

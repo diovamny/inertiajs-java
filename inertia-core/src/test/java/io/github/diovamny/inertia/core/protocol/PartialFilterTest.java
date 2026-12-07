@@ -6,8 +6,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
+
+import io.github.diovamny.inertia.core.model.AlwaysProp;
 
 class PartialFilterTest {
 
@@ -87,5 +91,136 @@ class PartialFilterTest {
         assertThat(PartialFilter.isSelected("users", Set.of("other"))).isFalse();
         assertThat(PartialFilter.isExcluded("users", Set.of("users"))).isTrue();
         assertThat(PartialFilter.isExcluded("users", Set.of("users.data"))).isFalse();
+    }
+
+    // --- A-01: Lists and arrays (Rails 3.24.0 semantics) -------------------
+
+    private static Map<String, Object> row(String name, String email) {
+        var row = new LinkedHashMap<String, Object>();
+        row.put("name", name);
+        row.put("email", email);
+        return row;
+    }
+
+    @Test
+    void numericSegmentAppliesOnlyToItsIndexAndMasksOtherMaps() {
+        var rows = List.of(row("a", "a@"), row("b", "b@"));
+        var filtered = PartialFilter.filter(Map.of("rows", rows), Map.of(), Set.of("rows.0.name"), Set.of());
+        assertThat(filtered.get("rows")).isEqualTo(List.of(Map.of("name", "a"), Map.of()));
+    }
+
+    @Test
+    void nonNumericSegmentDoesNotInventWildcards() {
+        var rows = List.of(row("a", "a@"), row("b", "b@"));
+        var filtered = PartialFilter.filter(Map.of("rows", rows), Map.of(), Set.of("rows.name"), Set.of());
+        assertThat(filtered.get("rows")).isEqualTo(List.of(Map.of("name", "a"), Map.of("name", "b")));
+    }
+
+    @Test
+    void outOfRangeIndexKeepsListLengthWithEmptyMaps() {
+        var rows = List.of(row("a", "a@"), row("b", "b@"));
+        var filtered = PartialFilter.filter(Map.of("rows", rows), Map.of(), Set.of("rows.9.name"), Set.of());
+        assertThat(filtered.get("rows")).isEqualTo(List.of(Map.of(), Map.of()));
+    }
+
+    @Test
+    void exceptRemovesNestedKeyInsideIndexedMap() {
+        var rows = List.of(row("a", "a@"), row("b", "b@"));
+        var filtered = PartialFilter.filter(Map.of("rows", rows), Map.of(), Set.of(), Set.of("rows.0.email"));
+        assertThat(filtered.get("rows")).isEqualTo(List.of(
+            Map.of("name", "a"), Map.of("name", "b", "email", "b@")));
+    }
+
+    @Test
+    void exceptWholeIndexReplacesMapWithEmptyMap() {
+        var rows = List.of(row("a", "a@"), row("b", "b@"));
+        var filtered = PartialFilter.filter(Map.of("rows", rows), Map.of(), Set.of(), Set.of("rows.0"));
+        assertThat(filtered.get("rows")).isEqualTo(List.of(Map.of(), Map.of("name", "b", "email", "b@")));
+    }
+
+    @Test
+    void unselectedScalarsInListBecomeNull() {
+        var filtered = PartialFilter.filter(Map.of("rows", List.of("a", "b")), Map.of(),
+            Set.of("rows.0"), Set.of());
+        assertThat(filtered.get("rows")).isEqualTo(java.util.Arrays.asList("a", null));
+    }
+
+    @Test
+    void nonNumericSelectionOnScalarListYieldsNulls() {
+        var filtered = PartialFilter.filter(Map.of("rows", List.of("a", "b")), Map.of(),
+            Set.of("rows.name"), Set.of());
+        assertThat(filtered.get("rows")).isEqualTo(java.util.Arrays.asList(null, null));
+    }
+
+    @Test
+    void exceptScalarInListBecomesNull() {
+        var filtered = PartialFilter.filter(Map.of("rows", List.of("a", "b")), Map.of(),
+            Set.of(), Set.of("rows.1"));
+        assertThat(filtered.get("rows")).isEqualTo(java.util.Arrays.asList("a", null));
+    }
+
+    @Test
+    void nestedMapThatBecomesEmptyIsSkipped() {
+        var props = new LinkedHashMap<String, Object>();
+        var user = new LinkedHashMap<String, Object>();
+        user.put("a", Map.of("x", 1));
+        user.put("b", 2);
+        props.put("user", user);
+        var filtered = PartialFilter.filter(props, Map.of(), Set.of("user.a.y"), Set.of());
+        assertThat(filtered).doesNotContainKey("user");
+    }
+
+    @Test
+    void originallyEmptyMapStaysAnEmptyObject() {
+        var props = new LinkedHashMap<String, Object>();
+        props.put("user", new LinkedHashMap<String, Object>());
+        var filtered = PartialFilter.filter(props, Map.of(), Set.of("user"), Set.of());
+        assertThat(filtered).containsKey("user");
+        assertThat(filtered.get("user")).isEqualTo(Map.of());
+    }
+
+    @Test
+    void primitiveIntArrayMaterializesNullsWithoutLosingLength() {
+        var filtered = PartialFilter.filter(Map.of("rows", new int[] {1, 2, 3}), Map.of(),
+            Set.of("rows.0"), Set.of());
+        assertThat(filtered.get("rows")).isInstanceOf(Object[].class);
+        assertThat((Object[]) filtered.get("rows")).containsExactly(1, null, null);
+    }
+
+    @Test
+    void primitiveLongArrayExceptWholeElementKeepsOrder() {
+        var filtered = PartialFilter.filter(Map.of("rows", new long[] {10L, 20L, 30L}), Map.of(),
+            Set.of(), Set.of("rows.1"));
+        assertThat((Object[]) filtered.get("rows")).containsExactly(10L, null, 30L);
+    }
+
+    @Test
+    void alwaysPropSurvivesInsideUnselectedIndex() {
+        var rows = List.of(Map.of("errors", AlwaysProp.of("keep")), Map.of("name", "b"));
+        var filtered = PartialFilter.filter(Map.of("rows", rows), Map.of(),
+            Set.of("rows.1.name"), Set.of());
+        assertThat(filtered.get("rows")).isEqualTo(List.of(Map.of("errors", "keep"), Map.of("name", "b")));
+    }
+
+    @Test
+    void suppliersAreNeverInvokedToDeterminePlaceholders() {
+        var calls = new AtomicInteger();
+        Supplier<String> supplier = () -> {
+            calls.incrementAndGet();
+            return "value";
+        };
+        var rows = List.of(supplier, supplier);
+        var filtered = PartialFilter.filter(Map.of("rows", rows), Map.of(),
+            Set.of("rows.0.name"), Set.of());
+        assertThat(calls).hasValue(0);
+        assertThat(filtered.get("rows")).isEqualTo(java.util.Arrays.asList(null, null));
+    }
+
+    @Test
+    void numericMapKeysAreNotTreatedAsListIndices() {
+        var props = new LinkedHashMap<String, Object>();
+        props.put("0", row("a", "a@"));
+        var filtered = PartialFilter.filter(props, Map.of(), Set.of("0.name"), Set.of());
+        assertThat(filtered.get("0")).isEqualTo(Map.of("name", "a"));
     }
 }

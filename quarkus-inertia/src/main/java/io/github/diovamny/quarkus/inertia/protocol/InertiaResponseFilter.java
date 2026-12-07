@@ -205,35 +205,57 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
         if (location == null) return;
 
         var isPrefetch = InertiaContextLocals.isTrue(ctx, "inertia-prefetch");
-
-        if (location.contains("#") && !isPrefetch) {
-            response.setStatus(409);
-            response.getHeaders().putSingle("X-Inertia-Redirect", location);
-            response.setEntity(null, null, null);
-            return;
-        }
-
         var method = (String) InertiaContextLocals.get(ctx, "request-method");
-        int currStatus = response.getStatus();
-
-        if (isExternalRedirect(request, location) && !isPrefetch
-                && "GET".equalsIgnoreCase(method) && currStatus == 302) {
-            response.setStatus(409);
-            response.getHeaders().putSingle("X-Inertia-Location", location);
-            response.setEntity(null, null, null);
-            return;
+        var scheme = (String) null;
+        var authority = (String) null;
+        try {
+            var requestUri = request.getUriInfo().getRequestUri();
+            scheme = requestUri.getScheme();
+            authority = requestUri.getAuthority();
+        } catch (Exception ignored) {
+            // No origin information: absolute targets fail closed to external.
         }
 
-        if (method != null && isPutPatchDelete(method) && currStatus == 302) {
-            response.setStatus(303);
+        var decision = io.github.diovamny.inertia.core.protocol.RedirectClassifier.classify(
+            method, response.getStatus(), true, isPrefetch, false, location, scheme, authority);
+
+        switch (decision.kind()) {
+            case REJECTED -> {
+                response.getHeaders().remove("Location");
+                response.setStatus(400);
+                response.setEntity(null, null, null);
+            }
+            case CONFLICT_LOCATION -> {
+                response.getHeaders().remove("Location");
+                response.getHeaders().putSingle("X-Inertia-Location", decision.location());
+                response.setStatus(409);
+                response.setEntity(null, null, null);
+            }
+            case CONFLICT_REDIRECT -> {
+                response.getHeaders().remove("Location");
+                response.getHeaders().putSingle("X-Inertia-Redirect", decision.location());
+                response.setStatus(409);
+                response.setEntity(null, null, null);
+            }
+            case LOCATION -> {
+                if (decision.status() != response.getStatus()) {
+                    response.setStatus(decision.status());
+                }
+                if (decision.location() != null && !decision.location().equals(location)) {
+                    response.getHeaders().putSingle("Location", decision.location());
+                }
+            }
         }
     }
 
     static int normalizeRedirectStatus(String method, int status) {
-        if (method != null && isPutPatchDelete(method) && status == 302) {
-            return 303;
-        }
-        return status;
+        // Delegate to the shared classifier so this helper can never drift from
+        // the production redirect policy (including POST's documented 303).
+        var internal = io.github.diovamny.inertia.core.protocol.UrlIdentity.classify(
+            "/", "http", "localhost");
+        return io.github.diovamny.inertia.core.protocol.RedirectClassifier
+            .classify(method, status, true, false, false, internal)
+            .status();
     }
 
     private void handleEmptyResponse(ContainerResponseContext response, io.vertx.core.Context ctx) {
@@ -246,23 +268,6 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
 
     private boolean isRedirect(int status) {
         return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
-    }
-
-    static boolean isPutPatchDelete(String method) {
-        return io.github.diovamny.inertia.core.protocol.StateChangingMethods.requiresSeeOther(method);
-    }
-
-    private boolean isExternalRedirect(ContainerRequestContext request, String location) {
-        if (location.startsWith("/")) return false;
-        try {
-            var requestUri = request.getUriInfo().getRequestUri();
-            var redirectUri = URI.create(location);
-            if (!redirectUri.isAbsolute()) return false;
-            return !requestUri.getAuthority().equals(redirectUri.getAuthority())
-                || !requestUri.getScheme().equals(redirectUri.getScheme());
-        } catch (Exception e) {
-            return true;
-        }
     }
 
     private String getLocation(ContainerResponseContext response) {

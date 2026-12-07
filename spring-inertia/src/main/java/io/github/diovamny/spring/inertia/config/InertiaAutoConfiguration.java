@@ -238,8 +238,8 @@ public class InertiaAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public ErrorResponseFactory errorResponseFactory(JsonProvider jsonProvider,
-            InertiaProperties properties) {
-        return new ErrorResponseFactory(jsonProvider, properties);
+            InertiaProperties properties, VersionProvider versionProvider) {
+        return new ErrorResponseFactory(jsonProvider, properties, versionProvider);
     }
 
     @Bean

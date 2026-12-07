@@ -2,7 +2,6 @@ package io.github.diovamny.spring.inertia.validation;
 
 import jakarta.validation.ValidationException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -48,9 +47,9 @@ public class InertiaValidationHandler {
     @ExceptionHandler(PageTooLargeException.class)
     public ResponseEntity<String> handlePageTooLarge(PageTooLargeException ex) {
         if (errorResponseFactory.isErrorResponseExpected()) {
-            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(errorResponseFactory.createErrorPage(
+            return errorResponseFactory.inertiaError(
+                HttpStatus.PAYLOAD_TOO_LARGE.value(),
+                errorResponseFactory.createErrorPage(
                     HttpStatus.PAYLOAD_TOO_LARGE.value(), "Page response too large"));
         }
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).build();

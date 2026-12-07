@@ -107,6 +107,53 @@ class InertiaRedirectQuarkusTest {
     }
 
     @Test
+    void flashSurvivesVersionMismatchThenDocumentLoad() {
+        var session = given()
+            .when().get("/back-redirect-test")
+            .then().statusCode(200).extract();
+        var cookies = session.cookies();
+        var token = session.cookie("XSRF-TOKEN");
+
+        given()
+            .cookies(cookies)
+            .header("X-XSRF-TOKEN", token)
+            .header("X-Inertia", "true")
+            .redirects().follow(false)
+            .when().post("/back-redirect-test/flash")
+            .then()
+                .statusCode(303);
+
+        // Stale client version: 409 without consuming the flash.
+        given()
+            .cookies(cookies)
+            .header("X-Inertia", "true")
+            .header("X-Inertia-Version", "stale")
+            .when().get("/back-redirect-test")
+            .then()
+                .log().ifValidationFails()
+                .statusCode(409)
+                .header("X-Inertia-Location", endsWith("/back-redirect-test"));
+
+        // Document reload with a valid version delivers the flash once.
+        given()
+            .cookies(cookies)
+            .header("X-Inertia", "true")
+            .when().get("/back-redirect-test")
+            .then()
+                .log().ifValidationFails()
+                .statusCode(200)
+                .body("flash.success", equalTo("Registro actualizado correctamente."));
+
+        given()
+            .cookies(cookies)
+            .header("X-Inertia", "true")
+            .when().get("/back-redirect-test")
+            .then()
+                .statusCode(200)
+                .body("$", not(hasKey("flash")));
+    }
+
+    @Test
     void redirectWithFlashLandsInPropsAfterRedirect() {
         var session = given()
             .when().get("/back-redirect-test")

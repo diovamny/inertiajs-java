@@ -9,9 +9,12 @@ class InertiaCsrfServiceUnitTest {
     private final InertiaCsrfService service = new InertiaCsrfService();
 
     @Test
-    void queryIsStateChanging() {
-        assertThat(service.isStateChanging("QUERY")).isTrue();
+    void queryIsSafeAndNotStateChanging() {
+        assertThat(service.isStateChanging("QUERY")).isFalse();
         assertThat(service.isStateChanging("POST")).isTrue();
+        assertThat(service.isStateChanging("PUT")).isTrue();
+        assertThat(service.isStateChanging("PATCH")).isTrue();
+        assertThat(service.isStateChanging("DELETE")).isTrue();
         assertThat(service.isStateChanging("GET")).isFalse();
         assertThat(service.isStateChanging("HEAD")).isFalse();
         assertThat(service.isStateChanging("OPTIONS")).isFalse();

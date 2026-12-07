@@ -124,7 +124,7 @@ class RedirectProcessorTest {
 
     @Test
     void customStatusAndHeaders() {
-        request.setMethod("POST");
+        request.setMethod("GET");
         var redirect = processor.back(302, Map.of("X-Custom", "yes"));
         assertEquals(302, redirect.getStatusCode().value());
         assertEquals("yes", redirect.getHeaders().getFirst("X-Custom"));

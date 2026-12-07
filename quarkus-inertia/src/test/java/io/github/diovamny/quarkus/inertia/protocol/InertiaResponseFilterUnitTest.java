@@ -37,8 +37,8 @@ class InertiaResponseFilterUnitTest {
     }
 
     @Test
-    void shouldKeep302ForPost() {
-        assertThat(InertiaResponseFilter.normalizeRedirectStatus("POST", 302)).isEqualTo(302);
+    void shouldConvert302To303ForPost() {
+        assertThat(InertiaResponseFilter.normalizeRedirectStatus("POST", 302)).isEqualTo(303);
     }
 
     @Test
@@ -47,7 +47,7 @@ class InertiaResponseFilterUnitTest {
     }
 
     @Test
-    void shouldKeep301ForPut() {
-        assertThat(InertiaResponseFilter.normalizeRedirectStatus("PUT", 301)).isEqualTo(301);
+    void shouldConvert301To303ForPut() {
+        assertThat(InertiaResponseFilter.normalizeRedirectStatus("PUT", 301)).isEqualTo(303);
     }
 }

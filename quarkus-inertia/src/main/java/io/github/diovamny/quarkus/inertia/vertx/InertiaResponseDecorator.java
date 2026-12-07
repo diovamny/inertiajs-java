@@ -1,11 +1,9 @@
 package io.github.diovamny.quarkus.inertia.vertx;
 
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Map;
-import java.util.Objects;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
@@ -148,26 +146,46 @@ public class InertiaResponseDecorator {
 
         var isPrefetch = io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals.isTrue(
             ctx, "inertia-prefetch");
-
-        if (location.contains("#") && !isPrefetch) {
-            headers.set("X-Inertia-Redirect", location);
-            return new DecoratedResponse(Response.Status.CONFLICT.getStatusCode(), headers, null);
-        }
-
         var method = (String) io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals.get(
             ctx, "request-method");
 
-        if (isExternalRedirect(rc, location) && !isPrefetch
-                && "GET".equalsIgnoreCase(method) && status == 302) {
-            headers.set("X-Inertia-Location", location);
-            return new DecoratedResponse(Response.Status.CONFLICT.getStatusCode(), headers, null);
+        String scheme = null;
+        String authority = null;
+        try {
+            var request = rc != null ? rc.request() : null;
+            if (request != null) {
+                scheme = request.scheme();
+                authority = request.authority() != null ? request.authority().toString() : null;
+            }
+        } catch (Exception ignored) {
+            // No origin information: absolute targets fail closed to external.
         }
 
-        if (method != null && isPutPatchDelete(method) && status == 302) {
-            return new DecoratedResponse(Response.Status.SEE_OTHER.getStatusCode(), headers, entity);
-        }
+        var decision = io.github.diovamny.inertia.core.protocol.RedirectClassifier.classify(
+            method, status, true, isPrefetch, false, location, scheme, authority);
 
-        return new DecoratedResponse(status, headers, entity);
+        return switch (decision.kind()) {
+            case REJECTED -> {
+                headers.remove("Location");
+                yield new DecoratedResponse(Response.Status.BAD_REQUEST.getStatusCode(), headers, null);
+            }
+            case CONFLICT_LOCATION -> {
+                headers.remove("Location");
+                headers.set("X-Inertia-Location", decision.location());
+                yield new DecoratedResponse(Response.Status.CONFLICT.getStatusCode(), headers, null);
+            }
+            case CONFLICT_REDIRECT -> {
+                headers.remove("Location");
+                headers.set("X-Inertia-Redirect", decision.location());
+                yield new DecoratedResponse(Response.Status.CONFLICT.getStatusCode(), headers, null);
+            }
+            case LOCATION -> {
+                if (decision.location() != null && !decision.location().equals(location)) {
+                    headers.set("Location", decision.location());
+                }
+                yield new DecoratedResponse(decision.status(), headers, entity);
+            }
+        };
     }
 
     private DecoratedResponse handleEmptyResponse(Context ctx, MultiMap headers) {
@@ -276,27 +294,8 @@ public class InertiaResponseDecorator {
         return sb.toString();
     }
 
-    private boolean isExternalRedirect(RoutingContext rc, String location) {
-        if (location.startsWith("/")) return false;
-        try {
-            var redirectUri = URI.create(location);
-            if (!redirectUri.isAbsolute()) return false;
-            var request = rc.request();
-            return !request.scheme().equals(redirectUri.getScheme())
-                || !Objects.equals(request.authority().toString(), redirectUri.getAuthority());
-        } catch (Exception e) {
-            return true;
-        }
-    }
-
     private boolean isRedirect(int status) {
         return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
-    }
-
-    static boolean isPutPatchDelete(String method) {
-        return "PUT".equalsIgnoreCase(method) ||
-               "PATCH".equalsIgnoreCase(method) ||
-               "DELETE".equalsIgnoreCase(method);
     }
 
     private Object safeEntity(Response response) {

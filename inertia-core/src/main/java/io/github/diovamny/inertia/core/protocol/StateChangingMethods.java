@@ -1,6 +1,14 @@
 package io.github.diovamny.inertia.core.protocol;
 
-/** HTTP methods that Inertia v3.11 treats as state-changing. */
+/**
+ * HTTP methods that Inertia v3.11 treats as state-changing.
+ *
+ * @deprecated Use {@link HttpMethodSemantics} instead. This facade remains only
+ *     for binary compatibility and delegates to the authoritative semantics;
+ *     in particular {@link #isStateChanging(String)} no longer includes
+ *     {@code QUERY}.
+ */
+@Deprecated
 public final class StateChangingMethods {
 
     private StateChangingMethods() {
@@ -8,26 +16,37 @@ public final class StateChangingMethods {
 
     /**
      * Whether a method must use {@code 303 See Other} after a redirect.
-     * Includes {@code QUERY} (RFC 9110 / Inertia 3.11).
+     *
+     * @param method the HTTP method, case-insensitive
+     * @return {@code true} for {@code PUT}, {@code PATCH}, {@code DELETE} and
+     *     {@code QUERY}
+     * @see HttpMethodSemantics#requiresSeeOther(String)
      */
     public static boolean requiresSeeOther(String method) {
-        return "PUT".equalsIgnoreCase(method)
-            || "PATCH".equalsIgnoreCase(method)
-            || "DELETE".equalsIgnoreCase(method)
-            || "QUERY".equalsIgnoreCase(method);
+        return HttpMethodSemantics.requiresSeeOther(method);
     }
 
     /**
-     * Whether a method can change server state (CSRF scope). Includes POST.
+     * Whether a method can change server state (CSRF scope).
+     *
+     * @param method the HTTP method, case-insensitive
+     * @return {@code true} for {@code POST}, {@code PUT}, {@code PATCH} and
+     *     {@code DELETE}
+     * @see HttpMethodSemantics#isStateChanging(String)
      */
     public static boolean isStateChanging(String method) {
-        return "POST".equalsIgnoreCase(method) || requiresSeeOther(method);
+        return HttpMethodSemantics.isStateChanging(method);
     }
 
-    /** Whether a method is safe/idempotent for redirect and CSRF decisions. */
+    /**
+     * Whether a method is safe/idempotent.
+     *
+     * @param method the HTTP method, case-insensitive
+     * @return {@code true} for {@code GET}, {@code HEAD}, {@code OPTIONS},
+     *     {@code TRACE} and {@code QUERY}
+     * @see HttpMethodSemantics#isSafe(String)
+     */
     public static boolean isSafe(String method) {
-        return "GET".equalsIgnoreCase(method)
-            || "HEAD".equalsIgnoreCase(method)
-            || "OPTIONS".equalsIgnoreCase(method);
+        return HttpMethodSemantics.isSafe(method);
     }
 }

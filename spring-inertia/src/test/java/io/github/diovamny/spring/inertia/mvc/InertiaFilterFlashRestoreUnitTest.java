@@ -1,0 +1,97 @@
+package io.github.diovamny.spring.inertia.mvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import io.github.diovamny.inertia.core.spi.FlashStore;
+import io.github.diovamny.spring.inertia.config.InertiaProperties;
+import io.github.diovamny.spring.inertia.protocol.PageObjectBuilder;
+
+/** P0-3: a 304 must restore the flash drained while building the page. */
+class InertiaFilterFlashRestoreUnitTest {
+
+    private static final String BODY = "{\"component\":\"Dashboard\",\"props\":{}}";
+
+    private final FlashStore flashStore = mock(FlashStore.class);
+    private final InertiaFilter filter = new InertiaFilter(new InertiaProperties(), flashStore);
+
+    @AfterEach
+    void clearContext() {
+        RequestContextHolder.resetRequestAttributes();
+    }
+
+    @Test
+    void matchingConditionalRequestReturns304AndRestoresDrainedFlash() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/dashboard");
+        request.addHeader("X-Inertia", "true");
+        request.addHeader("If-None-Match", etag(BODY));
+        request.setAttribute(PageObjectBuilder.CONTEXT_FLASH_SNAPSHOT, Map.of("message", "Saved"));
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+        var response = new MockHttpServletResponse();
+        var chain = new MockFilterChain(new jakarta.servlet.GenericServlet() {
+            @Override
+            public void service(jakarta.servlet.ServletRequest req, jakarta.servlet.ServletResponse res)
+                    throws java.io.IOException {
+                var http = (jakarta.servlet.http.HttpServletResponse) res;
+                http.setStatus(200);
+                http.setHeader("X-Inertia", "true");
+                http.getWriter().write(BODY);
+            }
+        });
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(304);
+        assertThat(response.getHeader("ETag")).isEqualTo(etag(BODY));
+        verify(flashStore).putAll(Map.of("message", "Saved"));
+    }
+
+    @Test
+    void nonMatchingConditionalRequestKeepsFlashInThePage() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/dashboard");
+        request.addHeader("X-Inertia", "true");
+        request.addHeader("If-None-Match", "\"different\"");
+        request.setAttribute(PageObjectBuilder.CONTEXT_FLASH_SNAPSHOT, Map.of("message", "Saved"));
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+        var response = new MockHttpServletResponse();
+        var chain = new MockFilterChain(new jakarta.servlet.GenericServlet() {
+            @Override
+            public void service(jakarta.servlet.ServletRequest req, jakarta.servlet.ServletResponse res)
+                    throws java.io.IOException {
+                var http = (jakarta.servlet.http.HttpServletResponse) res;
+                http.setStatus(200);
+                http.setHeader("X-Inertia", "true");
+                http.getWriter().write(BODY);
+            }
+        });
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        verify(flashStore, never()).putAll(anyMap());
+    }
+
+    private static String etag(String body) throws Exception {
+        var digest = MessageDigest.getInstance("SHA-256")
+            .digest(body.getBytes(StandardCharsets.UTF_8));
+        return "\"" + HexFormat.of().formatHex(digest) + "\"";
+    }
+}

@@ -81,16 +81,48 @@ public class InertiaFilter extends OncePerRequestFilter {
         if (location == null) {
             return;
         }
-        var method = request.getMethod();
-        if (response.getStatus() == 302 && !"GET".equalsIgnoreCase(method) && !"HEAD".equalsIgnoreCase(method)) {
-            response.setStatus(303);
+        var decision = io.github.diovamny.inertia.core.protocol.RedirectClassifier.classify(
+            request.getMethod(), response.getStatus(), InertiaRequestContext.isInertiaRequest(),
+            isPrefetch(), false, location, request.getScheme(), authority(request));
+        switch (decision.kind()) {
+            case REJECTED -> {
+                response.setStatus(400);
+                response.setHeader("Location", null);
+            }
+            case CONFLICT_LOCATION -> {
+                response.setStatus(409);
+                response.setHeader("X-Inertia-Location", decision.location());
+                response.setHeader("Location", null);
+                io.github.diovamny.spring.inertia.util.VaryHeaderUtil.addTo(response, "X-Inertia");
+            }
+            case CONFLICT_REDIRECT -> {
+                response.setStatus(409);
+                response.setHeader("X-Inertia-Redirect", decision.location());
+                response.setHeader("Location", null);
+                io.github.diovamny.spring.inertia.util.VaryHeaderUtil.addTo(response, "X-Inertia");
+            }
+            case LOCATION -> {
+                if (decision.status() != response.getStatus()) {
+                    response.setStatus(decision.status());
+                }
+                if (decision.location() != null && !decision.location().equals(location)) {
+                    response.setHeader("Location", decision.location());
+                }
+            }
         }
-        if (response.getStatus() == 302 && InertiaRequestContext.isInertiaRequest()
-                && "GET".equalsIgnoreCase(method) && isExternal(location, request)) {
-            response.setStatus(409);
-            response.setHeader("X-Inertia-Location", location);
-            io.github.diovamny.spring.inertia.util.VaryHeaderUtil.addTo(response, "X-Inertia");
+    }
+
+    private static String authority(HttpServletRequest request) {
+        var host = request.getServerName();
+        if (host == null || host.isBlank()) {
+            return null;
         }
+        var port = request.getServerPort();
+        return host.indexOf(':') >= 0 ? "[" + host + "]:" + port : host + ":" + port;
+    }
+
+    private static boolean isPrefetch() {
+        return "true".equals(InertiaRequestContext.get(InertiaHeaderExtractor.CONTEXT_PREFETCH));
     }
 
     /**
@@ -111,16 +143,6 @@ public class InertiaFilter extends OncePerRequestFilter {
         response.setHeader("Precognition-Success", "true");
         io.github.diovamny.spring.inertia.util.VaryHeaderUtil.addTo(response, "Precognition");
         response.resetBuffer();
-    }
-
-    private static boolean isExternal(String location, HttpServletRequest request) {
-        // URL identity lives in inertia-core (UrlIdentity): RFC
-        // case-insensitivity plus default-port normalization on both sides
-        // (this also fixes explicit :80/:443 mismatching the same origin);
-        // unparseable targets fail closed.
-        return io.github.diovamny.inertia.core.protocol.UrlIdentity.isExternal(
-            location, request.getScheme(),
-            request.getServerName() + ":" + request.getServerPort());
     }
 
     private void applyEmptyResponseRedirect(HttpServletRequest request, ContentCachingResponseWrapper response) {

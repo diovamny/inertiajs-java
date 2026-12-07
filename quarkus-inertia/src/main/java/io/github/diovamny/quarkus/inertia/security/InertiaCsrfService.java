@@ -75,13 +75,18 @@ public class InertiaCsrfService {
     }
 
     /**
-     * Whether the HTTP method can change server state.
+     * Whether the HTTP method can change server state (CSRF scope).
+     *
+     * <p>Delegates to the shared {@code HttpMethodSemantics}: {@code QUERY} is
+     * safe per RFC 10008 and therefore excluded even though it may carry a
+     * body.</p>
      *
      * @param method the HTTP method
-     * @return {@code true} for anything but GET/HEAD/OPTIONS
+     * @return {@code true} for POST/PUT/PATCH/DELETE
      */
     public boolean isStateChanging(String method) {
-        return !"GET".equals(method) && !"HEAD".equals(method) && !"OPTIONS".equals(method);
+        return io.github.diovamny.inertia.core.protocol.HttpMethodSemantics
+            .isStateChanging(method);
     }
 
     /**

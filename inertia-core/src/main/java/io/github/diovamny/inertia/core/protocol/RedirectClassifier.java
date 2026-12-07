@@ -3,16 +3,22 @@ package io.github.diovamny.inertia.core.protocol;
 /**
  * Redirect classification for Inertia visits (protocol: redirects).
  *
- * <p>Rule order (shared by both adapters): a fragment-bearing target on a
- * non-prefetch, non-forced Inertia visit becomes {@code 409 +
- * X-Inertia-Redirect} (fresh Inertia {@code GET}; a forced full page wins
- * because the browser reload preserves the fragment natively); a forced
- * full-page or external Inertia visit becomes {@code 409 +
- * X-Inertia-Location} (window reload); otherwise standard {@code 302}/
- * {@code 303} by request method. Adapters keep their own
- * method-to-{@code GET} and URL-identity ({@code isExternal}) rules — whose
- * divergences (case sensitivity, default ports) are pinned by adapter
- * tests — and pass the verdicts in as booleans.</p>
+ * <p>Normative order for an Inertia request:</p>
+ *
+ * <ol>
+ *   <li>A validated external HTTP(S) destination on {@code 301}/{@code 302}/
+ *       {@code 303} becomes {@code 409 + X-Inertia-Location}, regardless of the
+ *       request method. {@code 307}/{@code 308} stay intact.</li>
+ *   <li>An internal redirect that {@link HttpMethodSemantics#requiresSeeOther(
+ *       String) requires See Other} is normalized from {@code 301}/{@code 302}
+ *       to {@code 303}.</li>
+ *   <li>A same-origin fragment target on {@code 301}/{@code 302}/{@code 303}
+ *       (non-prefetch) becomes {@code 409 + X-Inertia-Redirect}.</li>
+ * </ol>
+ *
+ * <p>{@link UrlIdentity.Kind#INVALID_OR_UNSAFE} targets are always rejected
+ * with {@code 400} and never reflected in a header. Plain requests preserve
+ * their status except for the {@code 301}/{@code 302 → 303} normalization.</p>
  */
 public final class RedirectClassifier {
 
@@ -21,59 +27,108 @@ public final class RedirectClassifier {
 
     /** Wire shape of a classified redirect. */
     public enum Kind {
-        FOUND_302,
-        SEE_OTHER_303,
+        /** Emit {@code Location} with the decision status. */
+        LOCATION,
+        /** Emit {@code X-Inertia-Location} with status {@code 409}. */
         CONFLICT_LOCATION,
-        CONFLICT_REDIRECT
+        /** Emit {@code X-Inertia-Redirect} with status {@code 409}. */
+        CONFLICT_REDIRECT,
+        /** Reject with status {@code 400}; never emit a location header. */
+        REJECTED
     }
 
     /**
-     * A classified redirect: HTTP status plus the single location value for
-     * the matching header ({@code Location}, {@code X-Inertia-Location} or
-     * {@code X-Inertia-Redirect}).
+     * A classified redirect.
      *
      * @param status HTTP status code
      * @param kind wire shape
-     * @param location redirect target
+     * @param location validated normalized target, or {@code null} when rejected
      */
     public record Decision(int status, Kind kind, String location) {
     }
 
     /**
-     * Classify a redirect target.
+     * Classify a redirect.
      *
-     * @param getRequest whether the original request counts as GET (adapter rule)
+     * @param method the original request method, case-insensitive
+     * @param responseStatus the redirect status produced by the application
      * @param inertia whether this is an Inertia visit
      * @param prefetch whether this is a prefetch visit
-     * @param url redirect target, may be relative
      * @param fullPage whether a full-page visit was forced
-     * @param external whether the target is outside the app (adapter rule)
-     * @return the decision (status, shape and target)
+     * @param target the result of {@link UrlIdentity#classify(String, String, String)}
+     * @return the decision (status, shape and validated target)
      */
-    public static Decision classify(boolean getRequest, boolean inertia, boolean prefetch,
-            String url, boolean fullPage, boolean external) {
-        if (inertia && !prefetch && !fullPage && url != null && url.contains("#")) {
-            return new Decision(409, Kind.CONFLICT_REDIRECT, url);
+    public static Decision classify(String method, int responseStatus, boolean inertia,
+            boolean prefetch, boolean fullPage, UrlIdentity.Classification target) {
+        if (target == null || target.kind() == UrlIdentity.Kind.INVALID_OR_UNSAFE) {
+            return new Decision(400, Kind.REJECTED, null);
         }
-        if (fullPage && inertia) {
-            return new Decision(409, Kind.CONFLICT_LOCATION, url);
+        var location = target.normalized();
+        var status = responseStatus;
+
+        if (inertia && fullPage) {
+            return new Decision(409, Kind.CONFLICT_LOCATION, location);
         }
-        if (inertia && external && getRequest) {
-            return new Decision(409, Kind.CONFLICT_LOCATION, url);
+
+        if (inertia && isRedirect(status) && target.kind() == UrlIdentity.Kind.EXTERNAL_HTTP_S) {
+            // 301/302/303 regardless of the request method; 307/308 untouched.
+            if (status == 301 || status == 302 || status == 303) {
+                return new Decision(409, Kind.CONFLICT_LOCATION, location);
+            }
+            return new Decision(status, Kind.LOCATION, location);
         }
-        if (!getRequest) {
-            return new Decision(303, Kind.SEE_OTHER_303, url);
+
+        if (!inertia) {
+            if ((status == 301 || status == 302) && redirectRequiresSeeOther(method)) {
+                return new Decision(303, Kind.LOCATION, location);
+            }
+            return new Decision(status, Kind.LOCATION, location);
         }
-        return new Decision(302, Kind.FOUND_302, url);
+
+        // Internal (or no target): See Other normalization first, then fragment.
+        if ((status == 301 || status == 302) && redirectRequiresSeeOther(method)) {
+            status = 303;
+        }
+
+        if ((status == 301 || status == 302 || status == 303) && !prefetch
+                && target.kind() == UrlIdentity.Kind.INTERNAL
+                && location != null && location.indexOf('#') >= 0) {
+            return new Decision(409, Kind.CONFLICT_REDIRECT, location);
+        }
+
+        return new Decision(status, Kind.LOCATION, location);
+    }
+
+    /**
+     * Convenience overload that classifies the target first.
+     *
+     * @param method the original request method, case-insensitive
+     * @param responseStatus the redirect status produced by the application
+     * @param inertia whether this is an Inertia visit
+     * @param prefetch whether this is a prefetch visit
+     * @param fullPage whether a full-page visit was forced
+     * @param location the redirect target
+     * @param requestScheme the current request scheme, if known
+     * @param requestAuthority the current request authority, if known
+     * @return the decision
+     */
+    public static Decision classify(String method, int responseStatus, boolean inertia,
+            boolean prefetch, boolean fullPage, String location,
+            String requestScheme, String requestAuthority) {
+        return classify(method, responseStatus, inertia, prefetch, fullPage,
+            UrlIdentity.classify(location, requestScheme, requestAuthority));
     }
 
     /**
      * Whether a method's redirect must be {@code 303 See Other} (Inertia
      * 3.11: PUT, PATCH, DELETE and QUERY). Shared so both adapters classify
      * {@code QUERY} identically without duplicating method lists.
+     *
+     * @param method the HTTP method, case-insensitive
+     * @return {@code true} when a redirect must become {@code 303}
      */
     public static boolean requiresSeeOther(String method) {
-        return StateChangingMethods.requiresSeeOther(method);
+        return HttpMethodSemantics.requiresSeeOther(method);
     }
 
     /**
@@ -85,5 +140,21 @@ public final class RedirectClassifier {
      */
     public static String refererOr(String referer, String fallback) {
         return referer != null && !referer.isBlank() ? referer : fallback;
+    }
+
+    /**
+     * Redirect normalization policy. {@link HttpMethodSemantics#
+     * requiresSeeOther(String)} covers {@code PUT}/{@code PATCH}/{@code DELETE}/
+     * {@code QUERY}; {@code POST} keeps its historical {@code 303} behaviour as a
+     * separate, explicit policy (it is never added to
+     * {@code requiresSeeOther}). {@code HEAD} keeps {@code 302}.
+     */
+    private static boolean redirectRequiresSeeOther(String method) {
+        return HttpMethodSemantics.requiresSeeOther(method)
+            || "POST".equalsIgnoreCase(method);
+    }
+
+    private static boolean isRedirect(int status) {
+        return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
     }
 }
