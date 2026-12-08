@@ -148,7 +148,7 @@ public class PageObjectBuilder {
     // ========================================================================
 
     public Uni<PageObject> build(String component, Map<String, Object> props) {
-        return build(component, props, isCurrentRequestPartial());
+        return build(component, props, isCurrentRequestPartial(resolveComponent(component)));
     }
 
     public Uni<PageObject> build(String component, Map<String, Object> props, boolean isPartial) {
@@ -388,7 +388,7 @@ public class PageObjectBuilder {
      * @return the page object
      */
     public PageObject buildSync(String component, Map<String, Object> props) {
-        return buildSync(component, props, isCurrentRequestPartial());
+        return buildSync(component, props, isCurrentRequestPartial(resolveComponent(component)));
     }
 
     /**
@@ -573,43 +573,79 @@ public class PageObjectBuilder {
     @SuppressWarnings("unchecked")
     private Uni<Map<String, Object>> resolveSupplierProps(Map<String, Object> props,
             PartialReloadProcessor.PartialReloadContext partialContext, RenderContext renderContext) {
-        var requestedKeys = requestedKeys(partialContext);
-        Uni<Map<String, Object>> result = Uni.createFrom().item(props);
+        Uni<Map<String, Object>> result = Uni.createFrom().item(new LinkedHashMap<>(props));
+        // `renderContext.isPartial` is true only for a matching partial reload
+        // (component match verified by `isCurrentRequestPartial(resolvedComponent)`).
+        boolean matchingPartial = renderContext.isPartial();
+        var onlyKeys = renderContext.partialData() == null ? Set.<String>of() : renderContext.partialData();
+        var exceptKeys = renderContext.partialExcept() == null ? Set.<String>of() : renderContext.partialExcept();
         for (var entry : props.entrySet()) {
-            if (entry.getValue() instanceof Supplier) {
-                var key = entry.getKey();
-                // Full page visit (no partial context): resolve all suppliers.
-                // In a full visit the only suppliers present in the props are
-                // once props (deferred are removed, optional are not added),
-                // and once props must always be delivered.
-                // Partial reload: only resolve suppliers selected via only/except.
-                if (partialContext == null || (requestedKeys != null && requestedKeys.contains(key))) {
-                    var supplier = (Supplier<Uni<Object>>) entry.getValue();
-                    result = result.chain(map -> supplier.get()
-                        .onFailure().recoverWithUni(failure -> {
-                            if (sharedData.getRescuedProps().contains(key)) {
-                                map.remove(key);
-                                sharedData.markActuallyRescued(key);
-                                return Uni.createFrom().nullItem();
-                            }
-                            return Uni.createFrom().failure(failure);
-                        })
-                        .map(resolved -> {
-                            if (resolved == null && sharedData.getRescuedProps().contains(key)) {
-                                map.remove(key);
-                                sharedData.markActuallyRescued(key);
-                            } else {
-                                map.put(key, resolveValue(resolved, renderContext, new IdentityHashMap<>(), 0));
-                            }
-                            return map;
-                        })
-                    );
-                }
+            if (!(entry.getValue() instanceof Supplier)) {
+                continue;
             }
+            var key = entry.getKey();
+            var supplier = (Supplier<Uni<Object>>) entry.getValue();
+            if (!shouldResolveSupplier(key, matchingPartial, onlyKeys, exceptKeys)) {
+                // Can't contribute; drop the raw Supplier without invoking it;
+                // PartialFilter would discard it, but it must never leak.
+                result = result.map(map -> { map.remove(key); return map; });
+                continue;
+            }
+            // Full page visit (no partial context): resolve all suppliers.
+            // Matching partial reload: resolve suppliers selected via only/except,
+            // evaluate eligible props when no only/except filters are present,
+            // resolve root keys for nested dot-paths (`auth.user` => `auth`),
+            // never leave Supplier instances in PageObject.props.
+            result = result.chain(map -> {
+                Uni<Object> uni;
+                try {
+                    uni = supplier.get();   // returns Uni; evaluation happens on subscribe
+                } catch (RuntimeException e) {
+                    uni = Uni.createFrom().failure(e);
+                }
+                if (uni == null) {
+                    uni = Uni.createFrom().nullItem();
+                }
+                return uni
+                    .onFailure().recoverWithUni(failure -> {
+                        if (sharedData.getRescuedProps().contains(key)) {
+                            map.remove(key);
+                            sharedData.markActuallyRescued(key);
+                            return Uni.createFrom().nullItem();
+                        }
+                        return Uni.createFrom().failure(failure);
+                    })
+                    .map(resolved -> {
+                        if (resolved == null && sharedData.getRescuedProps().contains(key)) {
+                            map.remove(key);
+                            sharedData.markActuallyRescued(key);
+                        } else {
+                            map.put(key, resolveValue(resolved, renderContext, new IdentityHashMap<>(), 0));
+                        }
+                        return map;
+                    });
+            });
         }
         return result;
     }
 
+    /** Whether a Supplier-valued prop should actually run for this render. */
+    private boolean shouldResolveSupplier(String key, boolean matchingPartial,
+            Set<String> onlyKeys, Set<String> exceptKeys) {
+        if (!matchingPartial) {
+            return true;   // full navigation evaluates everything
+        }
+        if (exceptKeys.contains(key)) {
+            return false;   // except wins over only
+        }
+        if (!onlyKeys.isEmpty()
+                && !io.github.diovamny.inertia.core.protocol.PartialFilter.isSelected(key, onlyKeys)) {
+            return false;   // root key not selected (root matching for `key.sub`)
+        }
+        return true;   // matching partial with no only/except evaluates all eligible
+    }
+
+    /** Keys that would survive the current partial filter (for async checks). */
     private java.util.Set<String> requestedKeys(PartialReloadProcessor.PartialReloadContext partialContext) {
         if (partialContext == null) return null;
         if (partialContext.hasData()) return partialContext.data();
@@ -900,15 +936,22 @@ public class PageObjectBuilder {
         );
     }
 
-    private boolean isCurrentRequestPartial() {
+    private boolean isCurrentRequestPartial(String resolvedComponent) {
         var ctx = Vertx.currentContext();
         if (ctx != null) {
             var component = InertiaContextLocals.get(ctx, "inertia-partial-component");
-            if (component != null) return true;
+            if (component != null) {
+                return io.github.diovamny.inertia.core.protocol.PartialFilter.matchesComponent(
+                    String.valueOf(component), resolvedComponent);
+            }
         }
         var request = resolveRequest();
         if (request != null) {
-            return request.getHeader("X-Inertia-Partial-Component") != null;
+            var header = request.getHeader("X-Inertia-Partial-Component");
+            if (header != null) {
+                return io.github.diovamny.inertia.core.protocol.PartialFilter.matchesComponent(
+                    header, resolvedComponent);
+            }
         }
         return false;
     }
@@ -1090,7 +1133,7 @@ public class PageObjectBuilder {
     public RenderContext createRenderContext(String component) {
         var resolvedComponent = resolveComponent(component);
         var partialContext = buildPartialReloadContext();
-        boolean isPartial = isCurrentRequestPartial();
+        boolean isPartial = isCurrentRequestPartial(resolvedComponent);
         return createRenderContext(resolvedComponent, isPartial, partialContext);
     }
 
@@ -1108,6 +1151,7 @@ public class PageObjectBuilder {
             try {
                 var provided = provider.toInertiaProperties(renderContext);
                 if (provided != null) {
+                    sharedData.addSharedKeys(provided.keySet());   // shared providers register shared keys
                     provided.forEach((k, v) -> {
                         if (!props.containsKey(k)) {
                             props.put(k, v);

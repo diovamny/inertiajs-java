@@ -86,6 +86,7 @@ public class SharedDataRegistry {
     private final List<String> deepMergePropKeys = new java.util.ArrayList<>();
     private final List<String> matchPropKeys = new java.util.ArrayList<>();
     private final Set<String> sharedKeys = new LinkedHashSet<>();
+    private final Set<String> pagePropKeys = new LinkedHashSet<>();   // keys placed in `data`; NOT necessarily shared
     private final List<ProvidesInertiaProperties> sharedProviders = new java.util.ArrayList<>();
     private final Map<String, ScrollSpec> scrollProps = new HashMap<>();
     private final Map<String, Object> meta = new HashMap<>();
@@ -108,14 +109,39 @@ public class SharedDataRegistry {
     }
 
     public void set(String key, Object value) {
-        getCurrent().data.put(key, value);
-        getCurrent().sharedKeys.add(key);
+        var current = getCurrent();
+        current.data.put(key, value);
+        current.sharedKeys.add(key);
+        current.pagePropKeys.add(key);
     }
 
     public void setAll(Map<String, Object> values) {
         var current = getCurrent();
         current.data.putAll(values);
         current.sharedKeys.addAll(values.keySet());
+        current.pagePropKeys.addAll(values.keySet());
+    }
+
+    /**
+     * Page-local prop injection: placed in {@code data} (and thus in the page
+     * output) but NOT registered as shared. Used by page-local
+     * {@code merge()}, {@code prepend()} and {@code always()} so they don't
+     * contaminate {@code page.sharedProps}.
+     */
+    public void setPageLocal(String key, Object value) {
+        var current = getCurrent();
+        current.data.put(key, value);
+        current.pagePropKeys.add(key);
+    }
+
+    /** Whether a key is registered as shared (vs page-local). */
+    public boolean isShared(String key) {
+        return getCurrent().sharedKeys.contains(key);
+    }
+
+    /** All keys placed in {@code data} by any registration. */
+    public List<String> getPagePropKeys() {
+        return List.copyOf(getCurrent().pagePropKeys);
     }
 
     public void setWithNoTrack(String key, Object value) {
@@ -165,11 +191,24 @@ public class SharedDataRegistry {
         current.deepMergePropKeys.clear();
         current.matchPropKeys.clear();
         current.sharedKeys.clear();
+        current.pagePropKeys.clear();
         current.sharedProviders.clear();
         current.scrollProps.clear();
         current.meta.clear();
         current.rescuedProps.clear();
         current.actuallyRescuedProps.clear();
+    }
+
+    /** Register keys contributed by shared providers as shared. */
+    public void addSharedKeys(Iterable<String> keys) {
+        if (keys == null) return;
+        var current = getCurrent();
+        for (var key : keys) {
+            if (key != null) {
+                current.sharedKeys.add(key);
+                current.pagePropKeys.add(key);
+            }
+        }
     }
 
     public void addSharedProvider(ProvidesInertiaProperties provider) {
@@ -227,7 +266,7 @@ public class SharedDataRegistry {
                 current.matchPropKeys.add(key + "." + field);
             }
         }
-        current.set(key, value);
+        current.setPageLocal(key, value);   // page-local merge; NOT sharedKeys
     }
 
     public List<String> getMergePropKeys() {

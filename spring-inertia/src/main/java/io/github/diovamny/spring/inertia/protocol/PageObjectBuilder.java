@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import org.springframework.web.context.annotation.RequestScope;
 
@@ -21,6 +22,7 @@ import io.github.diovamny.inertia.core.guardrail.PropGuardrail;
 import io.github.diovamny.inertia.core.model.DeferredProp;
 import io.github.diovamny.inertia.core.model.PageObject;
 import io.github.diovamny.inertia.core.model.ScrollProp;
+import io.github.diovamny.inertia.core.protocol.PartialFilter;
 import io.github.diovamny.inertia.core.spi.ComponentTransformer;
 import io.github.diovamny.inertia.core.spi.FlashStore;
 import io.github.diovamny.inertia.core.spi.UrlResolver;
@@ -181,15 +183,30 @@ public class PageObjectBuilder {
 
         var flash = resolveFlashData(merged);
 
-        var partial = partialReloadProcessor.isPartialReload(component);
+        // (1) Resolve the real component name first.
+        var resolvedComponent = componentTransformer != null
+            ? componentTransformer.transform(component)
+            : component;
+
+        // (2) Matching partial reload against the *resolved* component.
+        var partial = partialReloadProcessor.isPartialReload(resolvedComponent);
+
+        // (3) only / except keys.
         var partialData = new LinkedHashSet<>(attrList(InertiaHeaderExtractor.CONTEXT_PARTIAL_DATA));
         var partialExcept = new LinkedHashSet<>(attrList(InertiaHeaderExtractor.CONTEXT_PARTIAL_EXCEPT));
         var renderContext = new RenderContext(component, url, partial, partialData, partialExcept);
 
         injectValidationErrors(merged, alwaysIncludeErrors);
-        injectSharedProps(merged, renderContext);
-        merged = resolvePropertyProviders(merged, renderContext);
-        applyOnceProps(merged);
+        var sharedPropsList = injectSharedProps(merged, renderContext);   // (8)
+
+        // (4) except-once applies only on full Inertia navigation; matching
+        // partial reloads are governed solely by only/except filters.
+        // (5) Prune keys that cannot contribute before invoking Supplier /
+        //     ProvidesInertiaProperties. (6) Resolve only surviving props.
+        // (7) Omit Optional.empty(); OptionalProp is never left in output.
+        var propsSample = metrics.startPropsResolution();
+        merged = resolvePropertyProviders(merged, renderContext, partial, partialData, partialExcept);
+        applyOnceProps(merged, partial);
         applyAlwaysProps(merged);
 
         var deferredProps = collectDeferredProps(merged);
@@ -209,18 +226,13 @@ public class PageObjectBuilder {
             merged = partialReloadProcessor.filterProps(merged, partialReloadBaseProps(merged));
         }
 
-        var propsSample = metrics.startPropsResolution();
         merged = resolveLazyProps(merged);
         metrics.stopPropsResolution(propsSample,
             component != null ? component : "unknown");
         merged = unwrapOptionals(merged, partial);
-        var liveProps = LivePropRegistry.resolveInto(merged, component);
+        var liveProps = LivePropRegistry.resolveInto(merged, resolvedComponent);
 
         var rescued = rescuedKeys();
-
-        var resolvedComponent = componentTransformer != null
-            ? componentTransformer.transform(component)
-            : component;
 
         applyServerHead(merged);
         applyPropGuardrail(resolvedComponent, merged);
@@ -233,7 +245,7 @@ public class PageObjectBuilder {
             matchPropsOn.isEmpty() ? null : matchPropsOn,
             oncePropRegistry.metadata().isEmpty() ? null : oncePropRegistry.metadata(),
             scrollProps.isEmpty() ? null : scrollProps,
-            sharedDataRegistry.sharedProps().isEmpty() ? null : List.copyOf(sharedDataRegistry.sharedProps().keySet()),
+            sharedPropsList.isEmpty() ? null : List.copyOf(sharedPropsList),
             rescued.isEmpty() ? null : List.copyOf(rescued),
             meta(),
             encryptHistoryEnabled(),
@@ -340,12 +352,14 @@ public class PageObjectBuilder {
         return flashData.isEmpty() ? null : flashData;
     }
 
-    private void injectSharedProps(Map<String, Object> merged, RenderContext renderContext) {
+    private java.util.Set<String> injectSharedProps(Map<String, Object> merged, RenderContext renderContext) {
+        var contributed = new LinkedHashSet<String>();
         for (var provider : sharedDataRegistry.sharedProviders()) {
             try {
                 var provided = provider.toInertiaProperties(renderContext);
                 if (provided != null) {
                     for (var entry : provided.entrySet()) {
+                        contributed.add(entry.getKey());
                         merged.putIfAbsent(entry.getKey(), entry.getValue());
                     }
                 }
@@ -354,17 +368,102 @@ public class PageObjectBuilder {
             }
         }
         for (var entry : sharedDataRegistry.sharedProps().entrySet()) {
+            contributed.add(entry.getKey());
             merged.putIfAbsent(entry.getKey(), entry.getValue());
         }
+        return contributed;
     }
 
     private static final int MAX_RESOLUTION_DEPTH = 64;
 
-    private Map<String, Object> resolvePropertyProviders(Map<String, Object> props, RenderContext renderContext) {
+    private Map<String, Object> resolvePropertyProviders(Map<String, Object> props, RenderContext renderContext,
+            boolean partial, Set<String> onlyKeys, Set<String> exceptKeys) {
         if (props == null) {
             return new LinkedHashMap<>();
         }
-        return resolveMap(props, renderContext, new IdentityHashMap<>(), 0);
+        var result = new LinkedHashMap<String, Object>();
+        var only = onlyKeys == null ? java.util.Set.<String>of() : onlyKeys;
+        var except = exceptKeys == null ? java.util.Set.<String>of() : exceptKeys;
+        for (var entry : props.entrySet()) {
+            var key = entry.getKey();
+            var value = entry.getValue();
+            var visiting = new IdentityHashMap<Object, Boolean>();
+            if (value instanceof io.github.diovamny.spring.inertia.internal.OptionalProp optionalProp) {
+                // Optional props: evaluate only when this matching partial
+                // reload selects them; omit on full visits / unselected keys /
+                // except keys; omit null / Optional.empty() results.
+                if (isOptionalPropSelected(key, partial, only, except)) {
+                    var resolved = evaluateOptionalProp(optionalProp, renderContext, visiting);
+                    if (resolved != null) {
+                        result.put(key, resolved);
+                    }
+                }
+                continue;
+            }
+            if (!shouldEvaluateRootKey(key, partial, only, except)) {
+                // Can't contribute to this partial reload; never invoke a
+                // Supplier or ProvidesInertiaProperties. Keep raw value;
+                // PartialFilter drops it.
+                result.put(key, value);
+                continue;
+            }
+            result.put(key, resolveValue(value, renderContext, visiting, 1));
+        }
+        return result;
+    }
+
+    /** Root-key check: can this prop contribute to the current render? */
+    private boolean shouldEvaluateRootKey(String key, boolean partial,
+            Set<String> onlyKeys, Set<String> exceptKeys) {
+        if (!partial) {
+            return true;   // full navigation evaluates everything
+        }
+        if (exceptKeys.contains(key)) {
+            return false;   // except wins over only
+        }
+        if (!onlyKeys.isEmpty()
+                && !io.github.diovamny.inertia.core.protocol.PartialFilter.isSelected(key, onlyKeys)) {
+            return false;   // root key not selected (root matching for `key.sub`)
+        }
+        return true;
+    }
+
+    /** Selection check for lazy optional props on a matching partial reload. */
+    private boolean isOptionalPropSelected(String key, boolean partial,
+            Set<String> onlyKeys, Set<String> exceptKeys) {
+        if (!partial) {
+            return false;   // optional props are only evaluated on matching partial reloads
+        }
+        if (exceptKeys.contains(key)) {
+            return false;
+        }
+        if (!onlyKeys.isEmpty()
+                && !io.github.diovamny.inertia.core.protocol.PartialFilter.isSelected(key, onlyKeys)) {
+            return false;
+        }
+        return true;
+    }
+
+    /** Evaluate an OptionalProp supplier once; returns {@code null} to omit. */
+    private Object evaluateOptionalProp(io.github.diovamny.spring.inertia.internal.OptionalProp optionalProp,
+            RenderContext renderContext, IdentityHashMap<Object, Boolean> visiting) {
+        Object raw;
+        try {
+            raw = optionalProp.supplier().get();
+        } catch (RuntimeException e) {
+            LOG.warn("Inertia optional prop failed; omitting it", e);
+            return null;
+        }
+        if (raw instanceof Optional<?> optional) {
+            if (optional.isEmpty()) {
+                return null;   // (7) omit Optional.empty()
+            }
+            raw = optional.get();
+        }
+        if (raw == null) {
+            return null;   // (7) omit null
+        }
+        return resolveValue(raw, renderContext, visiting, 1);
     }
 
     @SuppressWarnings("unchecked")
@@ -469,16 +568,21 @@ public class PageObjectBuilder {
         return true;
     }
 
-    private void applyOnceProps(Map<String, Object> merged) {
+    private void applyOnceProps(Map<String, Object> merged, boolean isPartial) {
+        // `except-once` (X-Inertia-Except-Once-Props) applies only on full
+        // Inertia navigation. On a matching partial reload, only/except filters
+        // govern selection; an explicitly selected once-prop still resolves.
+        if (isPartial) {
+            return;
+        }
         var exceptKeys = oncePropRegistry.exceptOnceKeys();
-        var onlyKeys = new LinkedHashSet<>(attrList(InertiaHeaderExtractor.CONTEXT_PARTIAL_DATA));
+        if (exceptKeys.isEmpty()) {
+            return;
+        }
         for (var entry : oncePropRegistry.metadata().entrySet()) {
             if (exceptKeys.contains(entry.getKey())) {
-                // Explicit partial reload request overrides Except-Once-Props.
                 // Check against the actual prop key, not the tracking key.
-                if (!onlyKeys.contains(entry.getValue().prop())) {
-                    merged.remove(entry.getValue().prop());
-                }
+                merged.remove(entry.getValue().prop());
             }
         }
     }
@@ -600,33 +704,33 @@ public class PageObjectBuilder {
     }
 
     private Map<String, Object> unwrapOptionals(Map<String, Object> props, boolean isPartial) {
-        // In a full page visit, optional props are not evaluated - they remain
-        // as Optional and will be serialized as null (or omitted).
-        // In a partial reload, only optional props that were selected by the
-        // partial reload headers are unwrapped.
-        if (!isPartial) {
-            return props;
-        }
+        // (7) Omit Optional.empty(); unwrap Optional.present. Applies on both
+        // full and partial visits. Partial-selection filters still decide
+        // whether the key survives a matching partial reload.
         var onlyKeys = new LinkedHashSet<>(attrList(InertiaHeaderExtractor.CONTEXT_PARTIAL_DATA));
         var exceptKeys = new LinkedHashSet<>(attrList(InertiaHeaderExtractor.CONTEXT_PARTIAL_EXCEPT));
         var toRemove = new ArrayList<String>();
         var toAdd = new LinkedHashMap<String, Object>();
         for (var entry : props.entrySet()) {
-            if (entry.getValue() instanceof Optional<?> optional) {
-                var key = entry.getKey();
-                // Resolve optional only if selected by only or not excluded by except
-                boolean selected;
-                if (!onlyKeys.isEmpty()) {
-                    selected = onlyKeys.contains(key);
-                } else if (!exceptKeys.isEmpty()) {
-                    selected = !exceptKeys.contains(key);
-                } else {
-                    selected = true;
-                }
-                if (selected) {
-                    toRemove.add(key);
-                    optional.ifPresent(value -> toAdd.put(key, value));
-                }
+            if (!(entry.getValue() instanceof Optional<?> optional)) {
+                continue;
+            }
+            var key = entry.getKey();
+            // Wrapper itself is always removed; present values are re-inserted.
+            toRemove.add(key);
+            boolean selected;
+            if (!isPartial) {
+                selected = true;   // controller-provided Optional on full visit
+            } else if (!onlyKeys.isEmpty()) {
+                selected = PartialFilter.isSelected(key, onlyKeys)
+                    && !exceptKeys.contains(key);   // except wins
+            } else if (!exceptKeys.isEmpty()) {
+                selected = !exceptKeys.contains(key);
+            } else {
+                selected = true;
+            }
+            if (selected) {
+                optional.ifPresent(value -> toAdd.put(key, value));
             }
         }
         toRemove.forEach(props::remove);

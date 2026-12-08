@@ -341,6 +341,7 @@ public class InertiaImpl implements Inertia {
 
     @Override
     public void renderVertx(RoutingContext rc, String component, Map<String, Object> props) {
+        runSharedContributors();
         var page = pageBuilder.buildSync(component, props);
         var response = responseProcessor.processSync(page);
         writeResponse(rc, response);
@@ -496,7 +497,7 @@ public class InertiaImpl implements Inertia {
 
     @Override
     public void always(String key, Object value) {
-        sharedData.set(key, AlwaysProp.of(value));
+        sharedData.setPageLocal(key, AlwaysProp.of(value));   // page-local; NOT sharedProps
     }
 
     @Override
@@ -658,7 +659,7 @@ public class InertiaImpl implements Inertia {
     public void prepend(String key, Object value) {
         sharedData.addMergePropKey(key);
         sharedData.addPrependPropKey(key);
-        sharedData.set(key, value);
+        sharedData.setPageLocal(key, value);   // page-local; NOT sharedProps
     }
 
     @Override

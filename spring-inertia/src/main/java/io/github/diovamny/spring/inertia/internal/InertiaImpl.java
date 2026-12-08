@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+// removed Optional import
 import java.util.function.Supplier;
 import org.springframework.web.context.annotation.RequestScope;
 
@@ -416,24 +416,9 @@ public class InertiaImpl implements Inertia {
 
     @Override
     public Object optional(String key, Supplier<Object> callback) {
-        if (!partialReloadProcessor.isPartialReload(partialComponent())) {
-            return Optional.empty();
-        }
-        var only = partialReloadProcessor.partialData();
-        var except = partialReloadProcessor.partialExcept();
-        boolean selected;
-        if (!only.isEmpty()) {
-            // Apply only first, then except (except takes precedence).
-            selected = only.contains(key) && (except.isEmpty() || !except.contains(key));
-        } else if (!except.isEmpty()) {
-            selected = !except.contains(key);
-        } else {
-            selected = true;
-        }
-        if (!selected) {
-            return Optional.empty();
-        }
-        return callback.get();
+        // Lazy: nothing is evaluated at construction. PageObjectBuilder decides
+        // from partial-reload headers whether this prop is included.
+        return new io.github.diovamny.spring.inertia.internal.OptionalProp(key, callback);
     }
 
     @Override
@@ -590,10 +575,5 @@ public class InertiaImpl implements Inertia {
     private static void assertNotLive(String path) {
         LivePropCompatibility.assertAllCompatible(
             LivePropRegistry.keys(), List.of(path), List.of());
-    }
-
-    private static String partialComponent() {
-        var value = InertiaRequestContext.get(io.github.diovamny.spring.inertia.protocol.InertiaHeaderExtractor.CONTEXT_PARTIAL_COMPONENT);
-        return value != null ? String.valueOf(value) : null;
     }
 }
