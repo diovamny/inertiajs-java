@@ -64,6 +64,76 @@ class InertiaFilterFlashRestoreUnitTest {
     }
 
     @Test
+    void empty200NonGetWithRefererRestoresFlashAndRedirects() throws Exception {
+        var request = new MockHttpServletRequest("POST", "/dashboard");
+        request.addHeader("Referer", "/users");
+        request.setAttribute(PageObjectBuilder.CONTEXT_FLASH_SNAPSHOT, Map.of("message", "Saved"));
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+        var response = new MockHttpServletResponse();
+        var chain = new MockFilterChain(new jakarta.servlet.GenericServlet() {
+            @Override
+            public void service(jakarta.servlet.ServletRequest req, jakarta.servlet.ServletResponse res)
+                    throws java.io.IOException {
+                var http = (jakarta.servlet.http.HttpServletResponse) res;
+                http.setStatus(200);
+                // empty body
+            }
+        });
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(302);
+        assertThat(response.getHeader("Location")).isEqualTo("/users");
+        verify(flashStore).putAll(Map.of("message", "Saved"));
+    }
+
+    @Test
+    void empty200GetWithRefererDoesNotRestoreFlash() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/dashboard");
+        request.addHeader("Referer", "/users");
+        request.setAttribute(PageObjectBuilder.CONTEXT_FLASH_SNAPSHOT, Map.of("message", "Saved"));
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+        var response = new MockHttpServletResponse();
+        var chain = new MockFilterChain(new jakarta.servlet.GenericServlet() {
+            @Override
+            public void service(jakarta.servlet.ServletRequest req, jakarta.servlet.ServletResponse res)
+                    throws java.io.IOException {
+                var http = (jakarta.servlet.http.HttpServletResponse) res;
+                http.setStatus(200);
+            }
+        });
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        verify(flashStore, never()).putAll(anyMap());
+    }
+
+    @Test
+    void empty200NonGetWithoutRefererDoesNotRestoreFlash() throws Exception {
+        var request = new MockHttpServletRequest("POST", "/dashboard");
+        request.setAttribute(PageObjectBuilder.CONTEXT_FLASH_SNAPSHOT, Map.of("message", "Saved"));
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+        var response = new MockHttpServletResponse();
+        var chain = new MockFilterChain(new jakarta.servlet.GenericServlet() {
+            @Override
+            public void service(jakarta.servlet.ServletRequest req, jakarta.servlet.ServletResponse res)
+                    throws java.io.IOException {
+                var http = (jakarta.servlet.http.HttpServletResponse) res;
+                http.setStatus(200);
+            }
+        });
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        verify(flashStore, never()).putAll(anyMap());
+    }
+
+    @Test
     void nonMatchingConditionalRequestKeepsFlashInThePage() throws Exception {
         var request = new MockHttpServletRequest("GET", "/dashboard");
         request.addHeader("X-Inertia", "true");

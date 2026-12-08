@@ -1,7 +1,10 @@
 package io.github.diovamny.quarkus.inertia.vertx;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -11,6 +14,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.github.diovamny.inertia.core.spi.FlashStore;
 import io.github.diovamny.quarkus.inertia.config.InertiaConfig;
 import io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals;
 import io.github.diovamny.quarkus.inertia.security.InertiaCsrfService;
@@ -98,6 +102,33 @@ class InertiaResponseDecoratorUnitTest {
             var result = decorator.decorate(mock(RoutingContext.class),
                 Response.status(302).header("Location", "/users").build());
             assertThat(result.status()).isIn(302, 303);
+        });
+    }
+
+    @Test
+    void empty200WithRefererRestoresFlashAndRedirects() {
+        onContext(c -> {
+            InertiaContextLocals.put(c, "inertia-request", Boolean.TRUE);
+            InertiaContextLocals.put(c, "referer-url", "/users");
+            InertiaContextLocals.put(c, "inertia-flash-snapshot", Map.of("message", "Saved"));
+            var flashStore = mock(FlashStore.class);
+            decorator.flashStore = flashStore;
+            var result = decorator.decorate(mock(RoutingContext.class), Response.ok().build());
+            assertThat(result.status()).isEqualTo(302);
+            assertThat(result.headers().get("Location")).contains("/users");
+            verify(flashStore).putAll(Map.of("message", "Saved"));
+        });
+    }
+
+    @Test
+    void empty200WithoutRefererDoesNotRestoreFlash() {
+        onContext(c -> {
+            InertiaContextLocals.put(c, "inertia-request", Boolean.TRUE);
+            var flashStore = mock(FlashStore.class);
+            decorator.flashStore = flashStore;
+            var result = decorator.decorate(mock(RoutingContext.class), Response.ok().build());
+            assertThat(result.status()).isEqualTo(200);
+            verify(flashStore, never()).putAll(anyMap());
         });
     }
 }

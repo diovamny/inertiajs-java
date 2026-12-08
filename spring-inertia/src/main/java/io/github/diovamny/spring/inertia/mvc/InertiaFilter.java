@@ -150,6 +150,10 @@ public class InertiaFilter extends OncePerRequestFilter {
                 && !"GET".equalsIgnoreCase(request.getMethod())) {
             var referer = request.getHeader("Referer");
             if (referer != null && !referer.isBlank()) {
+                // Drain-and-restore: the flash prepared for this page must not be
+                // lost when the empty 200 turns into a redirect. Put it back so
+                // the next real page can consume it.
+                restoreFlash();
                 response.setStatus(302);
                 response.setHeader("Location", referer);
             }

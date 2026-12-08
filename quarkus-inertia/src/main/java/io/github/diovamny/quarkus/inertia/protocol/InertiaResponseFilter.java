@@ -261,6 +261,10 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
     private void handleEmptyResponse(ContainerResponseContext response, io.vertx.core.Context ctx) {
         String referer = (String) InertiaContextLocals.get(ctx, "referer-url");
         if (referer != null && !referer.isBlank()) {
+            // Drain-and-restore: the flash prepared for this page must not be
+            // lost when the empty 200 turns into a redirect. Put it back so
+            // the next real page can consume it.
+            restoreFlash(ctx);
             response.setStatus(302);
             response.getHeaders().putSingle("Location", referer);
         }
