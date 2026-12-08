@@ -16,6 +16,7 @@ import io.github.diovamny.quarkus.inertia.cache.CachedPropStore;
 import io.github.diovamny.quarkus.inertia.config.InertiaConfig;
 import io.github.diovamny.inertia.core.model.AlwaysProp;
 import io.github.diovamny.inertia.core.model.LivePropListener;
+import io.github.diovamny.inertia.core.protocol.LivePropCompatibility;
 import io.github.diovamny.inertia.core.model.RawJson;
 import io.github.diovamny.quarkus.inertia.protocol.LivePropRegistry;
 import io.github.diovamny.quarkus.inertia.protocol.PageObjectBuilder;
@@ -552,6 +553,9 @@ public class InertiaImpl implements Inertia {
     @Override
     public void live(String key, Supplier<Uni<Object>> resolver, LivePropListener... listeners) {
         LivePropRegistry.register(key, resolver, null, listeners);
+        // Fail fast instead of silently dropping a capability at build time.
+        LivePropCompatibility.assertCompatible(key, mergeLikePaths(),
+            sharedData.getScrollSpecs().keySet());
     }
 
     @Override
@@ -667,6 +671,12 @@ public class InertiaImpl implements Inertia {
         if (plan == null) {
             throw new IllegalArgumentException("MergePlan must not be null");
         }
+        var planPaths = new java.util.ArrayList<String>();
+        planPaths.addAll(plan.qualifiedMergePaths());
+        planPaths.addAll(plan.qualifiedPrependPaths());
+        planPaths.addAll(plan.qualifiedDeepMergePaths());
+        planPaths.addAll(plan.qualifiedMatchPaths());
+        LivePropCompatibility.assertAllCompatible(LivePropRegistry.keys(), planPaths, java.util.List.of());
         for (var path : plan.qualifiedMergePaths()) {
             sharedData.addMergePropKey(path);
         }
@@ -687,6 +697,16 @@ public class InertiaImpl implements Inertia {
     @Override
     public void scroll(String key, Map<String, Object> metadata) {
         sharedData.addScrollProp(key, metadata);
+    }
+
+    /** Every merge/prepend/deep-merge/matchOn path registered so far. */
+    private java.util.List<String> mergeLikePaths() {
+        var paths = new java.util.ArrayList<String>();
+        paths.addAll(sharedData.getMergePropKeys());
+        paths.addAll(sharedData.getPrependPropKeys());
+        paths.addAll(sharedData.getDeepMergePropKeys());
+        paths.addAll(sharedData.getMatchPropKeys());
+        return paths;
     }
 
     @Override

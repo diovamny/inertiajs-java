@@ -213,6 +213,20 @@ public interface InertiaConfig {
     java.util.Optional<String> versionCustom();
 
     /**
+     * Whether an Inertia request that omits (or sends an empty)
+     * {@code X-Inertia-Version} is treated as stale.
+     *
+     * <p>Property: {@code inertia.version-require-client-header}. Defaults to
+     * {@code false} for backwards compatibility: an absent/blank header means
+     * "not reported" and does not by itself produce a {@code 409}. Set to
+     * {@code true} for strict deployments.</p>
+     *
+     * @return {@code true} to require the client version header
+     */
+    @WithDefault("false")
+    boolean versionRequireClientHeader();
+
+    /**
      * Whether the client must encrypt its history state.
      * <p>Property: {@code inertia.encrypt-history}.</p>
      *

@@ -17,7 +17,22 @@ class PropPathsTest {
     void navigatesDotsAndIndexes() {
         assertThat(PropPaths.navigate(TREE, "users.total")).isEqualTo(50);
         assertThat(PropPaths.navigate(TREE, "users.data[0].name")).isEqualTo("Alice");
+        assertThat(PropPaths.navigate(TREE, "users.data.0.name")).isEqualTo("Alice");
         assertThat(PropPaths.navigate(TREE, "title")).isEqualTo("t");
+    }
+
+    @Test
+    void containsDistinguishesNullFromMissing() {
+        var tree = new java.util.HashMap<String, Object>();
+        tree.put("presentNull", null);
+        tree.put("rows", List.of(Map.of("name", "a"), Map.of("name", "b")));
+
+        assertThat(PropPaths.contains(tree, "presentNull")).isTrue();
+        assertThat(PropPaths.navigate(tree, "presentNull")).isNull();
+        assertThat(PropPaths.contains(tree, "missing")).isFalse();
+        assertThat(PropPaths.contains(tree, "rows.0.name")).isTrue();
+        assertThat(PropPaths.contains(tree, "rows.1")).isTrue();
+        assertThat(PropPaths.contains(tree, "rows.9")).isFalse();
     }
 
     @Test

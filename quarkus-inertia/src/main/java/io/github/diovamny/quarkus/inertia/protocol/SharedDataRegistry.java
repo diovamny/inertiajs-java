@@ -211,10 +211,12 @@ public class SharedDataRegistry {
     }
 
     public void addMergePropKey(String key) {
+        assertNotLive(key);
         getCurrent().mergePropKeys.add(key);
     }
 
     public void merge(String key, Object value, boolean deep, String... matchOn) {
+        assertNotLive(key);
         var current = getCurrent();
         current.mergePropKeys.add(key);
         if (deep) {
@@ -233,6 +235,7 @@ public class SharedDataRegistry {
     }
 
     public void addPrependPropKey(String key) {
+        assertNotLive(key);
         getCurrent().prependPropKeys.add(key);
     }
 
@@ -241,6 +244,7 @@ public class SharedDataRegistry {
     }
 
     public void addDeepMergePropKey(String key) {
+        assertNotLive(key);
         getCurrent().deepMergePropKeys.add(key);
     }
 
@@ -249,6 +253,7 @@ public class SharedDataRegistry {
     }
 
     public void addMatchPropKey(String key) {
+        assertNotLive(key);
         getCurrent().matchPropKeys.add(key);
     }
 
@@ -288,11 +293,24 @@ public class SharedDataRegistry {
     }
 
     public void addScrollProp(String key, Map<String, Object> metadata) {
+        io.github.diovamny.inertia.core.protocol.LivePropCompatibility.assertAllCompatible(
+            LivePropRegistry.keys(), java.util.List.of(), java.util.List.of(key));
         getCurrent().scrollProps.put(key, ScrollSpec.metadataOnly(metadata));
     }
 
     public void addScrollProp(String key, Object value, String wrapper, Map<String, Object> metadata) {
+        io.github.diovamny.inertia.core.protocol.LivePropCompatibility.assertAllCompatible(
+            LivePropRegistry.keys(), java.util.List.of(), java.util.List.of(key));
         getCurrent().scrollProps.put(key, new ScrollSpec(value, wrapper != null ? wrapper : "data", new HashMap<>(metadata)));
+    }
+
+    /**
+     * Reject a merge-like path that overlaps an already registered live prop
+     * (either call order of {@code live} + {@code merge}).
+     */
+    private void assertNotLive(String key) {
+        io.github.diovamny.inertia.core.protocol.LivePropCompatibility.assertAllCompatible(
+            LivePropRegistry.keys(), java.util.List.of(key), java.util.List.of());
     }
 
     public Map<String, ScrollSpec> getScrollSpecs() {

@@ -176,7 +176,8 @@ public class PageObjectBuilder {
                 InertiaRequestContext.method(),
                 clientVersion == null ? null : String.valueOf(clientVersion),
                 version,
-                isPrefetch));
+                isPrefetch,
+                properties.isVersionRequireClientHeader()));
 
         var flash = resolveFlashData(merged);
 
@@ -198,6 +199,8 @@ public class PageObjectBuilder {
         var prependProps = pruneReset(stringList(CONTEXT_PREPEND_PROPS), resetKeys);
         var deepMergeProps = pruneReset(stringList(CONTEXT_DEEP_MERGE_PROPS), resetKeys);
         var matchPropsOn = pruneReset(stringList(CONTEXT_MATCH_PROPS_ON), resetKeys);
+
+        assertLivePropCompatibility();
 
         if (partial) {
             if (partialReloadProcessor.isPartialReset()) {
@@ -632,6 +635,27 @@ public class PageObjectBuilder {
     }
 
     @SuppressWarnings("unchecked")
+    private void assertLivePropCompatibility() {
+        var liveKeys = LivePropRegistry.keys();
+        if (liveKeys.isEmpty()) {
+            return;
+        }
+        var mergeLike = new LinkedHashSet<String>();
+        mergeLike.addAll(stringList(CONTEXT_MERGE_PROPS));
+        mergeLike.addAll(stringList(CONTEXT_PREPEND_PROPS));
+        mergeLike.addAll(stringList(CONTEXT_DEEP_MERGE_PROPS));
+        mergeLike.addAll(stringList(CONTEXT_MATCH_PROPS_ON));
+        var scrollKeys = new LinkedHashSet<String>();
+        var registered = InertiaRequestContext.get(CONTEXT_SCROLL_PROPS);
+        if (registered instanceof Map<?, ?> map) {
+            for (var key : map.keySet()) {
+                scrollKeys.add(String.valueOf(key));
+            }
+        }
+        io.github.diovamny.inertia.core.protocol.LivePropCompatibility
+            .assertAllCompatible(liveKeys, mergeLike, scrollKeys);
+    }
+
     private Map<String, Map<String, Object>> applyScrollProps(Map<String, Object> merged) {
         var registered = InertiaRequestContext.get(CONTEXT_SCROLL_PROPS);
         if (!(registered instanceof Map<?, ?> map) || map.isEmpty()) {

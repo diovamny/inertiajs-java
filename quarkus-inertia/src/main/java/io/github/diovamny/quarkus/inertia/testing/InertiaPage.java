@@ -287,7 +287,7 @@ public final class InertiaPage {
      * @return {@code true} when present
      */
     public boolean hasProp(String key) {
-        return page.props().containsKey(key);
+        return io.github.diovamny.inertia.core.testing.PropPaths.contains(page.props(), key);
     }
 
     /**
@@ -297,7 +297,7 @@ public final class InertiaPage {
      * @return the value
      */
     public Object prop(String key) {
-        return page.props().get(key);
+        return io.github.diovamny.inertia.core.testing.PropPaths.navigate(page.props(), key);
     }
 
     /**

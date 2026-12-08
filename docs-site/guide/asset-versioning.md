@@ -121,6 +121,27 @@ visit detects a version mismatch, the adapter still returns `409`; the full
 reload lands on the target page and drains the flash exactly once. There is no
 duplicate message and no lost message.
 
+## Missing `X-Inertia-Version`
+
+By default an absent or blank `X-Inertia-Version` means *"not reported"* and is
+**not** a mismatch on its own; the request is served normally. A non-blank value
+that differs from the server version follows the normal `409` flow.
+
+Opt into a stricter policy when the request must always identify its asset
+bundle:
+
+```properties
+# Treat an absent/blank client version as stale (409 + X-Inertia-Location)
+inertia.version-require-client-header=true
+```
+
+With `true`, a `GET` Inertia request against a server that has a version is
+treated as stale when the header is absent or blank, so the client is sent to a
+full document load. Prefetch requests and non-`GET` requests never `409`.
+
+Changing this default to `true` is a *planned future* change for `1.0.0`, not
+behavior already decided upstream.
+
 ## Custom providers
 
 Both adapters expose a `VersionProvider` SPI. Register a bean when the version

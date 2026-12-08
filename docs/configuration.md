@@ -17,6 +17,7 @@ each property.
 | `inertia.ssr-read-timeout` | `10s` | ✅ | ✅ | SSR HTTP read timeout. |
 | `inertia.version-strategy` | `sha256` | ✅ | ✅ | Asset version: `sha256`, `vite-manifest`, or fixed via `version-custom`. Precedence: `version-custom` > `vite-manifest` > `sha256` > fallback. |
 | `inertia.version-custom` | _(unset)_ | ✅ | ✅ | Fixed version string; wins over the strategy when set. |
+| `inertia.version-require-client-header` | `false` | ✅ | ✅ | Opt-in strict asset-version policy. `false` (default): an absent or blank `X-Inertia-Version` means "not reported" and never triggers a mismatch on its own. `true`: a GET Inertia request against a server that has a version is treated as stale when the header is absent or blank, so the client is sent to a full document load (`409 + X-Inertia-Location`). Prefetch requests and non-GET requests never 409. Changing the default to `true` is a *planned future* change for `1.0.0`, not behavior already decided upstream. |
 | `inertia.encrypt-history` | `false` | ✅ | ✅ | The client must encrypt history state. |
 | `inertia.clear-history` | `false` | ✅ | ✅ | Ask the client to clear history state on the next visit. |
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |

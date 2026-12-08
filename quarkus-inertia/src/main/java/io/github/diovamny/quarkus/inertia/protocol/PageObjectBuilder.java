@@ -303,6 +303,8 @@ public class PageObjectBuilder {
         state.sharedKeys = sharedData.getSharedKeys();
         state.meta = sharedData.hasMeta() ? sharedData.getMeta() : null;
 
+        assertLivePropCompatibility();
+
         state.encryptHistoryVal = encryptHistory();
         state.clearHistoryVal = clearHistory();
         state.preserveFragmentVal = preserveFragment();
@@ -627,6 +629,21 @@ public class PageObjectBuilder {
         return partialContext.hasData() ? partialContext.data() : null;
     }
 
+    private void assertLivePropCompatibility() {
+        var liveKeys = LivePropRegistry.keys();
+        if (liveKeys.isEmpty()) {
+            return;
+        }
+        var mergeLike = new java.util.LinkedHashSet<String>();
+        mergeLike.addAll(sharedData.getMergePropKeys());
+        mergeLike.addAll(sharedData.getPrependPropKeys());
+        mergeLike.addAll(sharedData.getDeepMergePropKeys());
+        mergeLike.addAll(sharedData.getMatchPropKeys());
+        var scrollKeys = new java.util.LinkedHashSet<>(sharedData.getScrollSpecs().keySet());
+        io.github.diovamny.inertia.core.protocol.LivePropCompatibility
+            .assertAllCompatible(liveKeys, mergeLike, scrollKeys);
+    }
+
     private Map<String, Map<String, Object>> buildScrollProps(List<String> mergeProps,
             List<String> prependProps, List<String> matchPropsOn) {
         var result = new LinkedHashMap<String, Map<String, Object>>();
@@ -720,13 +737,13 @@ public class PageObjectBuilder {
         if (!InertiaContextLocals.isTrue(ctx, "inertia-request")) return false;
         var method = (String) InertiaContextLocals.get(ctx, "request-method");
         var clientVersion = (String) InertiaContextLocals.get(ctx, "inertia-version");
-        if (clientVersion == null || clientVersion.isBlank()) return false;
         // Staleness decided in inertia-core (VersionPolicy); prefetch is a
         // first-class input here so a stale prefetch keeps its flash (no 409
         // is ever emitted for prefetches).
         return io.github.diovamny.inertia.core.protocol.VersionPolicy.isStale(
             method, clientVersion, versionProvider.getVersion(),
-            InertiaContextLocals.isTrue(ctx, "inertia-prefetch"));
+            InertiaContextLocals.isTrue(ctx, "inertia-prefetch"),
+            config.versionRequireClientHeader());
     }
 
     private java.util.Set<String> exceptOncePropKeys() {

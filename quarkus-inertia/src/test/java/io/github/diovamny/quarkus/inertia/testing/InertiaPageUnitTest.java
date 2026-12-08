@@ -49,6 +49,24 @@ class InertiaPageUnitTest {
     }
 
     @Test
+    void shouldResolveDottedIndexAndExplicitNullProps() {
+        var page = InertiaPage.fromJson("""
+            {"component":"Persons/Index",
+             "props":{"rows":[{"name":"Alice"},{"name":"Bob"}],
+                      "nullable":null},
+             "url":"/persons","version":"1.0.0"}
+            """);
+        assertThat(page.prop("rows.0.name")).isEqualTo("Alice");
+        assertThat(page.prop("rows[0].name")).isEqualTo("Alice");
+        assertThat(page.prop("rows[1].name")).isEqualTo("Bob");
+        assertThat(page.hasProp("rows.1")).isTrue();
+        assertThat(page.hasProp("nullable")).isTrue();
+        assertThat(page.hasProp("rows.9")).isFalse();
+        assertThat(page.hasProp("missing.deep")).isFalse();
+        assertThat(page.prop("nullable")).isNull();
+    }
+
+    @Test
     void shouldExposeMetadataSections() {
         var page = InertiaPage.fromJson(PAGE);
         assertThat(page.hasDeferredProps()).isTrue();

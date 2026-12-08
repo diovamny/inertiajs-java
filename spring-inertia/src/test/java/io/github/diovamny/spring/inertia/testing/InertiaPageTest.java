@@ -79,6 +79,27 @@ class InertiaPageTest {
     }
 
     @Test
+    void resolvesDottedIndexAndExplicitNullProps() {
+        var json = """
+            {"component":"Users/Index",
+             "props":{"rows":[{"name":"Alice"},{"name":"Bob"}],
+                      "nullable":null,
+                      "users":{"data":[{"name":"Carol"}]}},
+             "url":"/users","version":"1.0.0"}
+            """;
+        var page = InertiaPage.fromJson(json, MAPPER);
+        assertEquals("Alice", page.prop("rows.0.name"));
+        assertEquals("Alice", page.prop("rows[0].name"));
+        assertEquals("Bob", page.prop("rows[1].name"));
+        assertEquals("Carol", page.prop("users.data[0].name"));
+        assertTrue(page.hasProp("rows.1"));
+        assertTrue(page.hasProp("nullable"));
+        assertFalse(page.hasProp("rows.9"));
+        assertFalse(page.hasProp("missing.deep"));
+        assertEquals(null, page.prop("nullable"));
+    }
+
+    @Test
     void fluentAssertionsPassWhenValid() {
         var json = """
             {

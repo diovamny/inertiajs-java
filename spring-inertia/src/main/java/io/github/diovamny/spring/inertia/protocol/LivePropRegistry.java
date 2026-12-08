@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 
 import io.github.diovamny.inertia.core.model.LivePropListener;
 import io.github.diovamny.inertia.core.model.LivePropMetadata;
+import io.github.diovamny.inertia.core.protocol.LivePropSelection;
 import io.github.diovamny.inertia.core.protocol.PartialFilter;
 import io.github.diovamny.spring.inertia.internal.InertiaRequestContext;
 
@@ -80,6 +81,15 @@ public final class LivePropRegistry {
             return typed;
         }
         return new LinkedHashMap<>();
+    }
+
+    /**
+     * The live-prop keys registered for this request.
+     *
+     * @return the keys, empty when none
+     */
+    public static Set<String> keys() {
+        return metadata().keySet();
     }
 
     /**
@@ -160,20 +170,14 @@ public final class LivePropRegistry {
                 }
                 continue;
             }
-            if (!partial || isSelected(key, only, except)) {
+            if (!partial || LivePropSelection.isSelected(
+                    key, component, partialComponent, only, except)) {
                 props.put(key, entry.getValue().get());
                 resolved.add(key);
             }
         }
         InertiaRequestContext.set(CONTEXT_LIVE_RESOLVED, resolved);
         return new LinkedHashMap<>(metadata);
-    }
-
-    private static boolean isSelected(String key, Set<String> only, Set<String> except) {
-        if (PartialFilter.isExcluded(key, except)) {
-            return false;
-        }
-        return only.isEmpty() || PartialFilter.isSelected(key, only);
     }
 
     @SuppressWarnings("unchecked")

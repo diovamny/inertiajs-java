@@ -19,6 +19,7 @@ import io.github.diovamny.spring.inertia.cache.CachedPropStore;
 import io.github.diovamny.spring.inertia.config.InertiaProperties;
 import io.github.diovamny.inertia.core.model.AlwaysProp;
 import io.github.diovamny.inertia.core.model.DeferredProp;
+import io.github.diovamny.inertia.core.protocol.LivePropCompatibility;
 import io.github.diovamny.inertia.core.model.LivePropListener;
 import io.github.diovamny.inertia.core.model.PageObject;
 import io.github.diovamny.inertia.core.model.RawJson;
@@ -304,6 +305,8 @@ public class InertiaImpl implements Inertia {
     @Override
     public void live(String key, Supplier<Object> resolver, LivePropListener... listeners) {
         LivePropRegistry.register(key, resolver, null, listeners);
+        // Fail fast instead of silently dropping a capability at build time.
+        LivePropCompatibility.assertCompatible(key, mergeLikePaths(), scrollRegistry().keySet());
     }
 
     @Override
@@ -346,6 +349,7 @@ public class InertiaImpl implements Inertia {
 
     @Override
     public Object merge(String key, Object value, MergeRule rule) {
+        assertNotLive(key);
         switch (rule) {
             case MERGE -> addList(PageObjectBuilder.CONTEXT_MERGE_PROPS, key);
             case PREPEND -> addList(PageObjectBuilder.CONTEXT_PREPEND_PROPS, key);
@@ -384,6 +388,12 @@ public class InertiaImpl implements Inertia {
         if (plan == null) {
             throw new IllegalArgumentException("MergePlan must not be null");
         }
+        var planPaths = new ArrayList<String>();
+        planPaths.addAll(plan.qualifiedMergePaths());
+        planPaths.addAll(plan.qualifiedPrependPaths());
+        planPaths.addAll(plan.qualifiedDeepMergePaths());
+        planPaths.addAll(plan.qualifiedMatchPaths());
+        LivePropCompatibility.assertAllCompatible(LivePropRegistry.keys(), planPaths, List.of());
         for (var path : plan.qualifiedMergePaths()) {
             addList(PageObjectBuilder.CONTEXT_MERGE_PROPS, path);
         }
@@ -476,6 +486,7 @@ public class InertiaImpl implements Inertia {
 
     @Override
     public void scroll(String key, Object value, Map<String, Object> metadata) {
+        LivePropCompatibility.assertAllCompatible(LivePropRegistry.keys(), List.of(), List.of(key));
         var scroll = scrollRegistry();
         scroll.put(key, new ScrollProp(value, null, metadata != null ? metadata : Map.of()));
         InertiaRequestContext.set(PageObjectBuilder.CONTEXT_SCROLL_PROPS, scroll);
@@ -556,6 +567,29 @@ public class InertiaImpl implements Inertia {
         }
         list.add(key);
         InertiaRequestContext.set(attr, list);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> contextList(String attr) {
+        return InertiaRequestContext.get(attr) instanceof List<?> list
+            ? (List<String>) list
+            : List.of();
+    }
+
+    /** Every merge/prepend/deep-merge/matchOn path registered so far. */
+    private static List<String> mergeLikePaths() {
+        var paths = new ArrayList<String>();
+        paths.addAll(contextList(PageObjectBuilder.CONTEXT_MERGE_PROPS));
+        paths.addAll(contextList(PageObjectBuilder.CONTEXT_PREPEND_PROPS));
+        paths.addAll(contextList(PageObjectBuilder.CONTEXT_DEEP_MERGE_PROPS));
+        paths.addAll(contextList(PageObjectBuilder.CONTEXT_MATCH_PROPS_ON));
+        return paths;
+    }
+
+    /** Reject a merge-like path that overlaps an already registered live prop. */
+    private static void assertNotLive(String path) {
+        LivePropCompatibility.assertAllCompatible(
+            LivePropRegistry.keys(), List.of(path), List.of());
     }
 
     private static String partialComponent() {

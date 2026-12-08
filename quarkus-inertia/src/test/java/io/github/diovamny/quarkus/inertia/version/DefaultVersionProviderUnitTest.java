@@ -30,6 +30,7 @@ class DefaultVersionProviderUnitTest {
             @Override public int ssrSupervisorMaxRestarts() { return 5; }
             @Override public String versionStrategy() { return versionStrategy; }
             @Override public Optional<String> versionCustom() { return versionCustom; }
+            @Override public boolean versionRequireClientHeader() { return false; }
             @Override public boolean encryptHistory() { return false; }
             @Override public boolean clearHistory() { return false; }
             @Override public String csrfRefreshPolicy() { return "always"; }

@@ -24,51 +24,121 @@ public final class PropPaths {
     /**
      * Resolve a path against a prop tree.
      *
+     * <p>Dots separate segments. A segment may address a list/array position
+     * either as a bare numeric segment ({@code rows.0.name}) or with brackets
+     * ({@code rows[0].name} / {@code users.data[0].name}).</p>
+     *
      * @param root the root map (may be {@code null})
-     * @param path dot path with optional {@code [n]} indexes
+     * @param path dot path with optional numeric or {@code [n]} indexes
      * @return the value, or {@code null} when any segment is missing
      */
     public static Object navigate(Object root, String path) {
+        var result = resolve(root, path);
+        return result == MISSING ? null : result;
+    }
+
+    /**
+     * Whether a path is present, even when its value is explicitly
+     * {@code null}. Uses {@link Map#containsKey(Object)} for the final map
+     * segment and range checks for list/array indexes.
+     *
+     * @param root the root map (may be {@code null})
+     * @param path dot path with optional numeric or {@code [n]} indexes
+     * @return {@code true} when every segment exists
+     */
+    public static boolean contains(Object root, String path) {
+        return resolve(root, path) != MISSING;
+    }
+
+    private static final Object MISSING = new Object();
+
+    private static Object resolve(Object root, String path) {
         if (root == null || path == null || path.isBlank()) {
-            return null;
+            return MISSING;
         }
         Object current = root;
         for (var segment : path.split("\\.")) {
             if (current == null) {
-                return null;
+                return MISSING;
             }
             var bracket = segment.indexOf('[');
-            if (bracket < 0) {
-                if (!(current instanceof Map<?, ?> map)) {
-                    return null;
+            var head = bracket < 0 ? segment : segment.substring(0, bracket);
+            if (!head.isEmpty()) {
+                current = step(current, head);
+                if (current == MISSING) {
+                    return MISSING;
                 }
-                current = map.get(segment);
-                continue;
+            } else if (!(current instanceof List<?>) && !(current instanceof Object[])) {
+                return MISSING;
             }
-            if (!(current instanceof Map<?, ?> map)) {
-                return null;
-            }
-            current = map.get(segment.substring(0, bracket));
-            var rest = segment.substring(bracket);
-            while (rest.startsWith("[")) {
-                var end = rest.indexOf(']');
-                if (end < 0 || !(current instanceof List<?> list)) {
-                    return null;
+            if (bracket >= 0) {
+                var rest = segment.substring(bracket);
+                while (rest.startsWith("[")) {
+                    var end = rest.indexOf(']');
+                    if (end < 0) {
+                        return MISSING;
+                    }
+                    int index;
+                    try {
+                        index = Integer.parseInt(rest.substring(1, end));
+                    } catch (NumberFormatException e) {
+                        return MISSING;
+                    }
+                    current = index(current, index);
+                    if (current == MISSING) {
+                        return MISSING;
+                    }
+                    rest = rest.substring(end + 1);
                 }
-                int index;
-                try {
-                    index = Integer.parseInt(rest.substring(1, end));
-                } catch (NumberFormatException e) {
-                    return null;
+                if (!rest.isEmpty()) {
+                    return MISSING;
                 }
-                current = index >= 0 && index < list.size() ? list.get(index) : null;
-                rest = rest.substring(end + 1);
-            }
-            if (!rest.isEmpty()) {
-                return null;
             }
         }
         return current;
+    }
+
+    private static Object step(Object current, String segment) {
+        if (current instanceof Map<?, ?> map) {
+            if (!map.containsKey(segment)) {
+                return MISSING;
+            }
+            return map.get(segment);
+        }
+        var numeric = isNumeric(segment);
+        if (numeric) {
+            try {
+                return index(current, Integer.parseInt(segment));
+            } catch (NumberFormatException e) {
+                return MISSING;
+            }
+        }
+        return MISSING;
+    }
+
+    private static Object index(Object current, int index) {
+        if (index < 0) {
+            return MISSING;
+        }
+        if (current instanceof List<?> list) {
+            return index < list.size() ? list.get(index) : MISSING;
+        }
+        if (current instanceof Object[] array) {
+            return index < array.length ? array[index] : MISSING;
+        }
+        return MISSING;
+    }
+
+    private static boolean isNumeric(String value) {
+        if (value.isEmpty()) {
+            return false;
+        }
+        for (var i = 0; i < value.length(); i++) {
+            if (!Character.isDigit(value.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

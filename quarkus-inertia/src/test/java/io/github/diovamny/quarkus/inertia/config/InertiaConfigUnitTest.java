@@ -35,6 +35,7 @@ class InertiaConfigUnitTest {
             @Override public int ssrSupervisorMaxRestarts() { return 5; }
             @Override public String versionStrategy() { return versionStrategy; }
             @Override public Optional<String> versionCustom() { return versionCustom; }
+            @Override public boolean versionRequireClientHeader() { return false; }
             @Override public boolean encryptHistory() { return encryptHistory; }
             @Override public boolean clearHistory() { return clearHistory; }
             @Override public String csrfRefreshPolicy() { return csrfRefreshPolicy; }

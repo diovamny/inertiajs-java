@@ -143,16 +143,13 @@ public final class LivePropRegistry {
      */
     public static boolean isSelected(String key, String component,
             PartialReloadProcessor.PartialReloadContext partialContext) {
-        if (partialContext == null || !partialContext.matchesComponent(component)) {
-            return true;
-        }
-        if (partialContext.hasData()) {
-            return partialContext.data().contains(key);
-        }
-        if (partialContext.hasExcept()) {
-            return !partialContext.except().contains(key);
-        }
-        return false;
+        var matching = partialContext != null && partialContext.matchesComponent(component);
+        return io.github.diovamny.inertia.core.protocol.LivePropSelection.isSelected(
+            key,
+            component,
+            matching ? component : null,
+            matching && partialContext.data() != null ? partialContext.data() : java.util.Set.of(),
+            matching && partialContext.except() != null ? partialContext.except() : java.util.Set.of());
     }
 
     /**

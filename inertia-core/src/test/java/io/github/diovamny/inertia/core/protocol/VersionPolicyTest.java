@@ -37,9 +37,25 @@ class VersionPolicyTest {
     @Test
     void missingVersionsAreUntrackedNeverStale() {
         assertThat(VersionPolicy.isStale("GET", null, "new", false)).isFalse();
+        assertThat(VersionPolicy.isStale("GET", "", "new", false)).isFalse();
+        assertThat(VersionPolicy.isStale("GET", "   ", "new", false)).isFalse();
         assertThat(VersionPolicy.isStale("GET", "old", null, false)).isFalse();
         assertThat(VersionPolicy.isStale("GET", null, null, false)).isFalse();
         assertThat(VersionPolicy.isStale(null, "old", "new", false)).isFalse();
+    }
+
+    @Test
+    void strictPolicyTreatsMissingOrBlankClientHeaderAsStale() {
+        assertThat(VersionPolicy.isStale("GET", null, "new", false, true)).isTrue();
+        assertThat(VersionPolicy.isStale("GET", "", "new", false, true)).isTrue();
+        assertThat(VersionPolicy.isStale("GET", "  ", "new", false, true)).isTrue();
+        assertThat(VersionPolicy.isStale("GET", "new", "new", false, true)).isFalse();
+        assertThat(VersionPolicy.isStale("GET", "old", "new", false, true)).isTrue();
+        // No server version -> untracked even in strict mode.
+        assertThat(VersionPolicy.isStale("GET", null, null, false, true)).isFalse();
+        // Prefetch and non-GET still never stale.
+        assertThat(VersionPolicy.isStale("GET", null, "new", true, true)).isFalse();
+        assertThat(VersionPolicy.isStale("POST", null, "new", false, true)).isFalse();
     }
 
     @Test

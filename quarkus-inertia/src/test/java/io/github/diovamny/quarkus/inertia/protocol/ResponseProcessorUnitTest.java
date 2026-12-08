@@ -63,7 +63,8 @@ class ResponseProcessorUnitTest {
         lenient().when(request.method()).thenReturn(HttpMethod.GET);
 
         processor = new ResponseProcessor(htmlRenderer, jsonProcessor, currentVertxRequest,
-            versionProvider, reactiveWriter);
+            versionProvider, reactiveWriter,
+            mock(io.github.diovamny.quarkus.inertia.config.InertiaConfig.class));
     }
 
     @Test

@@ -25,14 +25,39 @@ public final class VersionPolicy {
      */
     public static boolean isStale(String method, String clientVersion, String serverVersion,
             boolean prefetch) {
+        return isStale(method, clientVersion, serverVersion, prefetch, false);
+    }
+
+    /**
+     * Whether the request carries a stale asset version, with an explicit
+     * policy for an omitted client version header.
+     *
+     * <p>By default an absent or blank {@code X-Inertia-Version} means "not
+     * reported" and is never stale. When {@code requireClientHeader} is
+     * {@code true}, a GET Inertia request against a server that has a version
+     * is stale when the header is absent or blank, so the client is sent to a
+     * document load. A non-blank client version is compared normally.</p>
+     *
+     * @param method the HTTP method, case-insensitive ({@code GET} expected)
+     * @param clientVersion the {@code X-Inertia-Version} value, if any
+     * @param serverVersion the current asset version, if any
+     * @param prefetch whether this is a prefetch visit (never stale)
+     * @param requireClientHeader whether an absent/blank client version is stale
+     * @return {@code true} when the server must answer {@code 409}
+     */
+    public static boolean isStale(String method, String clientVersion, String serverVersion,
+            boolean prefetch, boolean requireClientHeader) {
         if (prefetch) {
             return false;
         }
         if (method == null || !"GET".equalsIgnoreCase(method)) {
             return false;
         }
-        if (clientVersion == null || serverVersion == null) {
+        if (serverVersion == null) {
             return false;
+        }
+        if (clientVersion == null || clientVersion.isBlank()) {
+            return requireClientHeader;
         }
         return !clientVersion.equals(serverVersion);
     }

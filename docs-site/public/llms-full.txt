@@ -3017,7 +3017,7 @@ All settings live under the `inertia` prefix in `application.properties` (or
 `application.yml`) for both Spring Boot and Quarkus. Defaults are identical
 unless the table says otherwise.
 
-The first table lists the 29 core properties. Framework-specific and advanced
+The first table lists the 30 core properties. Framework-specific and advanced
 properties are grouped in the sections that follow.
 
 ## Core properties
@@ -3035,6 +3035,7 @@ properties are grouped in the sections that follow.
 | `inertia.ssr-read-timeout` | `10s` | ✅ | ✅ | SSR HTTP read timeout. |
 | `inertia.version-strategy` | `sha256` | ✅ | ✅ | Asset version strategy: `sha256`, `vite-manifest` or `custom`. |
 | `inertia.version-custom` | _(unset)_ | ✅ | ✅ | Fixed version string; wins over the strategy. |
+| `inertia.version-require-client-header` | `false` | ✅ | ✅ | Opt-in strict asset-version policy. `false` (default): an absent or blank `X-Inertia-Version` means "not reported" and never triggers a mismatch on its own. `true`: a GET Inertia request against a server that has a version is treated as stale when the header is absent or blank, so the client is sent to a full document load (`409 + X-Inertia-Location`). Prefetch requests and non-GET requests never 409. |
 | `inertia.encrypt-history` | `false` | ✅ | ✅ | Ask the client to encrypt history state. |
 | `inertia.clear-history` | `false` | ✅ | ✅ | Ask the client to clear history state on the next visit. |
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |

@@ -36,6 +36,7 @@ class ErrorResponseFactoryUnitTest {
             @Override public int ssrSupervisorMaxRestarts() { return 5; }
             @Override public String versionStrategy() { return "custom"; }
             @Override public java.util.Optional<String> versionCustom() { return java.util.Optional.of(version); }
+            @Override public boolean versionRequireClientHeader() { return false; }
             @Override public boolean encryptHistory() { return false; }
             @Override public boolean clearHistory() { return false; }
             @Override public String csrfRefreshPolicy() { return "always"; }

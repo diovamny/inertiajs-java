@@ -18,6 +18,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *   ssr-read-timeout: 10s
  *   version-strategy: sha256
  *   version-custom: null
+ *   version-require-client-header: false
  *   encrypt-history: false
  *   camelize-props: false
  *   bigint-enabled: false
@@ -111,6 +112,13 @@ public class InertiaProperties {
 
     /** Fixed version; when set it wins over the strategy. */
     private String versionCustom;
+
+    /**
+     * Whether an Inertia request that omits or sends an empty
+     * {@code X-Inertia-Version} is treated as stale ({@code 409}). Default
+     * {@code false}: absent/blank means "not reported" and is not a mismatch.
+     */
+    private boolean versionRequireClientHeader = false;
 
     /** Whether the client must encrypt history state. */
     private boolean encryptHistory = false;
@@ -590,6 +598,14 @@ public class InertiaProperties {
 
     public void setVersionCustom(String versionCustom) {
         this.versionCustom = versionCustom;
+    }
+
+    public boolean isVersionRequireClientHeader() {
+        return versionRequireClientHeader;
+    }
+
+    public void setVersionRequireClientHeader(boolean versionRequireClientHeader) {
+        this.versionRequireClientHeader = versionRequireClientHeader;
     }
 
     public boolean isEncryptHistory() {

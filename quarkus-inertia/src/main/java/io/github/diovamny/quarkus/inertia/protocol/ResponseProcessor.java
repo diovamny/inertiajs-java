@@ -33,6 +33,7 @@ public class ResponseProcessor {
     private final CurrentVertxRequest currentVertxRequest;
     private final VersionProvider versionProvider;
     private final ReactiveResponseWriter reactiveWriter;
+    private final io.github.diovamny.quarkus.inertia.config.InertiaConfig config;
 
     @Inject
     io.github.diovamny.quarkus.inertia.metrics.InertiaMetrics metrics
@@ -42,12 +43,14 @@ public class ResponseProcessor {
     public ResponseProcessor(HtmlRenderer htmlRenderer, JsonResponseProcessor jsonProcessor,
                              CurrentVertxRequest currentVertxRequest,
                              VersionProvider versionProvider,
-                             ReactiveResponseWriter reactiveWriter) {
+                             ReactiveResponseWriter reactiveWriter,
+                             io.github.diovamny.quarkus.inertia.config.InertiaConfig config) {
         this.htmlRenderer = htmlRenderer;
         this.jsonProcessor = jsonProcessor;
         this.currentVertxRequest = currentVertxRequest;
         this.versionProvider = versionProvider;
         this.reactiveWriter = reactiveWriter;
+        this.config = config;
     }
 
     /**
@@ -105,7 +108,7 @@ public class ResponseProcessor {
         // version counts as untracked (never stale) instead of mismatched.
         if (io.github.diovamny.inertia.core.protocol.VersionPolicy.isStale(
                 isGetRequest() ? "GET" : "OTHER", getClientVersion(), page.version(),
-                isPrefetch())) {
+                isPrefetch(), config.versionRequireClientHeader())) {
             return reactiveWriter.write(
                 Response.status(Response.Status.CONFLICT)
                     .header("X-Inertia-Location", page.url())
@@ -178,7 +181,7 @@ public class ResponseProcessor {
         // version counts as untracked (never stale) instead of mismatched.
         if (io.github.diovamny.inertia.core.protocol.VersionPolicy.isStale(
                 isGetRequest() ? "GET" : "OTHER", getClientVersion(), page.version(),
-                isPrefetch())) {
+                isPrefetch(), config.versionRequireClientHeader())) {
             return Response.status(Response.Status.CONFLICT)
                 .header("X-Inertia-Location", page.url())
                 .header("X-Inertia-Version", versionProvider.getVersion())

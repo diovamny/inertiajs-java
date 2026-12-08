@@ -42,6 +42,7 @@ class ResponseProcessorCoverageUnitTest {
     private JsonResponseProcessor jsonProcessor;
     private CurrentVertxRequest currentVertxRequest;
     private VersionProvider versionProvider;
+    private io.github.diovamny.quarkus.inertia.config.InertiaConfig config;
     private ResponseProcessor processor;
 
     @BeforeAll
@@ -92,8 +93,10 @@ class ResponseProcessorCoverageUnitTest {
         lenient().when(reactiveWriter.write(any())).thenAnswer(
             inv -> Uni.createFrom().item((Object) inv.getArgument(0)));
 
+        config = mock(io.github.diovamny.quarkus.inertia.config.InertiaConfig.class);
         processor = new ResponseProcessor(htmlRenderer, jsonProcessor, currentVertxRequest,
-            versionProvider, reactiveWriter);
+            versionProvider, reactiveWriter,
+            config);
     }
 
     private <T> T onContext(Callable<T> action) {
@@ -271,5 +274,85 @@ class ResponseProcessorCoverageUnitTest {
 
         when(request.method()).thenReturn(HttpMethod.GET);
         assertThat(onContext(() -> (Boolean) mutating.invoke(processor))).isFalse();
+    }
+
+    @Test
+    void strictPolicyMissingClientHeaderIs409() {
+        when(config.versionRequireClientHeader()).thenReturn(true);
+        when(page.version()).thenReturn("v1");
+        var response = (Response) awaitOnContext(() -> {
+            context.putLocal("inertia-request", true);
+            context.putLocal("request-method", "GET");
+            context.removeLocal("inertia-version");
+            return processor.process(page);
+        });
+        assertThat(response.getStatus()).isEqualTo(409);
+        assertThat(response.getHeaderString("X-Inertia-Location")).isEqualTo("/users");
+    }
+
+    @Test
+    void strictPolicyBlankClientHeaderIs409() {
+        when(config.versionRequireClientHeader()).thenReturn(true);
+        when(page.version()).thenReturn("v1");
+        var response = (Response) awaitOnContext(() -> {
+            context.putLocal("inertia-request", true);
+            context.putLocal("request-method", "GET");
+            context.putLocal("inertia-version", "   ");
+            return processor.process(page);
+        });
+        assertThat(response.getStatus()).isEqualTo(409);
+    }
+
+    @Test
+    void strictPolicyMatchingClientHeaderIsOk() {
+        when(config.versionRequireClientHeader()).thenReturn(true);
+        when(page.version()).thenReturn("v1");
+        var response = (Response) awaitOnContext(() -> {
+            context.putLocal("inertia-request", true);
+            context.putLocal("request-method", "GET");
+            context.putLocal("inertia-version", "v1");
+            return processor.process(page);
+        });
+        assertThat(response.getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void nonStrictPolicyMissingClientHeaderIsOk() {
+        // default config returns false for versionRequireClientHeader
+        when(page.version()).thenReturn("v1");
+        var response = (Response) awaitOnContext(() -> {
+            context.putLocal("inertia-request", true);
+            context.putLocal("request-method", "GET");
+            context.removeLocal("inertia-version");
+            return processor.process(page);
+        });
+        assertThat(response.getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void strictPolicyPrefetchNever409() {
+        when(config.versionRequireClientHeader()).thenReturn(true);
+        when(page.version()).thenReturn("v1");
+        var response = (Response) awaitOnContext(() -> {
+            context.putLocal("inertia-request", true);
+            context.putLocal("request-method", "GET");
+            context.putLocal("inertia-prefetch", true);
+            context.removeLocal("inertia-version");
+            return processor.process(page);
+        });
+        assertThat(response.getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void strictPolicyNonGetNever409() {
+        when(config.versionRequireClientHeader()).thenReturn(true);
+        when(page.version()).thenReturn("v1");
+        var response = (Response) awaitOnContext(() -> {
+            context.putLocal("inertia-request", true);
+            context.putLocal("request-method", "POST");
+            context.removeLocal("inertia-version");
+            return processor.process(page);
+        });
+        assertThat(response.getStatus()).isEqualTo(200);
     }
 }

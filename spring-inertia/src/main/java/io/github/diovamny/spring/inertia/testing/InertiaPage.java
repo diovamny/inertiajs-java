@@ -535,24 +535,11 @@ public final class InertiaPage {
     }
 
     public boolean hasProp(String key) {
-        return prop(key) != null;
+        return io.github.diovamny.inertia.core.testing.PropPaths.contains(props, key);
     }
 
     public Object prop(String key) {
-        if (key == null) return null;
-        if (!key.contains(".")) {
-            return props.get(key);
-        }
-        String[] parts = key.split("\\.");
-        Object current = props;
-        for (String part : parts) {
-            if (current instanceof Map<?, ?> map) {
-                current = map.get(part);
-            } else {
-                return null;
-            }
-        }
-        return current;
+        return io.github.diovamny.inertia.core.testing.PropPaths.navigate(props, key);
     }
 
     public Object flash(String key) {
