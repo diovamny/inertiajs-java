@@ -19,10 +19,10 @@
   - `85e205f` P1-3 metadata pruning
   - `a5a227f` P1-4 Referer/If-None-Match/Vary/filter order
   - `845cceb` P1-5 Precognition + `CamelizeProps`
-- **P1-8** in progress on this checkout: honest docs + evidence + upstream
+- **P1-8** committed on this checkout: honest docs + evidence + upstream
   baseline + `initialDeferredProps`, `rescuedProps`, SSR setup, version=""
-  tested notes, PIT conflict. Final verification still must be run on the
-  committed tagged SHA.
+  tested notes, PIT conflict. Final verification re-run in this session;
+  PIT numeric reconciliation remains a documented conflict.
 - No `v0.0.8` tag; no push; no publishing; no official/certified status.
 
 ## Verified in this session
