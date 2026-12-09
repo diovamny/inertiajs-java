@@ -45,6 +45,17 @@ class VersionPolicyTest {
     }
 
     @Test
+    void versionEmptyStringCurrentlyTestedNotPromisedSemantic() {
+        // P1-8 documents currently tested behavior; no new `version=""` promise.
+        // Client version `""` on a versioned server is treated like absent:
+        // not stale by default; `requireClientHeader=true` makes it stale.
+        assertThat(VersionPolicy.isStale("GET", "", "test-version", false)).isFalse();
+        assertThat(VersionPolicy.isStale("GET", "", "test-version", false, true)).isTrue();
+        // Client `""` + server `""` + no strict policy => no mismatch.
+        assertThat(VersionPolicy.isStale("GET", "", "", false)).isFalse();
+    }
+
+    @Test
     void strictPolicyTreatsMissingOrBlankClientHeaderAsStale() {
         assertThat(VersionPolicy.isStale("GET", null, "new", false, true)).isTrue();
         assertThat(VersionPolicy.isStale("GET", "", "new", false, true)).isTrue();

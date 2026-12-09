@@ -49,9 +49,29 @@ v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
   telemetry endpoints from the production runtime. The extension's basic
   functionality (network-level page-object inspection) works against any
   correct v3 server without additional endpoints. **Decision documented in
-  [ADR 007](adr/007-devtools-exclusion.md).**
+  [ADR 007](adr/007-devtools-exclusion.md).** (`A-09`.)
+- **WebFlux / Spring reactive web**: not supported. Supported Spring target
+  is Spring MVC; reactive targets are Quarkus REST + Quarkus Reactive Routes.
 - **Frontend behavior** (polling, prefetching, UI state): client-side, proven
   by E2E contracts, not implemented server-side.
+
+## Live Props limits (no broker parity claim)
+
+- Live Props in `0.0.8` cover render-time prop registration, metadata
+  (`listeners`, `channel.type`, `channel.name`, `channel.params`, `events`,
+  `throttle`), `deferred + live`, partial filtering + `parentWasResolved` +
+  `AlwaysProp`, reject `live + {merge, prepend, deepMerge, matchOn,
+  applyMergePlan, scroll}` in both call orders, and client merge preserving
+  omitted keys. 
+- Live channel updates still require an **application-owned broker + publisher**
+  (Pusher/Soketi/Reverb/custom compatible broker, etc.). No built-in WebSocket
+  server, no required Redis/Pusher/Kafka, no `A-07`, no real-broker E2E claim;
+  `docs/release-gates.yml` keeps `live_props_broker_e2e_claim: false`. Channel
+  authentication/authorization, tenant isolation, secrets, `toOthers`,
+  `socketId`, payload design remain application responsibility. A pushed
+  event without `props` triggers reload under application authorization; it is
+  not a full prop reset. No claim of Laravel `Broadcast` or Rails Action Cable
+  equivalent.
 
 ## Operations
 

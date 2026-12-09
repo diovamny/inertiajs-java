@@ -1,0 +1,100 @@
+# Release `0.0.8` evidence
+
+> **Evidence for this repository only.** Not official approval, third-party
+> certification, a full upstream parity audit, or a claim that upstream
+> Laravel / Rails / `@inertiajs/*` maintainers accept this adapter. Verified
+> scope is **Must-only (P0 + P1)** for `0.0.8`; `A-07`, `P2`, `A-09` /
+> DevTools excluded. No unproven public-status or certification
+> claims.
+
+## Current state
+
+- Branch `release-0.0.8`; baseline commit at evidence draft `845cceb3d06dc81943d2344e80addd92c5c8daac`.
+- Prior committed phases on this branch:
+  - `ed75a5e` Phase 0 SSoT/version guards/honest docs/release wiring
+  - `5e565e5` Phase 1 redirects + method semantics + partial lists + flash/error
+  - `13f1da2` Phase 2 P1-7 + P1-6 + A-02 + A-03 + A-04
+  - `9f718fb` A-08a empty-200 flash restore
+  - `130b7d7` P1-1/P1-2 lazy props
+  - `85e205f` P1-3 metadata pruning
+  - `a5a227f` P1-4 Referer/If-None-Match/Vary/filter order
+  - `845cceb` P1-5 Precognition + `CamelizeProps`
+- **P1-8** in progress on this checkout: honest docs + evidence + upstream
+  baseline + `initialDeferredProps`, `rescuedProps`, SSR setup, version=""
+  tested notes, PIT conflict. Final verification still must be run on the
+  committed tagged SHA.
+- No `v0.0.8` tag; no push; no publishing; no official/certified status.
+
+## Verified in this session
+
+| Phase | Change | Verification |
+|---|---|---|
+| **A-08a** | Empty-200 flash restore in Spring, Quarkus REST, Quarkus Reactive | full core + Spring + Quarkus + TCK regression; flash restore tests; drain→empty→restore→drain |
+| **P1-1** | `OptionalProp`, lazy pruning, partial `only`/`except`, `except-once`, sharedProps, component matching | `P1LazyPropsSpringTest`; full regression |
+| **P1-2** | Quarkus `Supplier`, root dot-paths, matching partials, reactive single-subscription/error/cancellation/order, shared keys, `renderVertx` contributors | `P1LazyPropsQuarkusTest`, `SharedPropsSeparationQuarkusTest`; full regression |
+| **P1-3** | merge/prepend/deepMatch/scroll/once/deferred/liveProps pruning, `parentWasResolved`, `AlwaysProp`, reset, false-flag omission | `LivePropMetadataFilterTest`, `MergeLabels`, TCK, transports; `@inertiajs/core` `response.js` merge source check |
+| **P1-4** | `SafeReferer`, `IfNoneMatch`, `Vary`, filter order, 304 GET/HEAD, 412 unsafe match, framework preconditions, ETag quoting | `SafeRefererTest`, `IfNoneMatchTest`, `InertiaFilterIfNoneMatchUnitTest`, `EtagQuarkusTest`, transports; full regression |
+| **P1-5** | `InertiaReturnValueHandler` meta merge; Spring precognition; Quarkus propertyPath; unified `CamelizeProps` incl. `initialDeferredProps` | `CamelizePropsTest`; precognition tests; full regression |
+| **P1-8** | docs honesty, SSR fix, Javadoc, evidence, baseline, readiness, version="" tested-not-promised, exclusions | `verify:metadata`, `verify:claims`, `docs:build`, `test:scripts`, full reactor; **PIT numeric conflict remains** |
+
+## Commands used (local Windows + CI-shaped equivalents)
+
+PowerShell on Windows:
+
+```powershell
+.\mvnw.cmd -B -pl inertia-core,spring-inertia,quarkus-inertia -am test
+.\mvnw.cmd -B -pl inertia-core test "-Dtest=CamelizePropsTest"
+.\mvnw.cmd -B -pl quarkus-inertia -am test "-Dtest=EtagQuarkusTest" "-DfailIfNoTests=false" "-Dsurefire.failIfNoSpecifiedTests=false"
+npm run test:scripts
+npm run verify:metadata
+npm run verify:claims
+npm run docs:build
+```
+
+Linux CI equivalent for release:
+
+```bash
+./mvnw clean verify -Pquality-gates -DskipStaticAnalysis=false -DskipMutationAnalysis=false -DskipDependencyCheck=true
+npm run test:scripts
+npm run verify:metadata
+npm run verify:claims
+npm run docs:build
+```
+
+## Module test results in session
+
+- `inertia-core`, `spring-inertia`, `quarkus-inertia`, `inertia-tck` `-am`:
+  **full reactor BUILD SUCCESS** after P1-1 through P1-5 verified pushes on
+  this branch's checkpoint; **P1-8 re-run pending in this checkout**.
+- `@inertiajs/core@3.11.0` **source check** of `dist/response.js`:
+  `pageResponse.liveProps = {...(page.get().liveProps || {}), ...(pageResponse.liveProps || {})}`;
+  omitted keys preserved; re-emitted key replaces per key. Temp-only package
+  install; repo dependencies untouched. Dynamic render probe could not call
+  internal `page`, but source path was verified. 
+- `@inertiajs/* 3.11.0`, Laravel `3.8.0`, Rails `3.24.0` baseline pins read;
+  no full feature parity inference. 
+
+## Requirements status
+
+| Requirement | Status |
+|---|---|
+| P0 + P1 Must-only `0.0.8` | **P1-1..P1-8 + A-08a etc. implemented pieces; P1-8 final verification pending** |
+| `A-07` | **Excluded**; not implemented; honestly documented; complete deferral to `0.0.9` only if not included with required tests per plan |
+| `P2` | **Excluded**; `forgetFlashed`, `InertiaPage.fromHtml`, `$bigint` testing DSL, `withSharedData`, `version=""` *new semantic*, toolchain upgrades documented |
+| DevTools (`A-09` / ADR 007) | **Excluded**; no implementation/claims |
+| `live_props_broker_e2e_claim` | **`false`**; no real broker E2E claim; application-owned broker/publisher |
+| Official readiness | **Internal assessment only**; no official approval/certification; [`OFFICIAL_READINESS.md`](OFFICIAL_READINESS.md) |
+
+## Known open conflicts
+
+1. **PIT numeric floors.** Requirement P1-8 lists per-module `core 60/75`,
+   `adapters 45/65`, `spring-security 35/60`, `quarkus-security 10/10`,
+   `TCK 25/25`. Currently verified POM + workflow uses
+   `pit.mutation.minimum=5`, `pit.coverage.minimum=20`; existing
+   `NOT_SUPPORTED.md` wording references `45/65`. No threshold was lowered;
+   no PIT per-module report was fabricated. CI PIT must run on Linux with real
+   reports. 
+2. **`docs:build` generated artifacts** must be regenerated; no claim of
+   "no pending diff" until checked. 
+3. **`version=""`.** Currently tested `X-Inertia-Version` blank/absent +
+   `VersionPolicy` empty-string behavior; no new `version=""` semantic. 

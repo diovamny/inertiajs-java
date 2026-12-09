@@ -36,9 +36,17 @@ import { createServer } from 'node:http';
 import { createInertiaApp } from '@inertiajs/react'; // or vue, svelte
 import ReactDOMServer from 'react-dom/server';
 
+async function readBody(req) {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    return raw;
+}
+
 const server = createServer(async (req, res) => {
+    const raw = await readBody(req);          // Node `req` is a stream; body is not pre-parsed
+    const page = raw ? JSON.parse(raw) : {};   // parse the request BODY, not `req.body`
     const html = await createInertiaApp({
-        page: JSON.parse(req.body),
+        page,
         render: (node) => ReactDOMServer.renderToString(node),
         resolve: (name) => require(`./pages/${name}`),
     });

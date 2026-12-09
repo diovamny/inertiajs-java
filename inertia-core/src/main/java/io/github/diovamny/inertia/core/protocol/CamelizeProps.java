@@ -96,7 +96,8 @@ public final class CamelizeProps {
             page.clearHistory(),
             page.preserveFragment(),
             page.preserveBigIntegers(),
-            transformKeyedMap(page.liveProps(), pathMapping));
+            transformKeyedMap(page.liveProps(), pathMapping),
+            transformDeferredProps(page.initialDeferredProps(), pathMapping));   // `initialDeferredProps`
         return out;
     }
 

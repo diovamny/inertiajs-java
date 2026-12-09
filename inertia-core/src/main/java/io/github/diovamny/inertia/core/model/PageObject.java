@@ -27,7 +27,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param onceProps        once-props metadata ({@code key -> OnceProp})
  * @param scrollProps      scroll prop metadata ({@code key -> metadata})
  * @param sharedProps      names of the shared props
- * @param rescuedProps     names of the props preserved in client history
+ * @param rescuedProps     names of deferred props that were rescued after an
+ *                         error, made available to the {@code rescue} slot of
+ *                         {@code <Deferred>}; not generic history preservation
  * @param meta             extra page metadata
  * @param encryptHistory   whether the client must encrypt history state
  * @param clearHistory     whether the client must clear its history
@@ -37,6 +39,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *                         ({@code null} omits the flag from the wire)
  * @param liveProps        live-prop metadata ({@code key -> metadata}), or
  *                         {@code null} when the page has no live props
+ * @param initialDeferredProps optional initial deferred-prop snapshot
+ *                         ({@code group -> member names}); {@code null} omitted
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record PageObject(
@@ -59,7 +63,8 @@ public record PageObject(
     Boolean clearHistory,
     Boolean preserveFragment,
     Boolean preserveBigIntegers,
-    Map<String, LivePropMetadata> liveProps
+    Map<String, LivePropMetadata> liveProps,
+    Map<String, List<String>> initialDeferredProps
 ) {
     /**
      * Compact constructor validating the component name, normalizing a
@@ -75,6 +80,35 @@ public record PageObject(
         }
         if (props == null) props = Map.of();
         if (liveProps != null && liveProps.isEmpty()) liveProps = null;
+        if (initialDeferredProps != null && initialDeferredProps.isEmpty()) initialDeferredProps = null;
+    }
+
+    /** Backward-compatible 20-arg constructor; `initialDeferredProps` omitted. */
+    public PageObject(
+            String component,
+            Map<String, Object> props,
+            String url,
+            String version,
+            Map<String, Object> flash,
+            Map<String, List<String>> deferredProps,
+            List<String> mergeProps,
+            List<String> prependProps,
+            List<String> deepMergeProps,
+            List<String> matchPropsOn,
+            Map<String, OnceProp> onceProps,
+            Map<String, Map<String, Object>> scrollProps,
+            List<String> sharedProps,
+            List<String> rescuedProps,
+            Map<String, Object> meta,
+            Boolean encryptHistory,
+            Boolean clearHistory,
+            Boolean preserveFragment,
+            Boolean preserveBigIntegers,
+            Map<String, LivePropMetadata> liveProps) {
+        this(component, props, url, version,
+            flash, deferredProps, mergeProps, prependProps, deepMergeProps, matchPropsOn, onceProps,
+            scrollProps, sharedProps, rescuedProps, meta,
+            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps, null);
     }
 
     /**
@@ -92,7 +126,7 @@ public record PageObject(
             String version) {
         this(component, props, url, version,
             null, null, null, null, null, null, null, null, null, null, null,
-            null, null, null, null, null);   // Boolean flags omitted (not `false`) on convenience construction
+            null, null, null, null, null, null);   // Boolean flags omitted (not `false`) on convenience construction
     }
 
     /**
@@ -105,7 +139,7 @@ public record PageObject(
         return new PageObject(component, newProps, url, version,
             flash, deferredProps, mergeProps, prependProps, deepMergeProps, matchPropsOn, onceProps,
             scrollProps, sharedProps, rescuedProps, meta,
-            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps);
+            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps, initialDeferredProps);
     }
 
     /**
@@ -121,7 +155,7 @@ public record PageObject(
         return new PageObject(component, props, url, version,
             flash, newDeferredProps, mergeProps, prependProps, deepMergeProps, matchPropsOn, onceProps,
             scrollProps, sharedProps, rescuedProps, meta,
-            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps);
+            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps, initialDeferredProps);
     }
 
     /**
@@ -138,7 +172,7 @@ public record PageObject(
         return new PageObject(component, props, url, version,
             flash, deferredProps, newMergeProps, newPrependProps, newDeepMergeProps, newMatchPropsOn, onceProps,
             scrollProps, sharedProps, rescuedProps, meta,
-            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps);
+            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps, initialDeferredProps);
     }
 
     /**
@@ -149,7 +183,7 @@ public record PageObject(
         return new PageObject(component, props, url, version,
             flash, deferredProps, mergeProps, prependProps, deepMergeProps, matchPropsOn, newOnceProps,
             newScrollProps, sharedProps, rescuedProps, meta,
-            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps);
+            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps, initialDeferredProps);
     }
 
     /**
@@ -162,7 +196,7 @@ public record PageObject(
         return new PageObject(component, props, url, newVersion,
             flash, deferredProps, mergeProps, prependProps, deepMergeProps, matchPropsOn, onceProps,
             scrollProps, sharedProps, rescuedProps, meta,
-            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps);
+            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps, initialDeferredProps);
     }
 
     /**
@@ -175,7 +209,7 @@ public record PageObject(
         return new PageObject(component, props, newUrl, version,
             flash, deferredProps, mergeProps, prependProps, deepMergeProps, matchPropsOn, onceProps,
             scrollProps, sharedProps, rescuedProps, meta,
-            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps);
+            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps, initialDeferredProps);
     }
 
     /**
@@ -189,7 +223,7 @@ public record PageObject(
         return new PageObject(component, props, url, version,
             flash, deferredProps, mergeProps, prependProps, deepMergeProps, matchPropsOn, onceProps,
             scrollProps, sharedProps, rescuedProps, meta,
-            encryptHistory, clearHistory, preserveFragment, preserve, liveProps);
+            encryptHistory, clearHistory, preserveFragment, preserve, liveProps, initialDeferredProps);
     }
 
     /**
@@ -205,7 +239,15 @@ public record PageObject(
         return new PageObject(component, props, url, version,
             flash, deferredProps, mergeProps, prependProps, deepMergeProps, matchPropsOn, onceProps,
             scrollProps, sharedProps, rescuedProps, meta,
-            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, newLiveProps);
+            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, newLiveProps, initialDeferredProps);
+    }
+
+    /** Return a copy with the given `initialDeferredProps`. */
+    public PageObject withInitialDeferredProps(Map<String, List<String>> newInitialDeferredProps) {
+        return new PageObject(component, props, url, version,
+            flash, deferredProps, mergeProps, prependProps, deepMergeProps, matchPropsOn, onceProps,
+            scrollProps, sharedProps, rescuedProps, meta,
+            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps, newInitialDeferredProps);
     }
 
     /**
@@ -225,6 +267,7 @@ public record PageObject(
                (rescuedProps != null && !rescuedProps.isEmpty()) ||
                (meta != null && !meta.isEmpty()) ||
                (liveProps != null && !liveProps.isEmpty()) ||
+               (initialDeferredProps != null && !initialDeferredProps.isEmpty()) ||
                Boolean.TRUE.equals(encryptHistory) ||
                Boolean.TRUE.equals(clearHistory) ||
                Boolean.TRUE.equals(preserveFragment) ||

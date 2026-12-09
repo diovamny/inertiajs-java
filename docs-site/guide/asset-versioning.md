@@ -142,6 +142,15 @@ full document load. Prefetch requests and non-`GET` requests never `409`.
 Changing this default to `true` is a *planned future* change for `1.0.0`, not
 behavior already decided upstream.
 
+### `version=""`
+
+There is no new `version=""` semantic promised for `0.0.8`. Currently tested
+behavior is that `X-Inertia-Version` absent or blank means *"not reported"*:
+not stale by default; `inertia.version-require-client-header=true` makes an
+absent/blank client version stale on GET. Blank client + blank server + no
+strict policy has no mismatch. P2 `version=""` expansion/configuration is
+explicitly deferred; what is tested is not advertised as new API.
+
 ## Custom providers
 
 Both adapters expose a `VersionProvider` SPI. Register a bean when the version
