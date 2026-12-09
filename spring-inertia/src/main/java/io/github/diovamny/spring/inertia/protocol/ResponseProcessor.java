@@ -181,21 +181,26 @@ public class ResponseProcessor {
     }
 
     private ResponseEntity<String> precognition(PageObject page) {
-        if (InertiaRequestContext.get(InertiaHeaderExtractor.CONTEXT_PRECOGNITION_VALIDATE_FIELDS) != null) {
-            var noContentHeaders = new HttpHeaders();
-            io.github.diovamny.spring.inertia.util.VaryHeaderUtil.addTo(
-                noContentHeaders, "X-Inertia", "Precognition");
-            return ResponseEntity.noContent()
-                .headers(noContentHeaders)
-                .build();
-        }
-        var errors = InertiaRequestContext.get(PageObjectBuilder.CONTEXT_ERRORS);
         var headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("X-Inertia", "true");
+        headers.set("Precognition", "true");   // P1-5
         io.github.diovamny.spring.inertia.util.VaryHeaderUtil.addTo(headers, "X-Inertia", "Precognition");
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).headers(headers)
-            .body(jsonProvider.toJson(Map.of("errors", errors != null ? errors : Map.of())));
+
+        // (a) Evaluate CONTEXT_ERRORS before validateFields: failed
+        // validation is a 422 even when Precognition-Validate-Only is present.
+        var errors = InertiaRequestContext.get(PageObjectBuilder.CONTEXT_ERRORS);
+        boolean hasErrors = errors instanceof Map<?, ?> map ? !map.isEmpty() : errors != null;
+        if (hasErrors) {
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).headers(headers)
+                .body(jsonProvider.toJson(Map.of("errors", errors)));
+        }
+
+        if (InertiaRequestContext.get(InertiaHeaderExtractor.CONTEXT_PRECOGNITION_VALIDATE_FIELDS) != null) {
+            return ResponseEntity.noContent().headers(headers).build();   // `applyPrecognition` -> 204
+        }
+
+        return ResponseEntity.noContent().headers(headers).build();   // `applyPrecognition` converts successful -> 204
     }
 
     private ResponseEntity<String> versionMismatch(PageObject page) {

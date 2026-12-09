@@ -16,6 +16,7 @@ import io.vertx.ext.web.RoutingContext;
 import io.github.diovamny.quarkus.inertia.api.Inertia;
 import io.github.diovamny.quarkus.inertia.internal.ErrorResponseFactory;
 import io.github.diovamny.quarkus.inertia.protocol.InertiaHeaderExtractor;
+import io.github.diovamny.quarkus.inertia.protocol.PrecognitionExceptionMapper;
 import io.github.diovamny.quarkus.inertia.security.InertiaCsrfService;
 
 /**
@@ -227,10 +228,10 @@ public class InertiaVertxHandler {
 
         var bag = io.github.diovamny.inertia.core.model.ValidationErrors.builder();
         for (var violation : exception.getConstraintViolations()) {
-            var propertyPath = violation.getPropertyPath().toString();
-            var field = propertyPath.contains(".")
-                ? propertyPath.substring(propertyPath.lastIndexOf('.') + 1)
-                : propertyPath;
+            // P1-5: preserve full propertyPath (`address.city`, nested,
+            // indexed); remove ONLY the JAX-RS method/parameter prefix when
+            // present; never truncate to the last segment.
+            var field = normalizePropertyPath(violation);
             if (validateFields != null && !validateFields.isBlank()
                     && !matchesValidateOnly(validateFields, field)) {
                 continue;
@@ -279,6 +280,11 @@ public class InertiaVertxHandler {
             .header("Location", location)
             .header("Vary", "Accept")
             .build();
+    }
+
+    /** Full property path minus a leading JAX-RS `method.parameter` prefix when present. */
+    private static String normalizePropertyPath(jakarta.validation.ConstraintViolation<?> violation) {
+        return PrecognitionExceptionMapper.normalizePropertyPath(violation);
     }
 
     private boolean matchesValidateOnly(String validateFields, String field) {

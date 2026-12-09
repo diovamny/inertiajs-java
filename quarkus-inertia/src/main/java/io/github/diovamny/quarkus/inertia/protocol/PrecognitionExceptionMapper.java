@@ -49,9 +49,10 @@ public class PrecognitionExceptionMapper implements ExceptionMapper<ConstraintVi
 
         var bag = io.github.diovamny.inertia.core.model.ValidationErrors.builder();
         for (var violation : exception.getConstraintViolations()) {
-            var propertyPath = violation.getPropertyPath().toString();
-            var field = propertyPath.contains(".") ?
-                propertyPath.substring(propertyPath.lastIndexOf('.') + 1) : propertyPath;
+            // P1-5: preserve full propertyPath (`address.city`, nested,
+            // indexed); remove ONLY the JAX-RS method/parameter prefix when
+            // present; never truncate to the last segment.
+            var field = normalizePropertyPath(violation);
             if (validateFields != null && !validateFields.isBlank()
                     && !matchesValidateOnly(validateFields, field)) {
                 continue;
@@ -119,6 +120,71 @@ public class PrecognitionExceptionMapper implements ExceptionMapper<ConstraintVi
             .header("Location", location)
             .header("Vary", "Accept")
             .build();
+    }
+
+    /** Full property path minus a leading JAX-RS `method.parameter` prefix when present. */
+    public static String normalizePropertyPath(jakarta.validation.ConstraintViolation<?> violation) {
+        var propertyPath = violation.getPropertyPath().toString();
+        return stripJaxRsPrefix(propertyPath, violation.getRootBeanClass());
+    }
+
+    /** Strip `method.parameter.` prefix when verifiable; never truncate otherwise. */
+    private static String stripJaxRsPrefix(String propertyPath, Class<?> rootBeanClass) {
+        if (propertyPath == null || propertyPath.isEmpty()) return propertyPath;
+        int dot1 = propertyPath.indexOf('.');
+        if (dot1 <= 0) return propertyPath;
+        int dot2 = propertyPath.indexOf('.', dot1 + 1);   // separator after `parameter`, if nested
+        int sep2 = dot2;
+        if (sep2 < 0) {
+            // `method.parameter.container[0]` without a following dot inside container;
+            // can't produce anything shorter; keep verbatim.
+            return propertyPath;
+        }
+        // If `paramName` itself contains `[..]`, dot2 after `.`? handled above.
+        var methodName = propertyPath.substring(0, dot1);
+        var paramName = propertyPath.substring(dot1 + 1, sep2);
+        if (paramName.isEmpty()) return propertyPath;
+        if (hasMethodParameter(rootBeanClass, methodName, paramName)) {
+            return propertyPath.substring(sep2 + 1);
+        }
+        return propertyPath;   // no verified JAX-RS prefix; keep full propertyPath
+    }
+
+    private static boolean hasMethodParameter(Class<?> rootBeanClass, String methodName, String paramName) {
+        if (rootBeanClass == null || methodName.isEmpty()) return false;
+        boolean methodMatches = false;
+        boolean paramMatches = false;
+        boolean paramsKnown = false;
+        for (var method : rootBeanClass.getMethods()) {
+            if (!method.getName().equals(methodName)) continue;
+            methodMatches = true;
+            for (var param : method.getParameters()) {
+                boolean known = param.isNamePresent();
+                paramsKnown |= known;
+                if (known && param.getName().equals(paramName)) paramMatches = true;
+            }
+        }
+        // Constructors as well as methods (JAX-RS uses constructor validation rarely)
+        for (var constructor : rootBeanClass.getConstructors()) {
+            boolean nameMatches = constructor.getName().equals(rootBeanClass.getName())
+                || constructor.getName().equals(methodName);   // unlikely; keep broad
+            if (!nameMatches) continue;
+            // can't correlate constructor name to method name; skip
+        }
+        if (!methodMatches) {
+            // Maybe rootBeanClass reports JAX-RS resource method on a superclass;
+            // check declared methods as fallback.
+            for (var method : rootBeanClass.getDeclaredMethods()) {
+                if (!method.getName().equals(methodName)) continue;
+                methodMatches = true;
+                for (var param : method.getParameters()) {
+                    boolean known = param.isNamePresent();
+                    paramsKnown |= known;
+                    if (known && param.getName().equals(paramName)) paramMatches = true;
+                }
+            }
+        }
+        return methodMatches && (paramMatches || !paramsKnown);
     }
 
     private boolean matchesValidateOnly(String validateFields, String field) {

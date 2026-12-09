@@ -1,5 +1,7 @@
 package io.github.diovamny.spring.inertia.mvc;
 
+import java.util.Map;
+
 import org.springframework.core.MethodParameter;
 import org.jspecify.annotations.NonNull;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -68,6 +70,21 @@ public class InertiaReturnValueHandler implements HandlerMethodReturnValueHandle
         }
     }
 
+    /** Merge incoming `result.meta()` into `CONTEXT_META`, keeping existing keys. */
+    @SuppressWarnings("unchecked")
+    private static void mergeMeta(Map<String, Object> incoming) {
+        if (incoming == null || incoming.isEmpty()) return;
+        var merged = new java.util.LinkedHashMap<String, Object>();
+        var existing = InertiaRequestContext.get(PageObjectBuilder.CONTEXT_META);
+        if (existing instanceof Map<?, ?> map) {
+            for (var entry : map.entrySet()) {
+                if (entry.getKey() instanceof String key) merged.put(key, entry.getValue());
+            }
+        }
+        merged.putAll(incoming);   // result meta wins per key; nothing previously set is lost
+        InertiaRequestContext.set(PageObjectBuilder.CONTEXT_META, merged);
+    }
+
     private org.springframework.http.ResponseEntity<String> toResponse(Object returnValue) {
         if (returnValue instanceof PageObject page) {
             return responseProcessor.process(page);
@@ -77,6 +94,7 @@ public class InertiaReturnValueHandler implements HandlerMethodReturnValueHandle
                 InertiaRequestContext.set(
                     PageObjectBuilder.CONTEXT_PRESERVE_BIG_INTEGERS, Boolean.TRUE);
             }
+            mergeMeta(page.meta());   // propagate meta; keep previous metadata
             return responseProcessor.process(page.component(), page.props());
         }
         if (returnValue instanceof InertiaRedirectResult redirect) {

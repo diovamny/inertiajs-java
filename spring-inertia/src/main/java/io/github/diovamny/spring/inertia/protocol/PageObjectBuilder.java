@@ -162,9 +162,8 @@ public class PageObjectBuilder {
      */
     public PageObject build(String component, Map<String, Object> props, boolean alwaysIncludeErrors) {
         Map<String, Object> merged = new LinkedHashMap<>(props != null ? props : Map.of());
-        if (isCamelizeEnabled()) {
-            merged = camelize(merged);
-        }
+        // `camelizeProps` is applied ONCE to the final PageObject, not to
+        // controller props at construction (P1-5).
 
         var url = urlResolver != null
             ? urlResolver.resolve(InertiaRequestContext.uri())
@@ -284,6 +283,9 @@ public class PageObjectBuilder {
             preserveFragmentEnabled() ? Boolean.TRUE : null,
             preserveBigIntegers(),
             liveProps.isEmpty() ? null : liveProps);
+        if (isCamelizeEnabled()) {
+            page = io.github.diovamny.inertia.core.protocol.CamelizeProps.apply(page);   // once, on final page
+        }
         return page;
     }
 
@@ -933,46 +935,6 @@ public class PageObjectBuilder {
     private static String partialComponent() {
         var value = InertiaRequestContext.get(InertiaHeaderExtractor.CONTEXT_PARTIAL_COMPONENT);
         return value != null ? String.valueOf(value) : null;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> camelize(Map<String, Object> props) {
-        var result = new LinkedHashMap<String, Object>();
-        for (var entry : props.entrySet()) {
-            result.put(toCamelCase(entry.getKey()), camelizeValue(entry.getValue()));
-        }
-        return result;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Object camelizeValue(Object value) {
-        if (value instanceof Map) {
-            var map = (Map<String, Object>) value;
-            var result = new LinkedHashMap<String, Object>();
-            for (var entry : map.entrySet()) {
-                result.put(toCamelCase(entry.getKey()), camelizeValue(entry.getValue()));
-            }
-            return result;
-        }
-        if (value instanceof List) {
-            return ((List<?>) value).stream().map(PageObjectBuilder::camelizeValue).toList();
-        }
-        return value;
-    }
-
-    private static String toCamelCase(String key) {
-        if (key == null || key.isEmpty()) return key;
-        if (!key.contains("_")) return key;
-        var parts = key.split("_");
-        var sb = new StringBuilder(parts[0].toLowerCase());
-        for (int i = 1; i < parts.length; i++) {
-            var p = parts[i];
-            if (!p.isEmpty()) {
-                sb.append(Character.toUpperCase(p.charAt(0)));
-                sb.append(p.substring(1).toLowerCase());
-            }
-        }
-        return sb.toString();
     }
 
     private static List<String> attrList(String name) {

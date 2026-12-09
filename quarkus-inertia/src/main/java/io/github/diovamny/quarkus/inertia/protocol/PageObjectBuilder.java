@@ -345,7 +345,7 @@ public class PageObjectBuilder {
         page = unwrapAlwaysProps(page);
 
         if (config.camelizeProps()) {
-            page = camelizeProps(page);
+            page = io.github.diovamny.inertia.core.protocol.CamelizeProps.apply(page);   // once, on final page
         }
 
         return page;
@@ -1109,48 +1109,6 @@ public class PageObjectBuilder {
             unwrapped.put(entry.getKey(), value instanceof AlwaysProp<?> a ? a.value() : value);
         }
         return page.withProps(copyOfNullTolerant(unwrapped));
-    }
-
-    @SuppressWarnings("unchecked")
-    private PageObject camelizeProps(PageObject page) {
-        var props = page.props();
-        var camelized = new LinkedHashMap<String, Object>();
-        for (var entry : props.entrySet()) {
-            camelized.put(toCamelCase(entry.getKey()), camelizeValue(entry.getValue()));
-        }
-        return page.withProps(copyOfNullTolerant(camelized));
-    }
-
-    @SuppressWarnings("unchecked")
-    private Object camelizeValue(Object value) {
-        if (value instanceof Map) {
-            var map = (Map<String, Object>) value;
-            var result = new LinkedHashMap<String, Object>();
-            for (var entry : map.entrySet()) {
-                result.put(toCamelCase(entry.getKey()), camelizeValue(entry.getValue()));
-            }
-            return result;
-        }
-        if (value instanceof List) {
-            var list = (List<Object>) value;
-            return list.stream().map(this::camelizeValue).toList();
-        }
-        return value;
-    }
-
-    static String toCamelCase(String key) {
-        if (key == null || key.isEmpty()) return key;
-        if (!key.contains("_")) return key;
-        var parts = key.split("_");
-        var sb = new StringBuilder(parts[0].toLowerCase());
-        for (int i = 1; i < parts.length; i++) {
-            var p = parts[i];
-            if (!p.isEmpty()) {
-                sb.append(Character.toUpperCase(p.charAt(0)));
-                sb.append(p.substring(1).toLowerCase());
-            }
-        }
-        return sb.toString();
     }
 
     private HttpServerRequest resolveRequest() {

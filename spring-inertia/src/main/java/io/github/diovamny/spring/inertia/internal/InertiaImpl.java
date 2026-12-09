@@ -212,7 +212,15 @@ public class InertiaImpl implements Inertia {
             InertiaRequestContext.set(PageObjectBuilder.CONTEXT_PRESERVE_BIG_INTEGERS, Boolean.TRUE);
         }
         if (!result.meta().isEmpty()) {
-            InertiaRequestContext.set(PageObjectBuilder.CONTEXT_META, result.meta());
+            var mergedMeta = new java.util.LinkedHashMap<String, Object>();
+            var existing = InertiaRequestContext.get(PageObjectBuilder.CONTEXT_META);
+            if (existing instanceof java.util.Map<?, ?> map) {
+                for (var entry : map.entrySet()) {
+                    if (entry.getKey() instanceof String key) mergedMeta.put(key, entry.getValue());
+                }
+            }
+            mergedMeta.putAll(result.meta());   // propagate; keep previous metadata
+            InertiaRequestContext.set(PageObjectBuilder.CONTEXT_META, mergedMeta);
         }
         return render(result.component(), result.props());
     }
