@@ -559,31 +559,31 @@ entries:
     status: TESTED
     test_ref: "HtmlRendererTest, RenderPageIntegrationTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
     e2e_verified: [spring-mvc, quarkus-rest]
-    notes: "v3-pure (59% smaller bootstrap); legacy v1/v2 data-page attribute intentionally unsupported, no opt-in; Playwright e2e parses the script JSON on Spring/Quarkus demos (reactive cell lands in M4)"
+    notes: "v3-pure (59% smaller bootstrap); legacy v1/v2 data-page attribute intentionally unsupported, no opt-in; Playwright e2e parses the script JSON on Spring/Quarkus demos; reactive cell included in M4 matrix"
   - id: PROTO-060
     section: "Types"
     description: "Per-response BigInt opt-in (TCK PROTO-BigInt-03): unsafe longs as $bigint markers + preserveBigIntegers flag"
     reference: "Protocol"
-    transports: [spring-mvc, quarkus-rest]
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "BigIntPerResponseIntegrationTest, BigIntQuarkusTest, JacksonJsonProviderTest, JacksonBigIntProviderTest"
-    notes: "Laravel preserveBigIntegers()/Rails preserve_big_integers parity; precedence request override > page flag > global inertia.bigint-enabled; Spring facade + fluent re-serialization, Quarkus facade"
+    test_ref: "BigIntPerResponseIntegrationTest, BigIntQuarkusTest, BigIntReactiveRouteResource, BigIntReactiveRouteTest, BigIntReactiveGlobalEnabledRouteTest, JacksonJsonProviderTest, JacksonBigIntProviderTest"
+    notes: "Laravel preserveBigIntegers()/Rails preserve_big_integers parity; precedence request override > page flag > global inertia.bigint-enabled; Spring facade + fluent re-serialization, Quarkus facade; Quarkus Reactive verified separately with renderVertx + BigIntReactiveRouteTest (not reusing REST evidence)"
   - id: PROTO-061
     section: "Types"
     description: "Per-response BigInt opt-out (TCK PROTO-BigInt-04): global flag on, page stays plain and omits preserveBigIntegers"
     reference: "Protocol"
-    transports: [spring-mvc, quarkus-rest]
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "BigIntGlobalEnabledIntegrationTest, BigIntGlobalEnabledQuarkusTest, JacksonJsonProviderTest, JacksonBigIntProviderTest"
-    notes: "Explicit preserveBigIntegers(false) overrides inertia.bigint-enabled=true for the response; wire falls back to plain JSON numbers with no flag"
+    test_ref: "BigIntGlobalEnabledIntegrationTest, BigIntGlobalEnabledQuarkusTest, BigIntReactiveRouteResource, BigIntReactiveRouteTest, BigIntReactiveGlobalEnabledRouteTest, JacksonJsonProviderTest, JacksonBigIntProviderTest"
+    notes: "Explicit preserveBigIntegers(false) overrides inertia.bigint-enabled=true for the response; wire falls back to plain JSON numbers with no flag; Quarkus Reactive per-response opt-out verified"
   - id: PROTO-062
     section: "Types"
     description: "java.math.BigInteger beyond JavaScript precision travels as $bigint marker (TCK PROTO-BigInt-05)"
     reference: "Protocol"
-    transports: [spring-mvc, quarkus-rest]
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "BigIntSerializerTest, JacksonJsonProviderTest, JacksonBigIntProviderTest"
-    notes: "isUnsafe(BigInteger)/encode(BigInteger)/marker(BigInteger) in inertia-core; Jackson 3 ValueSerializer (Spring) and Jackson 2 StdSerializer (Quarkus); safe values stay plain numbers"
+    test_ref: "BigIntSerializerTest, BigIntReactiveRouteResource, BigIntReactiveRouteTest, JacksonJsonProviderTest, JacksonBigIntProviderTest"
+    notes: "isUnsafe(BigInteger)/encode(BigInteger)/marker(BigInteger) in inertia-core; Jackson 3 ValueSerializer (Spring) and Jackson 2 StdSerializer (Quarkus); safe values stay plain numbers; Quarkus Reactive test uses BigInteger 2^53+1"
   - id: PROTO-063
     section: "LiveProps"
     description: "Live props wire contract - liveProps field in PageObject with channels, events, and throttle"

@@ -342,9 +342,12 @@ public class InertiaImpl implements Inertia {
     @Override
     public void renderVertx(RoutingContext rc, String component, Map<String, Object> props) {
         runSharedContributors();
-        var page = pageBuilder.buildSync(component, props);
-        var response = responseProcessor.processSync(page);
-        writeResponse(rc, response);
+        // Reactive, non-blocking render on event-loop; never `buildSync` /
+        // `processSync` / `.await()`. `ResponseProcessor.process` already
+        // writes through ReactiveResponseWriter; errors are routed to `rc.fail`.
+        pageBuilder.build(component, props)
+            .chain(responseProcessor::process)
+            .subscribe().with(item -> { }, rc::fail);
     }
 
     @Override

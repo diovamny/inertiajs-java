@@ -86,6 +86,18 @@ jobs:
         # workflow); OWASP runs in the dedicated sca job below on pushes.
         run: ./mvnw verify -Pquality-gates -DskipDependencyCheck=true -DskipStaticAnalysis=false
 
+      - name: Upload JUnit / Failsafe + Surefire reports per module
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-test-reports-jdk${{ matrix.java }}
+          path: |
+            **/target/surefire-reports/*.xml
+            **/target/surefire-reports/*.txt
+            **/target/failsafe-reports/*.xml
+            **/target/failsafe-reports/*.txt
+          if-no-files-found: ignore
+
   sca:
     name: OWASP Dependency Check (fail-closed)
     runs-on: ubuntu-latest
@@ -610,12 +622,20 @@ jobs:
             health-url: http://localhost:8080/login
             jar: quarkus-app/quarkus-run.jar
             spec: feature-matrix.spec.ts
+            e2e-probe-base: /e2e-probe-rx   # React Reactive cells
           - demo: matrix-quarkus-pingcrm-svelte
             module: examples/quarkus/quarkus-pingcrm-svelte
             base-url: http://localhost:8082
             health-url: http://localhost:8082/q/health
             jar: quarkus-app/quarkus-run.jar
             spec: feature-matrix.spec.ts
+            e2e-probe-base: /e2e-probe-rx   # Svelte Reactive cells
+          - demo: reactive-contracts-quarkus
+            module: examples/quarkus/kitchen-sink
+            base-url: http://localhost:8081
+            health-url: http://localhost:8081/q/health
+            jar: quarkus-app/quarkus-run.jar
+            spec: reactive-contracts.spec.ts
           - demo: live-props-spring
             module: examples/spring/spring-kitchen-sink
             base-url: http://localhost:8080
@@ -794,7 +814,13 @@ jobs:
           E2E_SIMULATE_PATH: ${{ matrix.simulate-path || '/api/simulate-stock-update' }}
           E2E_LIVE_COMPONENT: ${{ matrix.live-component || 'Features/LiveProps/Index' }}
           E2E_LIVE_PUBLIC: ${{ matrix.live-public || 'false' }}
-        run: npx playwright test --config playwright.config.ts --reporter=line ${{ matrix.spec }}
+          E2E_PROBE_BASE: ${{ matrix.e2e-probe-base || '/e2e-probe' }}   # /e2e-probe-rx for React/Svelte Reactive cells
+        run: |
+          set -o pipefail
+          npx playwright test --config playwright.config.ts --reporter=json ${{ matrix.spec }} \
+            | tee e2e-test-results.json   # Playwright JSON per job/cell + artifacts
+
+          # (list output retained in CI logs; failure artifacts still upload)
 
       - name: Stop demo
         if: always()
@@ -815,6 +841,7 @@ jobs:
           name: e2e-${{ matrix.demo }}-evidence
           path: |
             e2e/test-results/
+            e2e-test-results.json   # Playwright JSON report
             e2e-app.log
           if-no-files-found: ignore
 
@@ -829,11 +856,25 @@ jobs:
           - archetype: inertia-spring-vue-archetype
             framework-version: 4.1.1
             starter-jar: hello-inertia-*.jar
+          - archetype: inertia-spring-react-archetype
+            framework-version: 4.1.1
+            starter-jar: hello-inertia-*.jar
+          - archetype: inertia-spring-svelte-archetype
+            framework-version: 4.1.1
+            starter-jar: hello-inertia-*.jar
           # Quarkus default (3.40.1.2 LTS)
           - archetype: inertia-quarkus-vue-archetype
             framework-version: 3.40.1.2
             starter-jar: quarkus-app/quarkus-run.jar
-          # Quarkus legacy (3.39.2 retrocompat)
+          - archetype: inertia-quarkus-react-archetype
+            framework-version: 3.40.1.2
+            starter-jar: quarkus-app/quarkus-run.jar
+          - archetype: inertia-quarkus-svelte-archetype
+            framework-version: 3.40.1.2
+            starter-jar: quarkus-app/quarkus-run.jar
+          # Quarkus legacy (3.39.2 retrocompat) - Vue only; SSR Reactive
+          # Routes are not in this SSR matrix; reactive rendering is covered
+          # separately by Quarkus Reactive renderVertx tests + reactive-contracts.
           - archetype: inertia-quarkus-vue-archetype
             framework-version: 3.39.2
             starter-jar: quarkus-app/quarkus-run.jar

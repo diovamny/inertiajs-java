@@ -329,7 +329,9 @@
                    enforces the rule. -->
               <excludedTestClasses>
                 <param>io.github.diovamny.*QuarkusTest</param>
-                <param>io.github.diovamny.quarkus.inertia.reactive.ReactiveRouteInertiaTest</param>
+                <param>io.github.diovamny.quarkus.inertia.reactive.BigIntReactiveRouteTest</param>
+                 <param>io.github.diovamny.quarkus.inertia.reactive.BigIntReactiveGlobalEnabledRouteTest</param>
+                 <param>io.github.diovamny.quarkus.inertia.reactive.ReactiveRouteInertiaTest</param>
                 <param>io.github.diovamny.quarkus.inertia.api.InertiaIspInjectionTest</param>
                 <param>io.github.diovamny.quarkus.inertia.tck.ReactiveStressTest</param>
                 <param>io.github.diovamny.quarkus.inertia.tck.TckReactiveTest</param>
