@@ -29,7 +29,7 @@ class InertiaFilterEmpty200FlashRestoreIntegrationTest {
     @Test
     void empty200RestoresDrainedFlashForNextPage() throws Exception {
         var request = new MockHttpServletRequest("POST", "/users");
-        request.addHeader("Referer", "/users/new");
+        request.addHeader("Referer", "http://localhost/users/new");   // absolute, same-origin (P1-4)
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
 
         var flashStore = new SpringFlashStore();
@@ -57,8 +57,9 @@ class InertiaFilterEmpty200FlashRestoreIntegrationTest {
 
         filter.doFilter(request, response, chain);
 
-        assertThat(response.getStatus()).isEqualTo(302);
-        assertThat(response.getHeader("Location")).isEqualTo("/users/new");
+        // P1-4 filter order: empty-200 conversion first, then 302 -> 303.
+        assertThat(response.getStatus()).isEqualTo(303);
+        assertThat(response.getHeader("Location")).isEqualTo("http://localhost/users/new");
         // Flash must survive for the next real page (drain-and-restore).
         assertThat(flashStore.hasData()).isTrue();
         assertThat(flashStore.drain()).containsEntry("success", "User created");

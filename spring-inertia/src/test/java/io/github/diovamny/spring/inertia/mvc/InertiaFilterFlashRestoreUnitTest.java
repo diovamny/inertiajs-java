@@ -66,7 +66,7 @@ class InertiaFilterFlashRestoreUnitTest {
     @Test
     void empty200NonGetWithRefererRestoresFlashAndRedirects() throws Exception {
         var request = new MockHttpServletRequest("POST", "/dashboard");
-        request.addHeader("Referer", "/users");
+        request.addHeader("Referer", "http://localhost/users");
         request.setAttribute(PageObjectBuilder.CONTEXT_FLASH_SNAPSHOT, Map.of("message", "Saved"));
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
 
@@ -83,8 +83,8 @@ class InertiaFilterFlashRestoreUnitTest {
 
         filter.doFilter(request, response, chain);
 
-        assertThat(response.getStatus()).isEqualTo(302);
-        assertThat(response.getHeader("Location")).isEqualTo("/users");
+        assertThat(response.getStatus()).isEqualTo(303);   // P1-4: empty-200 then 302->303 for POST
+        assertThat(response.getHeader("Location")).isEqualTo("http://localhost/users");
         verify(flashStore).putAll(Map.of("message", "Saved"));
     }
 
@@ -112,8 +112,9 @@ class InertiaFilterFlashRestoreUnitTest {
     }
 
     @Test
-    void empty200NonGetWithoutRefererDoesNotRestoreFlash() throws Exception {
+    void empty200NonGetWithoutRefererFallsBackToContextRootAndRestoresFlash() throws Exception {
         var request = new MockHttpServletRequest("POST", "/dashboard");
+        request.setContextPath("");   // root app; fallback = contextPath + "/"
         request.setAttribute(PageObjectBuilder.CONTEXT_FLASH_SNAPSHOT, Map.of("message", "Saved"));
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
 
@@ -129,8 +130,10 @@ class InertiaFilterFlashRestoreUnitTest {
 
         filter.doFilter(request, response, chain);
 
-        assertThat(response.getStatus()).isEqualTo(200);
-        verify(flashStore, never()).putAll(anyMap());
+        // P1-4 unsafe empty-200: safe fallback = contextPath + "/"; then 302->303.
+        assertThat(response.getStatus()).isEqualTo(303);
+        assertThat(response.getHeader("Location")).isEqualTo("/");
+        verify(flashStore).putAll(Map.of("message", "Saved"));
     }
 
     @Test

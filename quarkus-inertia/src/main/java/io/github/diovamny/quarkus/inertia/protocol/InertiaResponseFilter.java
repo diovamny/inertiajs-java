@@ -66,18 +66,19 @@ public class InertiaResponseFilter implements ContainerResponseFilter {
             return;
         }
 
-        if (isRedirect(status)) {
-            handleRedirect(request, response, ctx);
-            return;
-        }
-
         if (status == 200) {
             Object entity = safeEntity(response);
             if (isEmpty(entity)) {
-                handleEmptyResponse(response, ctx);
+                // P1-4 filter order: empty-200 conversion first, then redirect
+                // normalization, external, See Other, fragment. Never twice.
+                if (handleEmptyResponse(response, ctx, request)) {
+                    handleRedirect(request, response, ctx);
+                }
             } else {
                 handleConditionalRequest(request, response, ctx, entity);
             }
+        } else if (isRedirect(status)) {
+            handleRedirect(request, response, ctx);
         }
     }
 
@@ -113,11 +114,20 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
 
         response.getHeaders().putSingle("ETag", etag);
 
-        if ("GET".equalsIgnoreCase(request.getMethod())) {
-            var ifNoneMatch = request.getHeaderString("If-None-Match");
-            if (ifNoneMatch != null && matchesIfNoneMatch(ifNoneMatch, etag)) {
+        var ifNoneMatch = request.getHeaderString("If-None-Match");
+        if (ifNoneMatch != null
+                && io.github.diovamny.inertia.core.protocol.IfNoneMatch.matchesIfNoneMatch(ifNoneMatch, etag)) {
+            var method = request.getMethod() == null ? "" : request.getMethod();
+            boolean bodyless = method.equalsIgnoreCase("GET") || method.equalsIgnoreCase("HEAD");
+            if (bodyless) {
                 restoreFlash(ctx);
                 response.setStatus(304);
+                response.setEntity(null, null, null);
+            } else {
+                // RFC: match on unsafe methods => 412, never 304. Framework
+                // `If-Match`/`If-Unmodified-Since` results already processed
+                // upstream are left untouched; we only run on 200.
+                response.setStatus(412);
                 response.setEntity(null, null, null);
             }
         }
@@ -136,18 +146,8 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
         }
     }
 
-    /**
-     * Check if the If-None-Match header matches the ETag, supporting
-     * wildcard {@code *} and weak validators {@code W/}.
-     */
-    private static boolean matchesIfNoneMatch(String ifNoneMatch, String etag) {
-        for (var candidate : ifNoneMatch.split(",")) {
-            var trimmed = candidate.trim();
-            if (trimmed.equals("*") || trimmed.equals(etag) || trimmed.equals("W/" + etag)) {
-                return true;
-            }
-        }
-        return false;
+    static boolean matchesIfNoneMatch(String ifNoneMatch, String etag) {
+        return io.github.diovamny.inertia.core.protocol.IfNoneMatch.matchesIfNoneMatch(ifNoneMatch, etag);
     }
 
     private String computeEtag(Object entity, io.vertx.core.Context ctx) {
@@ -171,7 +171,7 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
         try {
             var digest = MessageDigest.getInstance("SHA-256")
                 .digest(representation.toString().getBytes(StandardCharsets.UTF_8));
-            return hex(digest);
+            return "\"" + hex(digest) + "\"";   // RFC entity-tag (quoted)
         } catch (NoSuchAlgorithmException e) {
             return String.valueOf(representation.toString().hashCode());
         }
@@ -258,15 +258,41 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
             .status();
     }
 
-    private void handleEmptyResponse(ContainerResponseContext response, io.vertx.core.Context ctx) {
+    private boolean handleEmptyResponse(ContainerResponseContext response, io.vertx.core.Context ctx,
+            ContainerRequestContext request) {
+        // Non-GET empty 200 conversion; Referer validated, safe fallback
+        // `contextPath + "/"`, never a blind `/`.
         String referer = (String) InertiaContextLocals.get(ctx, "referer-url");
-        if (referer != null && !referer.isBlank()) {
-            // Drain-and-restore: the flash prepared for this page must not be
-            // lost when the empty 200 turns into a redirect. Put it back so
-            // the next real page can consume it.
-            restoreFlash(ctx);
-            response.setStatus(302);
-            response.getHeaders().putSingle("Location", referer);
+        String method = request.getMethod();
+        java.net.URI requestUri = null;
+        try {
+            requestUri = request.getUriInfo().getRequestUri();
+        } catch (Exception ignored) {
+            // no origin info; SafeReferer rejects; fallback uses contextPath if known
+        }
+        String contextPath = contextPath(request);
+        String target = io.github.diovamny.inertia.core.protocol.SafeReferer.emptyResponseRedirectTarget(
+            method == null ? "" : method, referer, requestUri, contextPath);
+        // The empty-response conversion intentionally runs for any non-GET;
+        // `SafeReferer` returns context root for unsafe methods; GET wouldn't reach here.
+        if (target == null) return false;
+        // Drain-and-restore: flash prepared for this page must not be lost.
+        restoreFlash(ctx);
+        response.setStatus(302);
+        response.getHeaders().putSingle("Location", target);
+        return true;
+    }
+
+    private static String contextPath(ContainerRequestContext request) {
+        try {
+            var baseUri = request.getUriInfo().getBaseUri();
+            if (baseUri == null) return "";
+            var path = baseUri.getRawPath();
+            if (path == null || path.isEmpty() || path.equals("/")) return "";
+            if (path.endsWith("/")) return path.substring(0, path.length() - 1);
+            return path;
+        } catch (Exception e) {
+            return null;
         }
     }
 

@@ -28,18 +28,23 @@ public final class VaryHeaders {
     public static String merge(String existing, String... tokens) {
         Set<String> current = new LinkedHashSet<>();
         if (existing != null && !existing.isBlank()) {
-            for (String item : existing.split(",")) {
+            for (String item : splitTopLevelCommas(existing)) {
                 String trimmed = item.trim();
                 if (!trimmed.isEmpty()) {
                     current.add(trimmed);
                 }
             }
         }
+        // `Vary: *` means "vary on everything"; never concatenate tokens.
+        for (String item : current) {
+            if (item.equals("*")) return "*";
+        }
         for (String token : tokens) {
             if (token == null || token.isBlank()) {
                 continue;
             }
             String trimmed = token.trim();
+            if (trimmed.equals("*")) return "*";
             boolean found = false;
             for (String item : current) {
                 if (item.equalsIgnoreCase(trimmed)) {
@@ -52,6 +57,20 @@ public final class VaryHeaders {
             }
         }
         return String.join(", ", current);
+    }
+
+    /** Split on commas (Vary header values are simple tokens; quotes aren't used). */
+    private static java.util.List<String> splitTopLevelCommas(String value) {
+        var parts = new java.util.ArrayList<String>();
+        int start = 0;
+        for (int i = 0; i < value.length(); i++) {
+            if (value.charAt(i) == ',') {
+                parts.add(value.substring(start, i));
+                start = i + 1;
+            }
+        }
+        parts.add(value.substring(start));
+        return parts;
     }
 
     /**

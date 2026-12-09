@@ -34,7 +34,10 @@ public final class VaryHeaderUtil {
      * @param tokens tokens to add
      */
     public static void addTo(io.vertx.core.MultiMap headers, String... tokens) {
-        String existing = headers.get("Vary");
+        var existingValues = headers.getAll("Vary");
+        String existing = existingValues == null || existingValues.isEmpty()
+            ? headers.get("Vary")
+            : String.join(", ", existingValues);
         headers.set("Vary", merge(existing, tokens));
     }
 
@@ -45,8 +48,21 @@ public final class VaryHeaderUtil {
      * @param tokens tokens to add
      */
     public static void addTo(jakarta.ws.rs.core.MultivaluedMap<String, Object> headers, String... tokens) {
-        Object first = headers.getFirst("Vary");
-        headers.putSingle("Vary", merge(first != null ? String.valueOf(first) : null, tokens));
+        // Preserve any pre-existing Vary values (single, multi, or list entries).
+        var existingParts = new java.util.ArrayList<String>();
+        var current = headers.get("Vary");
+        if (current != null) {
+            for (var item : current) {
+                if (item != null) existingParts.add(String.valueOf(item));
+            }
+        }
+        // case-insensitive key lookup
+        if (existingParts.isEmpty()) {
+            Object first = headers.getFirst("Vary");
+            if (first != null) existingParts.add(String.valueOf(first));
+        }
+        String existing = existingParts.isEmpty() ? null : String.join(", ", existingParts);
+        headers.putSingle("Vary", merge(existing, tokens));
     }
 
     /**

@@ -47,7 +47,11 @@ public final class VaryHeaderUtil {
      * @param tokens tokens to add
      */
     public static void addTo(jakarta.servlet.http.HttpServletResponse response, String... tokens) {
-        String existing = response.getHeader("Vary");
+        String existing = null;
+        var existingValues = response.getHeaders("Vary");
+        if (existingValues != null && !existingValues.isEmpty()) {
+            existing = String.join(", ", existingValues);
+        }
         response.setHeader("Vary", merge(existing, tokens));
     }
 }

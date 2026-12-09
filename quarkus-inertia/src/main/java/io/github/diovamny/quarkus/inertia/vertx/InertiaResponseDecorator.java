@@ -73,15 +73,17 @@ public class InertiaResponseDecorator {
 
         io.github.diovamny.quarkus.inertia.util.VaryHeaderUtil.addTo(headers, "X-Inertia");
 
-        if (isRedirect(status)) {
-            return handleRedirect(rc, ctx, status, headers, entity);
-        }
-
         if (status == 200) {
             if (isEmpty(entity)) {
-                return handleEmptyResponse(ctx, headers);
+                // P1-4 filter order: empty-200 conversion first, then redirect
+                // normalization, external, See Other, fragment. Never twice.
+                return handleEmptyResponse(rc, ctx, headers);
             }
             return handleConditionalRequest(rc, ctx, headers, entity);
+        }
+
+        if (isRedirect(status)) {
+            return handleRedirect(rc, ctx, status, headers, entity);
         }
 
         return new DecoratedResponse(status, headers, entity);
@@ -188,18 +190,51 @@ public class InertiaResponseDecorator {
         };
     }
 
-    private DecoratedResponse handleEmptyResponse(Context ctx, MultiMap headers) {
+    private DecoratedResponse handleEmptyResponse(RoutingContext rc, Context ctx, MultiMap headers) {
         String referer = (String) io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals.get(
             ctx, "referer-url");
-        if (referer != null && !referer.isBlank()) {
-            // Drain-and-restore: the flash prepared for this page must not be
-            // lost when the empty 200 turns into a redirect. Put it back so
-            // the next real page can consume it.
-            restoreFlash();
-            headers.set("Location", referer);
-            return new DecoratedResponse(Response.Status.FOUND.getStatusCode(), headers, null);
+        String method = requestMethod(rc);
+        java.net.URI requestUri = null;
+        try {
+            var request = rc != null ? rc.request() : null;
+            if (request != null && request.absoluteURI() != null) {
+                requestUri = java.net.URI.create(request.absoluteURI());
+            }
+        } catch (Exception ignored) {
+            // no origin info; SafeReferer rejects; fallback uses contextPath if known
         }
-        return new DecoratedResponse(Response.Status.OK.getStatusCode(), headers, null);
+        String contextPath = contextPath(rc);
+        String target = io.github.diovamny.inertia.core.protocol.SafeReferer.emptyResponseRedirectTarget(
+            method, referer, requestUri, contextPath);
+        if (target == null) {
+            return new DecoratedResponse(Response.Status.OK.getStatusCode(), headers, null);
+        }
+        // Drain-and-restore: flash prepared for this page must not be lost.
+        restoreFlash();
+        headers.set("Location", target);
+        return handleRedirect(rc, ctx, Response.Status.FOUND.getStatusCode(), headers, null);
+    }
+
+    private static String requestMethod(RoutingContext rc) {
+        try {
+            var method = rc != null && rc.request() != null && rc.request().method() != null
+                ? rc.request().method().name() : null;
+            return method == null ? "" : method;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String contextPath(RoutingContext rc) {
+        try {
+            if (rc == null) return null;
+            String mountPoint = rc.mountPoint();
+            if (mountPoint == null || mountPoint.isEmpty() || mountPoint.equals("/")) return "";
+            if (mountPoint.endsWith("/")) return mountPoint.substring(0, mountPoint.length() - 1);
+            return mountPoint;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private DecoratedResponse handleConditionalRequest(RoutingContext rc, Context ctx,
@@ -220,12 +255,19 @@ public class InertiaResponseDecorator {
 
         headers.set("ETag", etag);
 
-        if ("GET".equalsIgnoreCase(rc.request().method().name())) {
-            var ifNoneMatch = rc.request().getHeader("If-None-Match");
-            if (ifNoneMatch != null && ifNoneMatch.replace("W/", "").trim().equals(etag)) {
+        var method = requestMethod(rc);
+        var ifNoneMatch = rc.request().getHeader("If-None-Match");
+        if (ifNoneMatch != null
+                && io.github.diovamny.inertia.core.protocol.IfNoneMatch.matchesIfNoneMatch(ifNoneMatch, etag)) {
+            boolean bodyless = method.equalsIgnoreCase("GET") || method.equalsIgnoreCase("HEAD");
+            if (bodyless) {
                 restoreFlash();
                 return new DecoratedResponse(Response.Status.NOT_MODIFIED.getStatusCode(), headers, null);
             }
+            // RFC: match on unsafe methods => 412, never 304. Framework
+            // `If-Match`/`If-Unmodified-Since` results already processed
+            // upstream are left untouched; we only run on 200.
+            return new DecoratedResponse(412, headers, null);
         }
 
         return new DecoratedResponse(Response.Status.OK.getStatusCode(), headers, entity);
@@ -272,7 +314,7 @@ public class InertiaResponseDecorator {
         try {
             var digest = MessageDigest.getInstance("SHA-256")
                 .digest(representation.toString().getBytes(StandardCharsets.UTF_8));
-            return hex(digest);
+            return "\"" + hex(digest) + "\"";   // RFC entity-tag (quoted)
         } catch (NoSuchAlgorithmException e) {
             return String.valueOf(representation.toString().hashCode());
         }

@@ -1,10 +1,9 @@
 package io.github.diovamny.quarkus.inertia.vertx;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -109,26 +108,47 @@ class InertiaResponseDecoratorUnitTest {
     void empty200WithRefererRestoresFlashAndRedirects() {
         onContext(c -> {
             InertiaContextLocals.put(c, "inertia-request", Boolean.TRUE);
-            InertiaContextLocals.put(c, "referer-url", "/users");
+            InertiaContextLocals.put(c, "referer-url", "http://localhost/users");
             InertiaContextLocals.put(c, "inertia-flash-snapshot", Map.of("message", "Saved"));
+            InertiaContextLocals.put(c, "request-method", "POST");   // used by handleRedirect
             var flashStore = mock(FlashStore.class);
             decorator.flashStore = flashStore;
-            var result = decorator.decorate(mock(RoutingContext.class), Response.ok().build());
-            assertThat(result.status()).isEqualTo(302);
+
+            var request = mock(io.vertx.core.http.HttpServerRequest.class);
+            when(request.absoluteURI()).thenReturn("http://localhost/dashboard");
+            when(request.method()).thenReturn(io.vertx.core.http.HttpMethod.POST);
+            when(request.scheme()).thenReturn("http");
+            when(request.authority()).thenReturn(io.vertx.core.net.HostAndPort.create("localhost", 80));
+            var rc = mock(RoutingContext.class);
+            when(rc.request()).thenReturn(request);
+
+            var result = decorator.decorate(rc, Response.ok().build());
+            // P1-4 filter order: empty-200 conversion first, then 302 -> 303.
+            assertThat(result.status()).isEqualTo(303);
             assertThat(result.headers().get("Location")).contains("/users");
             verify(flashStore).putAll(Map.of("message", "Saved"));
         });
     }
 
     @Test
-    void empty200WithoutRefererDoesNotRestoreFlash() {
+    void empty200WithoutRefererFallsBackToContextRootAndRestoresFlash() {
         onContext(c -> {
             InertiaContextLocals.put(c, "inertia-request", Boolean.TRUE);
+            InertiaContextLocals.put(c, "inertia-flash-snapshot", Map.of("message", "Saved"));
+            InertiaContextLocals.put(c, "request-method", "POST");
             var flashStore = mock(FlashStore.class);
             decorator.flashStore = flashStore;
-            var result = decorator.decorate(mock(RoutingContext.class), Response.ok().build());
-            assertThat(result.status()).isEqualTo(200);
-            verify(flashStore, never()).putAll(anyMap());
+
+            var request = mock(io.vertx.core.http.HttpServerRequest.class);
+            when(request.absoluteURI()).thenReturn("http://localhost/dashboard");
+            when(request.method()).thenReturn(io.vertx.core.http.HttpMethod.POST);
+            var rc = mock(RoutingContext.class);
+            when(rc.request()).thenReturn(request);
+
+            var result = decorator.decorate(rc, Response.ok().build());
+            assertThat(result.status()).isEqualTo(303);
+            assertThat(result.headers().get("Location")).isEqualTo("/");
+            verify(flashStore).putAll(Map.of("message", "Saved"));
         });
     }
 }

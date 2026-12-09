@@ -55,8 +55,11 @@ public class InertiaFilter extends OncePerRequestFilter {
 
         applyVaryHeader(wrapper);
         applyCustomHeaders(wrapper);
-        applyRedirectNormalization(request, wrapper);
+        // P1-4 filter order: process empty-200 conversion first, then redirect
+        // normalization (302 -> 303), external, See Other, fragment. Never run
+        // transformations twice on the same response.
         applyEmptyResponseRedirect(request, wrapper);
+        applyRedirectNormalization(request, wrapper);
         applyPrecognition(wrapper);
         applyEtag(request, wrapper);
         wrapper.copyBodyToResponse();
@@ -148,15 +151,33 @@ public class InertiaFilter extends OncePerRequestFilter {
     private void applyEmptyResponseRedirect(HttpServletRequest request, ContentCachingResponseWrapper response) {
         if (response.getStatus() == 200 && response.getContentAsByteArray().length == 0
                 && !"GET".equalsIgnoreCase(request.getMethod())) {
-            var referer = request.getHeader("Referer");
-            if (referer != null && !referer.isBlank()) {
+            var target = io.github.diovamny.inertia.core.protocol.SafeReferer.emptyResponseRedirectTarget(
+                request.getMethod(),
+                request.getHeader("Referer"),
+                springRequestUri(request),
+                request.getContextPath());
+            if (target != null) {
                 // Drain-and-restore: the flash prepared for this page must not be
                 // lost when the empty 200 turns into a redirect. Put it back so
                 // the next real page can consume it.
                 restoreFlash();
                 response.setStatus(302);
-                response.setHeader("Location", referer);
+                response.setHeader("Location", target);
             }
+        }
+    }
+
+    /** Build an absolute current-request URI (scheme/authority/path/query). */
+    private static java.net.URI springRequestUri(HttpServletRequest request) {
+        try {
+            var url = request.getRequestURL().toString();
+            var query = request.getQueryString();
+            if (query != null && !query.isEmpty()) {
+                url = url + "?" + query;
+            }
+            return java.net.URI.create(url);
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -171,13 +192,27 @@ public class InertiaFilter extends OncePerRequestFilter {
         var etag = "\"" + sha256(body) + "\"";
         response.setHeader("ETag", etag);
         var ifNoneMatch = request.getHeader("If-None-Match");
-        if (ifNoneMatch != null && matches(ifNoneMatch, etag)) {
-            // The page was already built (and its flash drained) before the
-            // conditional request was evaluated. A 304 has no page, so put the
-            // flash back for the next real page.
-            restoreFlash();
-            response.setStatus(304);
-            response.setContentLength(0);
+        if (ifNoneMatch != null
+                && io.github.diovamny.inertia.core.protocol.IfNoneMatch.matchesIfNoneMatch(ifNoneMatch, etag)) {
+            var method = request.getMethod();
+            boolean bodyless = method != null
+                && (method.equalsIgnoreCase("GET") || method.equalsIgnoreCase("HEAD"));
+            if (bodyless) {
+                // The page was already built (and its flash drained) before the
+                // conditional request was evaluated. A 304 has no page, so put the
+                // flash back for the next real page.
+                restoreFlash();
+                response.setStatus(304);
+                response.setContentLength(0);
+                response.resetBuffer();
+            } else {
+                // RFC: If-None-Match match on unsafe methods is 412, never 304;
+                // framework `If-Match` / `If-Unmodified-Since` results already
+                // processed upstream are left untouched (we only run on 200).
+                response.setStatus(412);
+                response.setContentLength(0);
+                response.resetBuffer();
+            }
         }
     }
 
@@ -192,16 +227,6 @@ public class InertiaFilter extends OncePerRequestFilter {
             }
             flashStore.putAll(restored);
         }
-    }
-
-    private static boolean matches(String ifNoneMatch, String etag) {
-        for (var candidate : ifNoneMatch.split(",")) {
-            var trimmed = candidate.trim();
-            if (trimmed.equals("*") || trimmed.equals(etag) || trimmed.equals("W/" + etag)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static String sha256(byte[] bytes) {
