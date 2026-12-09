@@ -221,9 +221,10 @@ class ReactiveStressTest {
             () -> "identity " + identity + " partial ran a foreign resolver: " + partial.body());
         Assertions.assertTrue(partialRoot.path("props").path("order").isMissingNode(),
             () -> "identity " + identity + " partial leaked order: " + partial.body());
-        Assertions.assertEquals("private",
-            partialRoot.path("liveProps").path("order").path("listeners").path(0)
-                .path("channel").path("type").asText(),
+        // P1-3 matching partial: unselected live prop is not re-emitted;
+        // an omitted key means "keep previous client subscription" (client merges).
+        Assertions.assertTrue(
+            partialRoot.path("liveProps").path("order").isMissingNode(),
             () -> "identity " + identity + " partial metadata cross-talk: " + partial.body());
     }
 

@@ -85,7 +85,9 @@ class LivePropsSpringIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.props.other").value("o"))
             .andExpect(jsonPath("$.props.order").doesNotExist())
-            .andExpect(jsonPath("$.liveProps.order.listeners[0].channel.name").value("orders.1"));
+            // P1-3 matching partial: unselected liveProps.order is not re-emitted;
+            // an omitted key means "keep previous client subscription" (client merges).
+            .andExpect(jsonPath("$.liveProps.order").doesNotExist());
 
         assertThat(TestController.liveOrderResolved).isZero();
     }

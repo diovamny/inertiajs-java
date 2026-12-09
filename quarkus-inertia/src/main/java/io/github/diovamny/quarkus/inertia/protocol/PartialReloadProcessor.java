@@ -2,11 +2,13 @@ package io.github.diovamny.quarkus.inertia.protocol;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import io.github.diovamny.inertia.core.model.AlwaysProp;
+import io.github.diovamny.inertia.core.model.OnceProp;
 import io.github.diovamny.inertia.core.model.PageObject;
 import io.github.diovamny.inertia.core.protocol.MergeLabels;
 import io.github.diovamny.inertia.core.protocol.PartialFilter;
@@ -59,6 +61,36 @@ public class PartialReloadProcessor {
         // Map.copyOf forbids null values, but null is a legitimate prop value
         // that must survive partial reloads, so copy defensively instead.
         var result = page.withProps(java.util.Collections.unmodifiableMap(new LinkedHashMap<>(filteredProps)));
+
+        // P1-3: prune merge / prepend / deepMerge / matchOn / scroll / once
+        // metadata by matching partial paths; `except` wins over `only`.
+        var onlyKeys = context.data() == null ? Set.<String>of() : context.data();
+        var exclusions = context.except() == null ? Set.<String>of() : context.except();
+
+        var mergeProps = MergeLabels.filterPartial(
+            result.mergeProps() == null ? List.of() : result.mergeProps(), onlyKeys, exclusions);
+        var prependProps = MergeLabels.filterPartial(
+            result.prependProps() == null ? List.of() : result.prependProps(), onlyKeys, exclusions);
+        var deepMergeProps = MergeLabels.filterPartial(
+            result.deepMergeProps() == null ? List.of() : result.deepMergeProps(), onlyKeys, exclusions);
+        var matchPropsOn = MergeLabels.filterPartial(
+            result.matchPropsOn() == null ? List.of() : result.matchPropsOn(), onlyKeys, exclusions);
+        result = result.withMergeMetadata(mergeProps, prependProps, deepMergeProps, matchPropsOn);
+
+        // once props: matching partial filters by prop name.
+        var onceProps = new LinkedHashMap<String, OnceProp>();
+        if (result.onceProps() != null) onceProps.putAll(result.onceProps());
+        onceProps.entrySet().removeIf(entry -> {
+            var prop = entry.getValue().prop();
+            return prop == null || MergeLabels.filterPartial(List.of(prop), onlyKeys, exclusions).isEmpty();
+        });
+
+        var scrollProps = new LinkedHashMap<String, Map<String, Object>>();
+        if (result.scrollProps() != null) scrollProps.putAll(result.scrollProps());
+        var keptScrollKeys = new LinkedHashSet<>(
+            MergeLabels.filterPartial(new java.util.ArrayList<>(scrollProps.keySet()), onlyKeys, exclusions));
+        scrollProps.keySet().retainAll(keptScrollKeys);
+        result = result.withOnceAndScrollMetadata(onceProps, scrollProps);
 
         if (context.hasReset()) {
             result = stripResetKeys(result, context.reset());

@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,14 +27,15 @@ class ClearHistoryPerResponseIntegrationTest {
     private MockMvc mockMvc;
 
     @Test
-    void defaultHistoryFlagsAreExplicitFalse() throws Exception {
+    void defaultHistoryFlagsAreOmittedWhenFalse() throws Exception {
         mockMvc.perform(get("/history-default")
                 .header("X-Inertia", "true")
                 .header("X-Inertia-Version", "test-version"))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("\"encryptHistory\":false")))
-            .andExpect(content().string(containsString("\"clearHistory\":false")))
-            .andExpect(content().string(containsString("\"preserveFragment\":false")));
+            // P1-3: flags are omitted when value effective false/absent.
+            .andExpect(content().string(not(containsString("\"encryptHistory\""))))
+            .andExpect(content().string(not(containsString("\"clearHistory\""))))
+            .andExpect(content().string(not(containsString("\"preserveFragment\""))));
     }
 
     @Test

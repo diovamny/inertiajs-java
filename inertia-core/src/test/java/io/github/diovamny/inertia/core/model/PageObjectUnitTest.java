@@ -117,21 +117,26 @@ class PageObjectUnitTest {
     }
 
     @Test
-    void shouldAlwaysIncludeHistoryBooleans() {
+    void historyBooleansDefaultToOmittedAbsence() {
         var page = new PageObject("Home", Map.of(), "/", "v1");
-        assertThat(page.encryptHistory()).isFalse();
-        assertThat(page.clearHistory()).isFalse();
-        assertThat(page.preserveFragment()).isFalse();
+        // P1-3: `encryptHistory`, `clearHistory`, `preserveFragment` are omitted
+        // when value effective false/absent; `null` + NON_NULL.
+        assertThat(page.encryptHistory()).isNull();
+        assertThat(page.clearHistory()).isNull();
+        assertThat(page.preserveFragment()).isNull();
         assertThat(page.preserveBigIntegers()).isNull();
     }
 
     @Test
-    void shouldSerializeHistoryBooleansAsExplicitFalse() throws Exception {
+    void shouldNotSerializeHistoryBooleansAsExplicitFalse() throws Exception {
         var page = new PageObject("Home", Map.of(), "/", "v1");
         var json = new ObjectMapper().writeValueAsString(page);
-        assertThat(json).contains("\"encryptHistory\":false");
-        assertThat(json).contains("\"clearHistory\":false");
-        assertThat(json).contains("\"preserveFragment\":false");
+        assertThat(json).doesNotContain("\"encryptHistory\":false");
+        assertThat(json).doesNotContain("\"clearHistory\":false");
+        assertThat(json).doesNotContain("\"preserveFragment\":false");
+        assertThat(json).doesNotContain("\"encryptHistory\"");
+        assertThat(json).doesNotContain("\"clearHistory\"");
+        assertThat(json).doesNotContain("\"preserveFragment\"");
     }
 
     @Test

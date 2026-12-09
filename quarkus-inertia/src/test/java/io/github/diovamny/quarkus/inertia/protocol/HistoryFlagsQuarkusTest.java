@@ -2,6 +2,8 @@ package io.github.diovamny.quarkus.inertia.protocol;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 
 import org.junit.jupiter.api.Test;
 import io.quarkus.test.junit.QuarkusTest;
@@ -14,16 +16,17 @@ import io.quarkus.test.junit.QuarkusTest;
 class HistoryFlagsQuarkusTest {
 
     @Test
-    void defaultHistoryFlagsAreExplicitFalse() {
+    void defaultHistoryFlagsAreOmittedWhenFalse() {
         given()
             .header("X-Inertia", "true")
             .when().get("/history-test")
             .then()
                 .log().ifValidationFails()
                 .statusCode(200)
-                .body("encryptHistory", equalTo(false))
-                .body("clearHistory", equalTo(false))
-                .body("preserveFragment", equalTo(false));
+                // P1-3: flags are omitted when value effective false/absent.
+                .body("$", not(hasKey("encryptHistory")))
+                .body("$", not(hasKey("clearHistory")))
+                .body("$", not(hasKey("preserveFragment")));
     }
 
     @Test

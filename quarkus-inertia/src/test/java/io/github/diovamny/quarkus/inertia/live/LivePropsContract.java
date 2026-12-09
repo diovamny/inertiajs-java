@@ -97,7 +97,9 @@ abstract class LivePropsContract {
             .statusCode(200)
             .body("props.other", equalTo("o"))
             .body("props", not(hasKey("order")))
-            .body("liveProps.order.listeners[0].channel.name", equalTo("orders.1"));
+            // P1-3 matching partial: unselected liveProps.order is not re-emitted;
+            // an omitted key means "keep previous client subscription" (client merges).
+            .body("liveProps", not(hasKey("order")));
 
         assertThat(orderResolved()).isZero();
     }

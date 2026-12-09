@@ -52,7 +52,8 @@
     component: Tck/LiveProps
     json:
       props.mirror: 0
-      liveProps.order.listeners[0].channel.type: private
+    jsonAbsent:
+      - liveProps.order    # P1-3 matching partial: unselected live prop not re-emitted
     propsAbsent: [order, other, stats]
 
 - id: live-props-throttle

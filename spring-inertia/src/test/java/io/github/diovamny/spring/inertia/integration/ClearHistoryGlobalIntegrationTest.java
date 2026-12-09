@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -41,6 +42,7 @@ class ClearHistoryGlobalIntegrationTest {
                 .header("X-Inertia", "true")
                 .header("X-Inertia-Version", "test-version"))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("\"clearHistory\":false")));
+            // P1-3: per-request `false` overrides global `true`; flag omitted when false.
+            .andExpect(content().string(not(containsString("\"clearHistory\""))));
     }
 }

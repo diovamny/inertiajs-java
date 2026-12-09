@@ -6,6 +6,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -22,6 +23,7 @@ import io.github.diovamny.inertia.core.guardrail.PropGuardrail;
 import io.github.diovamny.inertia.core.model.DeferredProp;
 import io.github.diovamny.inertia.core.model.PageObject;
 import io.github.diovamny.inertia.core.model.ScrollProp;
+import io.github.diovamny.inertia.core.protocol.MergeLabels;
 import io.github.diovamny.inertia.core.protocol.PartialFilter;
 import io.github.diovamny.inertia.core.spi.ComponentTransformer;
 import io.github.diovamny.inertia.core.spi.FlashStore;
@@ -219,18 +221,47 @@ public class PageObjectBuilder {
 
         assertLivePropCompatibility();
 
+        // Keys rendered into `merged` before partial filtering; `parentWasResolved`
+        // for live metadata + matching partial selection.
+        var renderedKeys = new LinkedHashSet<>(merged.keySet());
+
         if (partial) {
             if (partialReloadProcessor.isPartialReset()) {
                 mergePropProcessor.reset();
             }
             merged = partialReloadProcessor.filterProps(merged, partialReloadBaseProps(merged));
+
+            // P1-3: metadata pruning for matching partial reloads.
+            mergeProps = MergeLabels.filterPartial(mergeProps, partialData, partialExcept);
+            prependProps = MergeLabels.filterPartial(prependProps, partialData, partialExcept);
+            deepMergeProps = MergeLabels.filterPartial(deepMergeProps, partialData, partialExcept);
+            matchPropsOn = MergeLabels.filterPartial(matchPropsOn, partialData, partialExcept);
+
+            var keptScrollKeys = new LinkedHashSet<>(
+                MergeLabels.filterPartial(new ArrayList<>(scrollProps.keySet()), partialData, partialExcept));
+            scrollProps.keySet().retainAll(keptScrollKeys);
+
+            // Reset pruning ran before partial filtering.
+        }
+
+        var onceProps = new LinkedHashMap<String, io.github.diovamny.inertia.core.model.OnceProp>(
+            oncePropRegistry.metadata());
+        if (partial) {
+            onceProps.entrySet().removeIf(entry -> {
+                var prop = entry.getValue().prop();
+                return prop == null
+                    || MergeLabels.filterPartial(List.of(prop), partialData, partialExcept).isEmpty();
+            });
         }
 
         merged = resolveLazyProps(merged);
         metrics.stopPropsResolution(propsSample,
             component != null ? component : "unknown");
         merged = unwrapOptionals(merged, partial);
-        var liveProps = LivePropRegistry.resolveInto(merged, resolvedComponent);
+        var rawLiveProps = LivePropRegistry.resolveInto(merged, resolvedComponent);
+        var liveProps = io.github.diovamny.inertia.core.protocol.LivePropMetadataFilter.filter(
+            rawLiveProps, resolvedComponent, partial, partialData, partialExcept,
+            renderedKeys, sharedDataRegistry.alwaysProps().keySet());
 
         var rescued = rescuedKeys();
 
@@ -243,14 +274,14 @@ public class PageObjectBuilder {
             prependProps.isEmpty() ? null : prependProps,
             deepMergeProps.isEmpty() ? null : deepMergeProps,
             matchPropsOn.isEmpty() ? null : matchPropsOn,
-            oncePropRegistry.metadata().isEmpty() ? null : oncePropRegistry.metadata(),
+            onceProps.isEmpty() ? null : onceProps,
             scrollProps.isEmpty() ? null : scrollProps,
             sharedPropsList.isEmpty() ? null : List.copyOf(sharedPropsList),
             rescued.isEmpty() ? null : List.copyOf(rescued),
             meta(),
-            encryptHistoryEnabled(),
-            clearHistoryEnabled(),
-            preserveFragmentEnabled(),
+            encryptHistoryEnabled() ? Boolean.TRUE : null,   // omit `false`
+            clearHistoryEnabled() ? Boolean.TRUE : null,
+            preserveFragmentEnabled() ? Boolean.TRUE : null,
             preserveBigIntegers(),
             liveProps.isEmpty() ? null : liveProps);
         return page;

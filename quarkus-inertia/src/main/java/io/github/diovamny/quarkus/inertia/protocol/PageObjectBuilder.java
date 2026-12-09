@@ -165,7 +165,9 @@ public class PageObjectBuilder {
                     resolvedProps, state.resolvedComponent, state.partialContext, state.deferredKeys))
                 .onTermination().invoke(() -> metrics.stopPropsResolution(propsSample, state.resolvedComponent))
                 .map(resolvedProps -> {
-                    state.livePropsOut = LivePropRegistry.metadata();
+                    state.livePropsOut = collectLiveProps(
+                        LivePropRegistry.metadata(), state.resolvedComponent,
+                        state.renderContext, renderedKeysSnapshot(state), resolvedProps);
                     return finish(state, resolvedProps);
                 });
         });
@@ -328,7 +330,10 @@ public class PageObjectBuilder {
         var page = new PageObject(state.resolvedComponent, copyOfNullTolerant(withServerHead(resolvedProps)), state.url, state.version,
             state.flashOut, state.deferredProps, state.mergePropsOut, state.prependPropsOut, state.deepMergePropsOut, state.matchPropsOnOut,
             state.onceProps, state.scrollProps, state.sharedKeys.isEmpty() ? null : state.sharedKeys, rescuedProps, state.meta,
-            state.encryptHistoryVal, state.clearHistoryVal, state.preserveFragmentVal, state.preserveBigIntegersVal,
+            Boolean.TRUE.equals(state.encryptHistoryVal) ? Boolean.TRUE : null,   // omit `false`
+            Boolean.TRUE.equals(state.clearHistoryVal) ? Boolean.TRUE : null,
+            Boolean.TRUE.equals(state.preserveFragmentVal) ? Boolean.TRUE : null,
+            state.preserveBigIntegersVal,
             state.livePropsOut == null || state.livePropsOut.isEmpty() ? null : state.livePropsOut);
 
         page = expandDotNotation(page);
@@ -403,9 +408,12 @@ public class PageObjectBuilder {
 
         // Use props as-is without resolving suppliers
         var propsSample = metrics.startPropsResolution();
+        var renderedKeys = renderedKeysSnapshot(state);
         var resolvedProps = stripSupplierProps(state.allProps);
         metrics.stopPropsResolution(propsSample, state.resolvedComponent);
-        state.livePropsOut = LivePropRegistry.metadata();
+        state.livePropsOut = collectLiveProps(
+            LivePropRegistry.metadata(), state.resolvedComponent,
+            state.renderContext, renderedKeys, resolvedProps);
         return finish(state, resolvedProps);
 
     }
@@ -456,10 +464,37 @@ public class PageObjectBuilder {
         }
     }
 
-    /**
-     * Merge shared deferred groups with the {@code defer(...)} calls chained
-     * after render, preserving shared registration order first.
-     */
+    private static java.util.Set<String> renderedKeysSnapshot(Assembly state) {
+        if (state.allProps == null) return java.util.Set.of();
+        return new java.util.LinkedHashSet<>(state.allProps.keySet());
+    }
+
+    /** Filter live metadata for the current matching partial / full render. */
+    private static Map<String, io.github.diovamny.inertia.core.model.LivePropMetadata> collectLiveProps(
+            Map<String, io.github.diovamny.inertia.core.model.LivePropMetadata> metadata,
+            String component,
+            RenderContext renderContext,
+            Set<String> renderedKeys,
+            Map<String, Object> allProps) {
+        boolean matchingPartial = renderContext.isPartial();
+        Set<String> only = matchingPartial && renderContext.partialData() != null
+            ? renderContext.partialData() : Set.of();
+        Set<String> except = matchingPartial && renderContext.partialExcept() != null
+            ? renderContext.partialExcept() : Set.of();
+        var alwaysKeys = new java.util.LinkedHashSet<String>();
+        // root-level AlwaysProp keys
+        for (var entry : allProps.entrySet()) {
+            if (entry.getValue() instanceof AlwaysProp<?>) {
+                alwaysKeys.add(entry.getKey());
+            }
+        }
+        return io.github.diovamny.inertia.core.protocol.LivePropMetadataFilter.filter(
+            metadata, component, matchingPartial, only, except,
+            renderedKeys == null ? Set.of() : renderedKeys, alwaysKeys);
+    }
+
+    /** Merge shared deferred groups with the {@code defer(...)} calls chained
+     *  after render, preserving shared registration order first. */
     private static Map<String, List<String>> mergeDeferredGroups(
             Map<String, List<String>> shared, Map<String, DeferredPropRegistry.DeferredSpec> chained) {
         var merged = new LinkedHashMap<String, List<String>>();

@@ -92,7 +92,7 @@ public record PageObject(
             String version) {
         this(component, props, url, version,
             null, null, null, null, null, null, null, null, null, null, null,
-            false, false, false, null, null);
+            null, null, null, null, null);   // Boolean flags omitted (not `false`) on convenience construction
     }
 
     /**
@@ -138,6 +138,17 @@ public record PageObject(
         return new PageObject(component, props, url, version,
             flash, deferredProps, newMergeProps, newPrependProps, newDeepMergeProps, newMatchPropsOn, onceProps,
             scrollProps, sharedProps, rescuedProps, meta,
+            encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps);
+    }
+
+    /**
+     * Return a copy with pruned once/scroll metadata (P1-3 partial pruning).
+     */
+    public PageObject withOnceAndScrollMetadata(Map<String, OnceProp> newOnceProps,
+            Map<String, Map<String, Object>> newScrollProps) {
+        return new PageObject(component, props, url, version,
+            flash, deferredProps, mergeProps, prependProps, deepMergeProps, matchPropsOn, newOnceProps,
+            newScrollProps, sharedProps, rescuedProps, meta,
             encryptHistory, clearHistory, preserveFragment, preserveBigIntegers, liveProps);
     }
 
