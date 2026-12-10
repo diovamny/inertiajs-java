@@ -17,6 +17,9 @@
 - Partial filtering inside Java `List`/arrays keeps length and stable indices with an
   explicit `SKIP` placeholder (real `null` values are preserved); primitive arrays are
   materialized safely; `except` and `AlwaysProp` behave consistently at depth.
+- Root documentation dependency audit reduced from 6 findings (2 low, 3 moderate,
+  1 high) to 0 via patched transitive overrides (`vite@6.4.6`, `katex@0.19.1`);
+  docs build, Mermaid smoke check and a 38-page browser crawl verified.
 
 ### Changed
 
@@ -35,8 +38,9 @@
 ### Added
 
 - BigInt evidence for Quarkus Reactive, closing the three-transport C100 gap.
-- Generated C100/I100 manifest from real JUnit/Playwright reports for the exact SHA,
-  with fail-closed handling of skipped/not-run cells and explicit `N/A` rationale.
+- C100/I100 conformance matrix and release-gate wiring with fail-closed handling of
+  skipped/not-run cells and explicit `N/A` rationale; the real per-SHA report remains
+  a release gate, not a completed artifact.
 - Upstream adapter baseline (Laravel `3.8.0`, Rails `3.24.0`, `@inertiajs/* 3.11.0`),
   `docs/OFFICIAL_READINESS.md` and `docs/release-0.0.8-evidence.md`.
 - Reproducible version gates: strict `release-0.0.8` branch grammar, current-version

@@ -36,6 +36,7 @@
 | **P1-4** | `SafeReferer`, `IfNoneMatch`, `Vary`, filter order, 304 GET/HEAD, 412 unsafe match, framework preconditions, ETag quoting | `SafeRefererTest`, `IfNoneMatchTest`, `InertiaFilterIfNoneMatchUnitTest`, `EtagQuarkusTest`, transports; full regression |
 | **P1-5** | `InertiaReturnValueHandler` meta merge; Spring precognition; Quarkus propertyPath; unified `CamelizeProps` incl. `initialDeferredProps` | `CamelizePropsTest`; precognition tests; full regression |
 | **P1-8** | docs honesty, SSR fix, Javadoc, evidence, baseline, readiness, version="" tested-not-promised, exclusions | `verify:metadata`, `verify:claims`, `docs:build`, `test:scripts`, full reactor; **PIT numeric conflict remains** |
+| **Deps** | Root docs-tooling audit 6 -> 0 via `vite@6.4.6` + `katex@0.19.1` overrides | `npm install`, `npm audit`, `docs:build`, Playwright Mermaid smoke, 38/38 page crawl |
 
 ## Commands used (local Windows + CI-shaped equivalents)
 
@@ -73,6 +74,19 @@ npm run docs:build
   internal `page`, but source path was verified. 
 - `@inertiajs/* 3.11.0`, Laravel `3.8.0`, Rails `3.24.0` baseline pins read;
   no full feature parity inference. 
+
+## Dependency audit (docs tooling)
+
+Root `npm audit` went from 6 findings (2 low, 3 moderate, 1 high) to 0 through
+two transitive `package.json` overrides: `vite@6.4.6` (VitePress 1.6.4 now
+uses a patched Vite/esbuild chain) and `katex@0.19.1` (the only Mermaid
+diagram is a sequence diagram without KaTeX math). Verification: `npm install`,
+`npm audit` (0), `npm run docs:build`, a Playwright smoke check (Mermaid SVG
+rendered, no console/page errors) and a crawl of all 38 generated HTML pages
+(HTTP 200, no console errors). Details:
+[`npm-audit-remediation-2026-12-10.md`](npm-audit-remediation-2026-12-10.md).
+This is a docs-tooling fix, not a runtime-adapter security claim; re-run it on
+the tagged SHA.
 
 ## Requirements status
 

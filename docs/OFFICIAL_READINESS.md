@@ -35,6 +35,7 @@
 | SSR | Partial | sidecar `unreachable/timeout/error-status/unknown`, fallback; no `browserApi/sourceLocation` in local classification; external sidecar required |
 | Security | Separate verification | `spring-inertia-security`, `quarkus-inertia-security`; not this page's claim |
 | Big integers | Partial | preserved `$bigint` where implemented; BigInt Reactive parity still pending unless separately verified |
+| Dependency audit (docs tooling) | Remediated locally | root `npm audit` is 0 after `vite@6.4.6` and `katex@0.19.1` overrides; see [`npm-audit-remediation-2026-12-10.md`](npm-audit-remediation-2026-12-10.md); re-run on tagged SHA |
 
 ## Explicitly excluded / unsupported
 
@@ -73,8 +74,8 @@
 - [ ] C100 / I100 from real reports on tagged SHA; no `NOT_RUN`→`N/A`
 - [ ] E2E matrix for required transports/clients, if release gates require
 - [ ] PIT floors reconciled with real per-module reports, no threshold lowering
-- [ ] `npm audit` for docs-site triaged by severity + exploitability + scope;
-      exploitable release-pipeline findings are P0; build/dev findings are
-      documented debt; no fixed vulnerability count claimed
+- [ ] `npm audit` on tagged SHA stays at 0; local tree is 0 after the
+      `vite@6.4.6` / `katex@0.19.1` overrides, documented in
+      [`npm-audit-remediation-2026-12-10.md`](npm-audit-remediation-2026-12-10.md)
 - [ ] Release notes honest; excluded tracks not presented as implemented
 - [ ] Official readiness requested separately from upstream, if ever needed

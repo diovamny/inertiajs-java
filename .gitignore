@@ -24,6 +24,7 @@ data/
 
 # Logs, reports, temp
 *.log
+npm-audit.json
 playwright-report/
 test-results/
 .tmp-*
