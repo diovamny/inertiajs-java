@@ -12,7 +12,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import io.github.diovamny.inertia.core.spi.JsonProvider;
 import io.github.diovamny.spring.inertia.config.InertiaProperties;
-import io.github.diovamny.spring.inertia.protocol.InertiaHeaderExtractor;
 import io.github.diovamny.spring.inertia.spi.ErrorMapper;
 import io.github.diovamny.spring.inertia.version.VersionProvider;
 
