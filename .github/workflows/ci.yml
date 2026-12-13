@@ -406,16 +406,11 @@ jobs:
             framework-version: 3.40.1.2
             starter-kind: quarkus
             starter-jar: quarkus-app/quarkus-run.jar
-          # Quarkus legacy (3.39.2 retrocompat)
+          # Quarkus legacy (3.39.2 retrocompat) - Vue only. One representative
+          # legacy starter: the 3.40 default legs above already cover every
+          # client, and re-running all three clients on a legacy platform only
+          # multiplies CI minutes (and 429 exposure) without adding coverage.
           - archetype: inertia-quarkus-vue-archetype
-            framework-version: 3.39.2
-            starter-kind: quarkus
-            starter-jar: quarkus-app/quarkus-run.jar
-          - archetype: inertia-quarkus-react-archetype
-            framework-version: 3.39.2
-            starter-kind: quarkus
-            starter-jar: quarkus-app/quarkus-run.jar
-          - archetype: inertia-quarkus-svelte-archetype
             framework-version: 3.39.2
             starter-kind: quarkus
             starter-jar: quarkus-app/quarkus-run.jar
