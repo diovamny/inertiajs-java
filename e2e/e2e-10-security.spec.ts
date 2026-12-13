@@ -119,6 +119,7 @@ test.describe('E2E-10 security contract (/login)', () => {
         'preserveFragment',
         'errors',
         'flash',
+        'meta',
         'sharedProps',
         'rescuedProps',
       ].includes(key));
