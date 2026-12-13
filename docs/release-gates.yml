@@ -28,6 +28,9 @@ required_checks:
   - name: Clean checkout
     workflow: ci.yml
     match: prefix
+  - name: Conformance evidence
+    workflow: ci.yml
+    match: prefix
   - name: Quarkus starter native build + HTTP smoke
     workflow: native-tests.yml
     match: exact

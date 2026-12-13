@@ -77,14 +77,19 @@ jobs:
         # every such class must match an excludedTestClasses pattern.
         run: node scripts/check-pit-exclusions.mjs
 
+      - name: Verify PIT module floors match the release plan
+        # Root thresholds guard future modules; every release module must
+        # declare the exact plan floors (mutation/coverage) before mutation
+        # analysis is allowed to run blocking here.
+        run: node scripts/check-pit-floors.mjs
+
       - name: Run Maven unit/integration tests
         run: ./mvnw clean test -T 1C
 
       - name: Run quality gates
-        # Static analysis (Checkstyle/SpotBugs/JaCoCo-check) executes and
-        # blocks; PIT stays skipped here (runs blocking in the release
-        # workflow); OWASP runs in the dedicated sca job below on pushes.
-        run: ./mvnw verify -Pquality-gates -DskipDependencyCheck=true -DskipStaticAnalysis=false
+        # Static analysis, JaCoCo-check and PIT per-module mutation analysis all
+        # block. OWASP runs in the dedicated sca job below on pushes.
+        run: ./mvnw verify -Pquality-gates -DskipDependencyCheck=true -DskipStaticAnalysis=false -DskipMutationAnalysis=false
 
       - name: Upload JUnit / Failsafe + Surefire reports per module
         if: always()
@@ -737,6 +742,62 @@ jobs:
             live-path: /e2e-probe-rx/live-props
             simulate-path: /e2e-probe-rx/live-props/simulate
             live-public: 'true'
+          - demo: e2e-10-spring-vue
+            module: examples/spring/spring-pingcrm
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/login
+            jar: spring-pingcrm-*.jar
+            spec: e2e-10-security.spec.ts
+          - demo: e2e-10-spring-react
+            module: examples/spring/spring-pingcrm-react
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/login
+            jar: spring-pingcrm-react-*.jar
+            spec: e2e-10-security.spec.ts
+          - demo: e2e-10-spring-svelte
+            module: examples/spring/spring-pingcrm-svelte
+            base-url: http://localhost:8181
+            health-url: http://localhost:8181/login
+            jar: spring-pingcrm-svelte-*.jar
+            spec: e2e-10-security.spec.ts
+          - demo: e2e-10-quarkus-vue
+            module: examples/quarkus/pingcrm
+            base-url: http://localhost:8081
+            health-url: http://localhost:8081/login
+            jar: quarkus-app/quarkus-run.jar
+            spec: e2e-10-security.spec.ts
+          - demo: e2e-10-quarkus-react
+            module: examples/quarkus/pingcrm-react
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/login
+            jar: quarkus-app/quarkus-run.jar
+            spec: e2e-10-security.spec.ts
+          - demo: e2e-10-quarkus-svelte
+            module: examples/quarkus/quarkus-pingcrm-svelte
+            base-url: http://localhost:8082
+            health-url: http://localhost:8082/q/health
+            jar: quarkus-app/quarkus-run.jar
+            spec: e2e-10-security.spec.ts
+          - demo: e2e-10-quarkus-vue-reactive
+            module: examples/quarkus/kitchen-sink
+            base-url: http://localhost:8081
+            health-url: http://localhost:8081/q/health
+            jar: quarkus-app/quarkus-run.jar
+            spec: e2e-10-security.spec.ts
+          - demo: e2e-10-quarkus-react-reactive
+            module: examples/quarkus/pingcrm-react
+            base-url: http://localhost:8080
+            health-url: http://localhost:8080/login
+            jar: quarkus-app/quarkus-run.jar
+            e2e-probe-base: /e2e-probe-rx
+            spec: e2e-10-security.spec.ts
+          - demo: e2e-10-quarkus-svelte-reactive
+            module: examples/quarkus/quarkus-pingcrm-svelte
+            base-url: http://localhost:8082
+            health-url: http://localhost:8082/q/health
+            jar: quarkus-app/quarkus-run.jar
+            e2e-probe-base: /e2e-probe-rx
+            spec: e2e-10-security.spec.ts
     steps:
       - uses: actions/checkout@v5
 
@@ -835,7 +896,10 @@ jobs:
         run: tail -n 120 e2e-app.log || echo "no e2e-app.log"
 
       - name: Upload E2E evidence
-        if: failure()
+        # Always uploads both failed and successful reports: the conformance
+        # manifest downloads them and skipped tests must be visible, not only
+        # produced when a job fails.
+        if: always()
         uses: actions/upload-artifact@v5
         with:
           name: e2e-${{ matrix.demo }}-evidence
@@ -990,7 +1054,9 @@ jobs:
           rm -f "$GITHUB_WORKSPACE/ssr-fallback.pid"
 
       - name: Upload SSR evidence
-        if: failure()
+        # Always uploads success and failure reports so E2E-09 cells can be
+        # aggregated by the conformance evidence job.
+        if: always()
         uses: actions/upload-artifact@v5
         with:
           name: ssr-e2e-${{ matrix.archetype }}-evidence
@@ -1047,3 +1113,67 @@ jobs:
             **/target/surefire-reports/
             **/target/failsafe-reports/
           if-no-files-found: ignore
+
+  conformance-evidence:
+    name: Conformance evidence (C100/I100)
+    runs-on: ubuntu-latest
+    needs:
+      - unit-and-quality
+      - examples
+      - e2e
+      - ssr-e2e
+    if: always()
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.21.0
+          cache: npm
+
+      - name: Download JUnit evidence (always uploaded)
+        uses: actions/download-artifact@v5
+        with:
+          pattern: java-test-reports-*
+          path: artifacts/java
+          merge-multiple: true
+
+      - name: Download Playwright evidence (success and failure)
+        uses: actions/download-artifact@v5
+        with:
+          pattern: '*-evidence'
+          path: artifacts/e2e
+          merge-multiple: true
+
+      - name: Verify PIT module floors
+        run: node scripts/check-pit-floors.mjs
+
+      - name: Generate release evidence manifest
+        run: |
+          node scripts/generate-conformance-evidence.mjs \
+            --junit-dir artifacts/java \
+            --e2e-dir artifacts/e2e \
+            --sha "${GITHUB_SHA}" \
+            --run-id "${GITHUB_RUN_ID}" \
+            --run-attempt "${GITHUB_RUN_ATTEMPT}" \
+            --workflow "${GITHUB_WORKFLOW}" \
+            --job "${GITHUB_JOB}" \
+            --output target/conformance-evidence.json
+
+      - name: Verify C100/I100 evidence gate
+        env:
+          CONFORMANCE_EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          CONFORMANCE_EVIDENCE_PATH=target/conformance-evidence.json \
+            npm run verify:conformance-evidence
+          CONFORMANCE_EVIDENCE_PATH=target/conformance-evidence.json \
+            npm run verify:e2e-matrix
+
+      - name: Upload conformance evidence manifest
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: conformance-evidence
+          path: target/conformance-evidence.json
+          if-no-files-found: error

@@ -85,6 +85,12 @@ v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
   (`SsrEndpointPolicy`, fail-fast at startup); default posture is
   `localhost` (see `ssr-setup.md#trust-boundary`).
 - **PIT mutation gate**: full-reactor mutation analysis is a CI gate, not a
-  local one — it exceeds a local workstation's practical runtime. For `0.0.8`
-  it ran blocking on Linux CI at 45% mutation / 65% line and passed. `@QuarkusTest`
-  classes stay excluded for runtime/CI cost, not technical impossibility.
+  local one — it exceeds a local workstation's practical runtime. Module floors
+  for `0.0.8` are `inertia-core 60/75`, adapters `45/65`,
+  `spring-inertia-security 35/60`, `quarkus-inertia-security 10/10` and
+  `inertia-tck 25/25`; they are declared in the module POMs and validated by
+  `npm run verify:pit-floors`. The root `5/20` values guard future modules and
+  are not release module floors. `@QuarkusTest` classes stay excluded for
+  runtime/CI cost, not technical impossibility. Real per-module Linux PIT
+  reports are still required for release; the earlier `45/65` wording is
+  historical adapter evidence, not the current plan floor.

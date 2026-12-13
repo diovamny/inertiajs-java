@@ -55,16 +55,23 @@
 
 ## Known open release blockers / conflicts
 
-1. **PIT numeric floors need reconciliation.** P1-8 names per-module targets:
-   `core 60/75`, `adapters 45/65`, `spring-security 35/60`,
-   `quarkus-security 10/10`, `TCK 25/25`. The repository's currently verified
-   root POM + release workflow PIT settings are `pit.mutation.minimum=5`,
-   `pit.coverage.minimum=20`; existing verified wording in `NOT_SUPPORTED.md`
-   says `45/65`. This conflict cannot be closed by docs-only edits; thresholds
-   must not be lowered, and per-module PIT evidence from real reports is
-   required. `docs:build`, unit, protocol, E2E, security and other quality
-   gates must still run; none may be disabled to satisfy this note.
-2. **Tag/publish** not performed; no push; no official approval.
+1. **PIT floors are reconciled in code, but real per-module reports are still
+   pending.** The 0.0.8 module POMs now declare the plan floors explicitly
+   (`inertia-core 60/75`, `spring-inertia` and `quarkus-inertia 45/65`,
+   `spring-inertia-security 35/60`, `quarkus-inertia-security 10/10`,
+   `inertia-tck 25/25`); the root `5/20` values remain a documented default
+   guard for future modules and are not a release module floor.
+   `node scripts/check-pit-floors.mjs` (`npm run verify:pit-floors`) fails closed
+   on divergence. Actual `mutationCoverage` output per module and a green PIT
+   run on Linux CI for the tagged SHA are still required; no threshold was
+   lowered.
+2. **C100/I100 still need a real CI artifact run.** The evidence pipeline is
+   wired: `verify:conformance-evidence`, `verify:e2e-matrix`,
+   `scripts/generate-conformance-evidence.mjs`, the `Conformance evidence`
+   job, artifact aggregation and `E2E-10` matrix cells. `verify:e2e-matrix`
+   now counts only report-derived cells, not hand-edited `verified_cells`.
+   The manifest, actual cell results and the full Linux run remain pending.
+3. **Tag/publish** not performed; no push; no official approval.
 
 ## Readiness checklist
 

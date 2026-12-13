@@ -79,7 +79,7 @@ scenarios:
     notes: "Starter fixtures (Vue/React/Svelte 3.11.0): no-JS SSR proof + hydration + fallback on Spring MVC and Quarkus REST; protocol-exact root assembly (no nested #app). Reactive cells: same starters plus a documented /ssr-rx @Route twin per Quarkus starter (E2E_SSR_PATH), proving the identical SsrHandler/sidecar contract through Reactive Routes"
   - id: E2E-10-security
     description: "No script breakout, no SSR leak, CSRF contract denied as documented"
-    spec: "e2e/inertia-contracts.spec.ts + e2e/pingcrm-contracts.spec.ts"
+    spec: "e2e/e2e-10-security.spec.ts + e2e/inertia-contracts.spec.ts + e2e/pingcrm-contracts.spec.ts + e2e/reactive-contracts.spec.ts + e2e/feature-matrix.spec.ts"
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO

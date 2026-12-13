@@ -45,6 +45,11 @@
   `docs/OFFICIAL_READINESS.md` and `docs/release-0.0.8-evidence.md`.
 - Reproducible version gates: strict `release-0.0.8` branch grammar, current-version
   reference guard, and `docs/release-gates.yml` validated by `verify:metadata`.
+- Report-derived release evidence pipeline: `generate-conformance-evidence`,
+  `verify:conformance-evidence`, `verify:e2e-matrix`, `verify:pit-floors`,
+  `E2E-10` browser spec + nine matrix cells, always-uploaded Playwright/JUnit
+  artifacts, and a `Conformance evidence` job that fails closed on missing,
+  skipped or failed cells.
 
 ### Notes
 

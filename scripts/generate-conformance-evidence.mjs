@@ -1,0 +1,267 @@
+// Builds target/conformance-evidence.json from real CI report artifacts.
+//
+// This script never invents evidence: it consumes downloaded Surefire/Failsafe
+// XML and Playwright JSON reports, matches them against the versioned specs,
+// and records PASS/FAILED/SKIPPED/NOT_RUN per requirement and per E2E cell.
+//
+// Usage:
+//   node scripts/generate-conformance-evidence.mjs \
+//     --junit-dir artifacts/java --e2e-dir artifacts/e2e \
+//     --output target/conformance-evidence.json
+//
+// SHA/run metadata is mandatory: it comes from CLI flags in local runs and
+// from GITHUB_* in CI. A missing SHA, run id or attempt fails closed.
+//
+// See docs/npm-audit-remediation-2026-12-10.md for the unrelated npm audit
+// gate; this evidence pipeline is independent.
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+import {
+  normalizeCell,
+  readE2eSpecs,
+  readProtocolSpecs,
+  splitTestRefs,
+  splitTransportList,
+} from './lib/compliance.mjs';
+import { readJUnitReports, readPlaywrightReports } from './lib/reports.mjs';
+
+function parseArgs(argv) {
+  const args = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const item = argv[i];
+    if (!item.startsWith('--')) continue;
+    const key = item.slice(2);
+    const value = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : 'true';
+    args[key] = value;
+  }
+  return args;
+}
+
+const args = parseArgs(process.argv.slice(2));
+const root = process.cwd();
+const junitDir = args['junit-dir'] ?? process.env.CONFORMANCE_JUNIT_DIR ?? 'target/conformance-reports/java';
+const e2eDir = args['e2e-dir'] ?? process.env.CONFORMANCE_PLAYWRIGHT_DIR ?? 'target/conformance-reports/e2e';
+const cellsFile = args['cells'] ?? process.env.CONFORMANCE_CELLS_JSON ?? 'specs/e2e-cells.json';
+const outputFile = args.output ?? process.env.CONFORMANCE_EVIDENCE_PATH ?? 'target/conformance-evidence.json';
+const cellMapping = JSON.parse(fs.readFileSync(path.resolve(root, cellsFile), 'utf8'));
+
+const sourceSha = args.sha ?? process.env.GITHUB_SHA ?? '';
+const runId = args['run-id'] ?? process.env.GITHUB_RUN_ID ?? '';
+const runAttempt = args['run-attempt'] ?? process.env.GITHUB_RUN_ATTEMPT ?? '';
+const workflowName = args.workflow ?? process.env.GITHUB_WORKFLOW ?? '';
+const jobName = args.job ?? process.env.GITHUB_JOB ?? '';
+
+if (!sourceSha || !runId || !runAttempt) {
+  console.error('Conformance evidence FAILED: --sha, --run-id and --run-attempt are required (fails closed).');
+  process.exit(2);
+}
+
+const javaReports = readJUnitReports(path.resolve(root, junitDir));
+const e2eReports = readPlaywrightReports(path.resolve(root, e2eDir));
+
+if (javaReports.length === 0) {
+  console.error(`Conformance evidence FAILED: no JUnit Surefire/Failsafe reports found in ${junitDir}.`);
+  process.exit(2);
+}
+if (e2eReports.length === 0) {
+  console.error(`Conformance evidence FAILED: no Playwright e2e-test-results.json reports found in ${e2eDir}.`);
+  process.exit(2);
+}
+
+function transportsForJavaClass(className) {
+  const value = className.toLowerCase();
+  if (value.includes('.spring.')) return ['spring-mvc'];
+  if (value.includes('.quarkus.')) {
+    if (value.includes('.reactive.') || /(reactive|vertx|route)/.test(value)) {
+      return ['quarkus-reactive'];
+    }
+    return ['quarkus-rest'];
+  }
+  if (value.includes('.inertia.core.') || value.includes('.inertia.tck.')) {
+    const tail = className.split('.').pop()?.toLowerCase() ?? '';
+    if (tail.startsWith('tckspring')) return ['spring-mvc'];
+    if (tail.startsWith('tckquarkus')) return ['quarkus-rest'];
+    if (tail.startsWith('tckreactive')) return ['quarkus-reactive'];
+    return ['spring-mvc', 'quarkus-rest', 'quarkus-reactive'];
+  }
+  return [];
+}
+
+function aggregate(items) {
+  if (items.length === 0) return 'not_run';
+  if (items.some((item) => item.status === 'failed')) return 'failed';
+  if (items.some((item) => item.status === 'skipped')) return 'skipped';
+  return 'passed';
+}
+
+const javaByClass = new Map();
+for (const report of javaReports) {
+  const simple = report.className.split('.').pop();
+  if (!simple) continue;
+  if (!javaByClass.has(simple)) javaByClass.set(simple, []);
+  javaByClass.get(simple).push(report);
+}
+
+function requiredProtocolRoots() {
+  return readProtocolSpecs(root).filter((entry) =>
+    entry.status !== 'NOT_APPLICABLE' && entry.status !== 'NO_APLICA');
+}
+
+function buildProtocol() {
+  const requirements = requiredProtocolRoots().map((entry) => {
+    const refs = splitTestRefs(entry.test_ref);
+    const transports = splitTransportList(entry.transports);
+    const transportStatus = {};
+
+    for (const transport of transports) {
+      const evidence = [];
+      for (const ref of refs) {
+        for (const report of javaByClass.get(ref) ?? []) {
+          if (transportsForJavaClass(report.className).includes(transport)) {
+            evidence.push({
+              ref,
+              test: report.name,
+              className: report.className,
+              status: report.status,
+              source: report.source,
+            });
+          }
+        }
+      }
+      transportStatus[transport] = aggregate(evidence);
+    }
+
+    return {
+      kind: 'protocol',
+      id: entry.id,
+      section: entry.section,
+      description: entry.description,
+      status: Object.values(transportStatus).includes('failed') ? 'failed'
+        : Object.values(transportStatus).includes('skipped') ? 'skipped'
+          : Object.values(transportStatus).includes('not_run') ? 'not_run'
+            : 'passed',
+      transports: transportStatus,
+      testRefs: refs,
+    };
+  });
+
+  return requirements;
+}
+
+function artifactKey(report) {
+  const relative = path.relative(process.cwd(), report.sourcePath ?? report.source).replace(/\\/g, '/');
+  const segments = relative.split('/').filter(Boolean);
+  for (let i = segments.length - 1; i >= 0; i -= 1) {
+    let candidate = segments[i].replace(/-evidence\/$/, '').replace(/\/$/, '');
+    if (candidate.endsWith('-evidence')) candidate = candidate.slice(0, -'-evidence'.length);
+    if (cellMapping.cells?.[candidate]) return candidate;
+    if (candidate.startsWith('ssr-e2e-') && cellMapping.cells?.[candidate]) return candidate;
+    if (candidate.startsWith('e2e-')) {
+      const stripped = candidate.slice('e2e-'.length);
+      if (cellMapping.cells?.[stripped]) return stripped;
+    }
+  }
+  return null;
+}
+
+function reportMatchesScenario(report, scenario) {
+  const title = `${report.title ?? ''} ${report.id ?? ''} ${report.file ?? ''}`.toLowerCase();
+  if (title.includes(String(scenario.id).toLowerCase())) return true;
+
+  const declaredSpecs = String(scenario.spec ?? '')
+    .toLowerCase()
+    .split(/\s+/)
+    .map((token) => token.replace(/[+()[\],]/g, ''))
+    .filter((token) => token.endsWith('.ts'))
+    .map((token) => path.basename(token));
+
+  if (declaredSpecs.length === 0) return false;
+
+  const reportFile = path.basename(String(report.file ?? '')).toLowerCase();
+  return declaredSpecs.includes(reportFile);
+}
+
+function reportCellStatus(reports) {
+  if (reports.length === 0) return 'not_run';
+  if (reports.some((report) => report.status === 'failed')) return 'failed';
+  if (reports.some((report) => report.status === 'skipped')) return 'skipped';
+  return 'passed';
+}
+
+function buildE2e() {
+  const scenarios = readE2eSpecs(root).map((scenario) => {
+    const cells = splitTransportList(scenario.cells).map(normalizeCell);
+    const reporters = new Map(Object.entries(cellMapping.cells ?? {}));
+    const cellStatus = {};
+
+    for (const cell of cells) {
+      const matches = e2eReports.filter((report) => {
+        const key = artifactKey(report);
+        if (!key) return false;
+        const cellsForKey = reporters.get(key) ?? [];
+        return cellsForKey.includes(cell) && reportMatchesScenario(report, scenario);
+      });
+
+      cellStatus[cell] = {
+        status: reportCellStatus(matches),
+        reporters: [...new Set(matches.map((report) => report.source))].sort(),
+      };
+    }
+
+    return {
+      kind: 'e2e',
+      id: scenario.id,
+      description: scenario.description,
+      cells: cellStatus,
+    };
+  });
+
+  return scenarios;
+}
+
+const protocolRequirements = buildProtocol();
+const e2eScenarios = buildE2e();
+
+const protocolPass = protocolRequirements.filter((item) => item.status === 'passed').length;
+const e2ePass = e2eScenarios.filter((scenario) =>
+  Object.values(scenario.cells).every((cell) => cell.status === 'passed')).length;
+
+const manifest = {
+  schema_version: 1,
+  generated_at: new Date().toISOString(),
+  source_sha: sourceSha,
+  workflow: {
+    name: workflowName || null,
+    run_id: runId,
+    run_attempt: runAttempt,
+    job: jobName || null,
+  },
+  inputs: {
+    java_reports: [...new Set(javaReports.map((report) => report.source))].sort(),
+    e2e_reports: [...new Set(e2eReports.map((report) => report.source))].sort(),
+  },
+  counts: {
+    protocol: {
+      pass: protocolPass,
+      total: protocolRequirements.length,
+    },
+    e2e: {
+      pass: e2ePass,
+      total: e2eScenarios.length,
+    },
+  },
+  protocol: protocolRequirements,
+  e2e: e2eScenarios,
+};
+
+const outPath = path.resolve(root, outputFile);
+fs.mkdirSync(path.dirname(outPath), { recursive: true });
+fs.writeFileSync(outPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+
+console.log(
+  `Conformance evidence generated: ${path.relative(root, outPath)} `
+  + `(C100 ${protocolPass}/${protocolRequirements.length}, `
+  + `scenarios with all required E2E cells green ${e2ePass}/${e2eScenarios.length}).`,
+);
