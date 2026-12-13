@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "description": "Transport scope for Quarkus tests that exercise adapter code shared by the JAX-RS (quarkus-rest) and Reactive Routes (quarkus-reactive) transports. The package name alone cannot distinguish those two transports, so each class is listed here with the transports its code path serves. Classes not listed keep the package-based default in scripts/generate-conformance-evidence.mjs. Spring tests and inertia-core tests are not listed: their module determines the transport or they are transport-neutral.",
+  "groups": [
+    {
+      "reason": "Shared request parsing and protocol processors used by both Quarkus transports",
+      "classes": [
+        "io.github.diovamny.quarkus.inertia.protocol.InertiaHeaderExtractorTest",
+        "io.github.diovamny.quarkus.inertia.protocol.PartialReloadProcessorUnitTest",
+        "io.github.diovamny.quarkus.inertia.protocol.PageObjectBuilderDotNotationUnitTest",
+        "io.github.diovamny.quarkus.inertia.protocol.OptionalPropsUnitTest",
+        "io.github.diovamny.quarkus.inertia.protocol.PrecognitionGuardTest",
+        "io.github.diovamny.quarkus.inertia.protocol.RedirectProcessorUnitTest",
+        "io.github.diovamny.quarkus.inertia.protocol.MergePropsBuilderUnitTest",
+        "io.github.diovamny.quarkus.inertia.protocol.OnceLazyShareOnceUnitTest",
+        "io.github.diovamny.quarkus.inertia.protocol.OncePropRegistryUnitTest"
+      ]
+    },
+    {
+      "reason": "Shared HTTP response assembly, Vary handling and JSON decoration used by both Quarkus transports",
+      "classes": [
+        "io.github.diovamny.quarkus.inertia.protocol.ResponseProcessorUnitTest",
+        "io.github.diovamny.quarkus.inertia.protocol.ResponseProcessorCoverageUnitTest",
+        "io.github.diovamny.quarkus.inertia.response.JsonResponseProcessorUnitTest",
+        "io.github.diovamny.quarkus.inertia.util.VaryHeaderUtilTest"
+      ]
+    },
+    {
+      "reason": "Shared facade and error-response code executed by both Quarkus transports",
+      "classes": [
+        "io.github.diovamny.quarkus.inertia.internal.InertiaImplUnitTest",
+        "io.github.diovamny.quarkus.inertia.internal.InertiaImplCoverageUnitTest",
+        "io.github.diovamny.quarkus.inertia.internal.ErrorResponseFactoryUnitTest"
+      ]
+    },
+    {
+      "reason": "Shared CSRF token service used by both Quarkus transports",
+      "classes": [
+        "io.github.diovamny.quarkus.inertia.security.InertiaCsrfServiceUnitTest"
+      ]
+    },
+    {
+      "reason": "Shared version provider used by both Quarkus transports",
+      "classes": [
+        "io.github.diovamny.quarkus.inertia.version.DefaultVersionProviderUnitTest"
+      ]
+    },
+    {
+      "reason": "Shared Vert.x SSR client used by both Quarkus transports",
+      "classes": [
+        "io.github.diovamny.quarkus.inertia.renderer.SsrHandlerUnitTest",
+        "io.github.diovamny.quarkus.inertia.renderer.SsrHandlerRenderUnitTest"
+      ]
+    }
+  ]
+}

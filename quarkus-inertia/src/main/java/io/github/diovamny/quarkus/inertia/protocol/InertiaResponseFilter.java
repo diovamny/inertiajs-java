@@ -245,6 +245,9 @@ private void handleConditionalRequest(ContainerRequestContext request, Container
                     response.getHeaders().putSingle("Location", decision.location());
                 }
             }
+            // RedirectClassifier never emits another kind today; keep the
+            // switch total so a future kind fails the build, not production.
+            default -> { }
         }
     }
 

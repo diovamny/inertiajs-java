@@ -44,6 +44,7 @@ const root = process.cwd();
 const junitDir = args['junit-dir'] ?? process.env.CONFORMANCE_JUNIT_DIR ?? 'target/conformance-reports/java';
 const e2eDir = args['e2e-dir'] ?? process.env.CONFORMANCE_PLAYWRIGHT_DIR ?? 'target/conformance-reports/e2e';
 const cellsFile = args['cells'] ?? process.env.CONFORMANCE_CELLS_JSON ?? 'specs/e2e-cells.json';
+const scopesFile = args['test-scopes'] ?? process.env.CONFORMANCE_TEST_SCOPES ?? 'specs/java-test-transports.json';
 const outputFile = args.output ?? process.env.CONFORMANCE_EVIDENCE_PATH ?? 'target/conformance-evidence.json';
 const cellMapping = JSON.parse(fs.readFileSync(path.resolve(root, cellsFile), 'utf8'));
 
@@ -70,7 +71,58 @@ if (e2eReports.length === 0) {
   process.exit(2);
 }
 
+function loadTransportScopes(file) {
+  if (!fs.existsSync(file)) {
+    console.error(`Conformance evidence FAILED: transport scope file ${path.relative(root, file)} not found.`);
+    process.exit(2);
+  }
+
+  let document;
+  try {
+    document = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    console.error(`Conformance evidence FAILED: transport scope file is not valid JSON (${error.message}).`);
+    process.exit(2);
+  }
+
+  const knownTransports = new Set(['spring-mvc', 'quarkus-rest', 'quarkus-reactive']);
+  if (document.schema_version !== 1 || !Array.isArray(document.groups)) {
+    console.error('Conformance evidence FAILED: transport scope file must declare schema_version 1 and a groups array.');
+    process.exit(2);
+  }
+
+  const scopes = new Map();
+  for (const group of document.groups) {
+    const transports = group.transports ?? ['quarkus-rest', 'quarkus-reactive'];
+    if (!Array.isArray(transports) || transports.length === 0
+        || transports.some((transport) => !knownTransports.has(transport))) {
+      console.error(`Conformance evidence FAILED: invalid transports in scope group "${group.reason ?? 'unknown'}".`);
+      process.exit(2);
+    }
+    if (!Array.isArray(group.classes)) {
+      console.error(`Conformance evidence FAILED: scope group "${group.reason ?? 'unknown'}" has no classes array.`);
+      process.exit(2);
+    }
+    for (const className of group.classes) {
+      if (typeof className !== 'string' || !className.includes('.')) {
+        console.error(`Conformance evidence FAILED: invalid scoped test class "${className}".`);
+        process.exit(2);
+      }
+      if (scopes.has(className)) {
+        console.error(`Conformance evidence FAILED: duplicate scoped test class "${className}".`);
+        process.exit(2);
+      }
+      scopes.set(className, transports);
+    }
+  }
+  return scopes;
+}
+
+const transportScopes = loadTransportScopes(path.resolve(root, scopesFile));
+
 function transportsForJavaClass(className) {
+  const scoped = transportScopes.get(className);
+  if (scoped) return scoped;
   const value = className.toLowerCase();
   if (value.includes('.spring.')) return ['spring-mvc'];
   if (value.includes('.quarkus.')) {

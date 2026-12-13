@@ -49,14 +49,22 @@ class JsonResponseProcessorUnitTest {
         assertThat(response.getHeaderString("X-Inertia")).isEqualTo("true");
         assertThat(response.getHeaderString("X-Inertia-Component")).isEqualTo("Users/Index");
         assertThat(response.getHeaderString("X-Inertia-Version")).isEqualTo("v1");
-        assertThat(response.getHeaderString("Vary")).contains("X-Inertia");
+        assertThat(response.getHeaderString("Vary"))
+            .contains("X-Inertia")
+            .contains("X-Inertia-Version")
+            .contains("X-Inertia-Partial-Component")
+            .contains("X-Inertia-Partial-Data")
+            .contains("X-Inertia-Partial-Except");
     }
 
     @Test
     void writeBuildsNonOkStatusAndReactiveVariant() {
         var response = processor.writeSync(page, 303);
         assertThat(response.getStatus()).isEqualTo(303);
-        assertThat(processor.write(page).await().indefinitely().getStatus()).isEqualTo(200);
+        var reactive = processor.write(page).await().indefinitely();
+        assertThat(reactive.getStatus()).isEqualTo(200);
+        assertThat(reactive.getHeaderString("X-Inertia-Version")).isEqualTo("v1");
+        assertThat(reactive.getHeaderString("Vary")).contains("X-Inertia-Version");
         assertThat(processor.write(page, 422).await().indefinitely().getStatus()).isEqualTo(422);
     }
 }

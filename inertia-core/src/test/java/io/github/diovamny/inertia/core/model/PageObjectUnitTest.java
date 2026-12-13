@@ -129,8 +129,12 @@ class PageObjectUnitTest {
 
     @Test
     void shouldNotSerializeHistoryBooleansAsExplicitFalse() throws Exception {
-        var page = new PageObject("Home", Map.of(), "/", "v1");
+        var page = new PageObject("Home", Map.of("name", "John"), "/", "v1");
         var json = new ObjectMapper().writeValueAsString(page);
+        assertThat(json).contains("\"component\":\"Home\"");
+        assertThat(json).contains("\"props\":{\"name\":\"John\"}");
+        assertThat(json).contains("\"url\":\"/\"");
+        assertThat(json).contains("\"version\":\"v1\"");
         assertThat(json).doesNotContain("\"encryptHistory\":false");
         assertThat(json).doesNotContain("\"clearHistory\":false");
         assertThat(json).doesNotContain("\"preserveFragment\":false");

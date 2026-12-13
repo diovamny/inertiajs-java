@@ -4,12 +4,14 @@ import java.util.Map;
 import jakarta.inject.Inject;
 import jakarta.validation.ValidationException;
 import io.quarkus.vertx.web.Route;
+import io.quarkus.vertx.web.Route.HttpMethod;
 import io.quarkus.vertx.web.RouteBase;
 import io.smallrye.common.annotation.Blocking;
 import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
 
 import io.github.diovamny.quarkus.inertia.api.Inertia;
+import io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocals;
 
 @RouteBase(path = "/reactive")
 public class ReactiveRouteTestResource {
@@ -50,5 +52,23 @@ public class ReactiveRouteTestResource {
     @Route(path = "error")
     public Uni<Object> error() {
         throw new ValidationException("boom");
+    }
+
+    @Route(path = "history")
+    public Uni<Object> history() {
+        inertia.clearHistory(true);
+        inertia.encryptHistory(true);
+        inertia.preserveFragment(true);
+        return inertia.render("Reactive/History", Map.of());
+    }
+
+    @Route(path = "socket-id")
+    public Uni<Object> socketId() {
+        return inertia.render("Reactive/Socket", Map.of("socketId", InertiaContextLocals.socketId()));
+    }
+
+    @Route(path = "submit", methods = HttpMethod.POST)
+    public Uni<Object> submit() {
+        return inertia.render("Reactive/Submitted", Map.of("ok", true));
     }
 }

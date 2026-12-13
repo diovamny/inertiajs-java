@@ -149,4 +149,41 @@ class SsrHandlerRenderUnitTest {
 
         assertThat(failed).isNull();
     }
+
+    @Test
+    void errorStatusBodyFallsBackWithoutLeakingPayload() {
+        var errorServer = vertx.createHttpServer();
+        errorServer.requestHandler(req -> req.bodyHandler(body ->
+            req.response().setStatusCode(500)
+                .putHeader("Content-Type", "application/json")
+                .end("{\"body\":\"<div>secret-sidecar-body</div>\"}")));
+        var errorPort = new java.util.concurrent.atomic.AtomicInteger();
+        Uni.createFrom().emitter(emitter -> errorServer.listen(0, ar -> {
+            if (ar.failed()) emitter.fail(ar.cause());
+            else {
+                errorPort.set(ar.result().actualPort());
+                emitter.complete(null);
+            }
+        })).await().indefinitely();
+
+        var config = mock(InertiaConfig.class);
+        when(config.ssrUrl()).thenReturn("http://localhost:" + errorPort.get());
+        var isolated = new SsrHandler(config, currentVertxRequest, vertx);
+        var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+
+        try {
+            var result = isolated.render(new JsonObject().put("component", "X"))
+                .onFailure().recoverWithItem(t -> {
+                    failure.set(t);
+                    return null;
+                })
+                .await().indefinitely();
+
+            assertThat(result).isNull();
+            assertThat(failure.get()).isNotNull();
+            assertThat(failure.get().getMessage()).doesNotContain("secret-sidecar-body");
+        } finally {
+            errorServer.close();
+        }
+    }
 }

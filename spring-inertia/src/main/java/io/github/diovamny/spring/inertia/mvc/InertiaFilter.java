@@ -112,6 +112,9 @@ public class InertiaFilter extends OncePerRequestFilter {
                     response.setHeader("Location", decision.location());
                 }
             }
+            // RedirectClassifier never emits another kind today; keep the
+            // switch total so a future kind fails the build, not production.
+            default -> { }
         }
     }
 

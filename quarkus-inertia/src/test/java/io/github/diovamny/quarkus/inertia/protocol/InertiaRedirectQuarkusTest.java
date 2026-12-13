@@ -1,6 +1,7 @@
 package io.github.diovamny.quarkus.inertia.protocol;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
@@ -30,6 +31,7 @@ class InertiaRedirectQuarkusTest {
             .then()
                 .log().ifValidationFails()
                 .statusCode(303)
+                .header("Vary", containsString("X-Inertia"))
                 .header("Location", endsWith("/back-redirect-test"));
 
         given()

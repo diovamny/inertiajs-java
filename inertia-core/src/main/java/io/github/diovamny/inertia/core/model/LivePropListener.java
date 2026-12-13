@@ -2,7 +2,6 @@ package io.github.diovamny.inertia.core.model;
 
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Listener attached to a live-prop channel and the events it reacts to.

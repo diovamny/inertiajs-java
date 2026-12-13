@@ -121,4 +121,25 @@ class SsrClientSidecarTest {
         var result = clientFor("http://127.0.0.1:9/render").render(page());
         assertTrue(result.isEmpty());
     }
+
+    @Test
+    void errorStatusBodyIsNeverSurfaced() throws Exception {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/render", exchange -> {
+            var body = "{\"body\":\"<div>secret-sidecar-body</div>\"}"
+                .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(500, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try {
+            var result = clientFor("http://127.0.0.1:" + server.getAddress().getPort() + "/render")
+                .render(page());
+            assertTrue(result.isEmpty(), "a failed SSR response must fall back to CSR");
+        } finally {
+            server.stop(0);
+        }
+    }
 }

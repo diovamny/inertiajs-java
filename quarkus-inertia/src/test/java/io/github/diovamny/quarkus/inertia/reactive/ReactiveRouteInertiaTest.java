@@ -18,7 +18,7 @@ class ReactiveRouteInertiaTest {
 
     @Test
     void rendersJsonForInertiaRequests() {
-        given()
+        var response = given()
             .header("X-Inertia", "true")
             .when().get("/reactive/hello")
             .then()
@@ -26,7 +26,76 @@ class ReactiveRouteInertiaTest {
                 .contentType(containsString("application/json"))
                 .header("X-Inertia", equalTo("true"))
                 .body("component", equalTo("Reactive/Hello"))
-                .body("props.name", equalTo("World"));
+                .body("props.name", equalTo("World"))
+                .extract();
+
+        assertThat(response.header("X-Inertia-Version")).isNotBlank();
+        assertThat(response.jsonPath().getString("version")).isNotBlank();
+        assertThat(response.header("Vary"))
+            .contains("X-Inertia", "X-Inertia-Version", "X-Inertia-Partial-Data");
+    }
+
+    @Test
+    void matchingVersionAndEtagReturn200Then304() {
+        var version = given()
+            .header("X-Inertia", "true")
+            .when().get("/reactive/hello")
+            .then().statusCode(200)
+            .extract().header("X-Inertia-Version");
+        assertThat(version).isNotBlank();
+
+        var etag = given()
+            .header("X-Inertia", "true")
+            .header("X-Inertia-Version", version)
+            .when().get("/reactive/hello")
+            .then()
+                .statusCode(200)
+                .extract().header("ETag");
+        assertThat(etag).isNotBlank();
+
+        given()
+            .header("X-Inertia", "true")
+            .header("X-Inertia-Version", version)
+            .header("If-None-Match", etag)
+            .when().get("/reactive/hello")
+            .then().statusCode(304);
+
+        given()
+            .header("X-Inertia", "true")
+            .header("X-Inertia-Version", version)
+            .header("If-None-Match", "*")
+            .when().get("/reactive/hello")
+            .then().statusCode(304);
+
+        given()
+            .header("X-Inertia", "true")
+            .header("X-Inertia-Version", version)
+            .header("If-None-Match", "\"bogus\", " + etag)
+            .when().get("/reactive/hello")
+            .then().statusCode(304);
+    }
+
+    @Test
+    void historyFlagsAreEmittedPerRequest() {
+        given()
+            .header("X-Inertia", "true")
+            .when().get("/reactive/history")
+            .then()
+                .statusCode(200)
+                .body("clearHistory", equalTo(true))
+                .body("encryptHistory", equalTo(true))
+                .body("preserveFragment", equalTo(true));
+    }
+
+    @Test
+    void socketIdIsExposedToThePage() {
+        given()
+            .header("X-Inertia", "true")
+            .header("X-Socket-Id", "socket-42")
+            .when().get("/reactive/socket-id")
+            .then()
+                .statusCode(200)
+                .body("props.socketId", equalTo("socket-42"));
     }
 
     @Test
@@ -77,7 +146,26 @@ class ReactiveRouteInertiaTest {
             .when().post("/reactive/redirect")
             .then()
                 .statusCode(303)
+                .header("Vary", containsString("X-Inertia"))
                 .header("Location", containsString("/reactive/hello"));
+    }
+
+    @Test
+    void postRenderingPageKeeps200AndIsNotConvertedTo303() {
+        var page = given()
+            .when().get("/reactive/hello")
+            .then().statusCode(200).extract();
+
+        given()
+            .cookies(page.cookies())
+            .header("X-XSRF-TOKEN", page.cookie("XSRF-TOKEN"))
+            .header("X-Inertia", "true")
+            .redirects().follow(false)
+            .when().post("/reactive/submit")
+            .then()
+                .statusCode(200)
+                .body("component", equalTo("Reactive/Submitted"))
+                .body("props.ok", equalTo(true));
     }
 
     @Test

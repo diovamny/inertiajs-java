@@ -23,7 +23,9 @@
   baseline + `initialDeferredProps`, `rescuedProps`, SSR setup, version=""
   tested notes, PIT conflict. Final verification re-run in this session;
   PIT numeric reconciliation remains a documented conflict.
-- No `v0.0.8` tag; no push; no publishing; no official/certified status.
+- Branch `release-0.0.8` pushed to `origin`; no `v0.0.8` tag, no merge to
+  `main`, no publishing, no official/certified status. The new CI run on the
+  final evidence-fix SHA is the source of the release manifest.
 
 ## Verified in this session
 
@@ -38,6 +40,7 @@
 | **P1-8** | docs honesty, SSR fix, Javadoc, evidence, baseline, readiness, version="" tested-not-promised, exclusions | `verify:metadata`, `verify:claims`, `docs:build`, `test:scripts`, full reactor; **PIT numeric conflict remains** |
 | **Deps** | Root docs-tooling audit 6 -> 0 via `vite@6.4.6` + `katex@0.19.1` overrides | `npm install`, `npm audit`, `docs:build`, Playwright Mermaid smoke, 38/38 page crawl |
 | **Evidence wiring** | `evidence:generate`, `verify:conformance-evidence`, `verify:e2e-matrix`, `verify:pit-floors`, `E2E-10` spec + 9 CI cells, always-uploaded Playwright artifacts, `Conformance evidence` job | local: floor check OK; checkers fail closed without `target/conformance-evidence.json`; real CI run pending |
+| **Evidence fixes** | C100 per-transport `test_ref` closure via new reactive HTTP tests, SSR error-body proofs, `specs/java-test-transports.json` transport scopes; CI: unused-import fix, PIT skipped only on the Java 25 leg (class-file major 69), reactive Playwright probes for Quarkus React/Svelte, SSR `/ssr-rx` fixture for reactive cells, per-artifact (no `merge-multiple`) downloads | checkstyle 0 violations on the three modules with `includeTestSourceDirectory=true`; `verify:metadata`, `verify:e2e-matrix`, structural E2E (99 cells/0 gaps), matrix regeneration (79 rows, 334 refs), synthetic manifest C100 79/79 + E2E 11/11; `ReactiveRouteInertiaTest` 17/17 and the modified Spring/Quarkus suites pass locally |
 
 ## Commands used (local Windows + CI-shaped equivalents)
 
@@ -57,6 +60,9 @@ Linux CI equivalent for release:
 
 ```bash
 ./mvnw clean verify -Pquality-gates -DskipStaticAnalysis=false -DskipMutationAnalysis=false -DskipDependencyCheck=true
+# Java 25 compatibility leg: same command with -DskipMutationAnalysis=true
+# (PIT 1.17.4 cannot read class-file major version 69). Tests, JaCoCo and
+# Checkstyle still run on 25; no PIT floor is lowered.
 npm run test:scripts
 npm run verify:metadata
 npm run verify:claims
@@ -109,6 +115,16 @@ manifest, on SHA mismatch and on any `failed`, `skipped`, `not-run` or missing
 required cell. The manifest uploads as the `conformance-evidence` artifact.
 `docs/protocol-compatibility.md` still regenerates from the versioned specs and
 is not evidence of a browser run.
+
+Per-transport C100 evidence is explicit in
+`specs/java-test-transports.json`. Quarkus test classes that exercise code
+shared by the JAX-RS and Reactive Routes transports are listed with the
+transports they serve; the generator fails closed on missing, malformed or
+duplicate entries. Transport-specific cells (`ETag`/304, history flags,
+`X-Socket-Id`) have dedicated reactive HTTP tests in
+`ReactiveRouteInertiaTest`; SSR fallback and precognition responses are covered
+by the shared response/SSR unit tests. A scoped class still needs a real passing
+JUnit report, so the map changes attribution, never pass/fail status.
 
 ## Requirements status
 

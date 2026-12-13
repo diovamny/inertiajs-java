@@ -22,15 +22,15 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "FeatureMetadataIntegrationTest, InertiaRedirectQuarkusTest"
-    notes: "Version included in page responses"
+    test_ref: "RenderPageIntegrationTest, ReactiveRouteInertiaTest, JsonResponseProcessorUnitTest"
+    notes: "Version header and page version emitted on Spring MVC, JAX-RS and Reactive Routes"
   - id: PROTO-003
     section: "Detection"
     description: "HTTP method detected from request"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "InertiaHeaderExtractorTest, InertiaResponseFilterUnitTest"
+    test_ref: "InertiaHeaderExtractorTest, InertiaResponseFilterUnitTest, StateChangingMethodsTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "GET/POST/PUT/PATCH/DELETE"
   - id: PROTO-004
     section: "Detection"
@@ -46,7 +46,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RenderPageIntegrationTest, ReactiveRouteInertiaTest"
+    test_ref: "RenderPageIntegrationTest, ReactiveRouteInertiaTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
     e2e_verified: [spring-mvc, quarkus-rest]
     notes: "JSON page responses include header; Playwright e2e on Spring/Quarkus demos"
   - id: PROTO-006
@@ -55,40 +55,40 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "InertiaPageTest (both), PageObjectUnitTest (core)"
+    test_ref: "PageObjectUnitTest (core), InertiaPageTest, ReactiveRouteInertiaTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
     e2e_verified: [spring-mvc, quarkus-rest]
-    notes: "Full page object serialized; Playwright e2e asserts component/url/version/props"
+    notes: "Core PageObject serializes component/props/url/version; TCK asserts component/props on the wire and ReactiveRouteInertiaTest asserts the reactive URL/version; Playwright e2e on Spring/Quarkus demos"
   - id: PROTO-007
     section: "Response"
     description: "clearHistory boolean in page object"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "PageObjectUnitTest (core), InertiaPageTest"
-    notes: "Configurable via properties and API"
+    test_ref: "PageObjectUnitTest (core), ClearHistoryPerResponseIntegrationTest, InertiaPageTest, HistoryFlagsQuarkusTest, ReactiveRouteInertiaTest"
+    notes: "Core serialization plus wire assertions on Spring MVC, JAX-RS and Reactive Routes"
   - id: PROTO-008
     section: "Response"
     description: "encryptHistory boolean in page object"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "PageObjectUnitTest (core), InertiaPageTest"
-    notes: "Configurable via properties and API"
+    test_ref: "PageObjectUnitTest (core), ClearHistoryPerResponseIntegrationTest, InertiaPageTest, HistoryFlagsQuarkusTest, ReactiveRouteInertiaTest"
+    notes: "Core serialization plus wire assertions on Spring MVC, JAX-RS and Reactive Routes"
   - id: PROTO-009
     section: "Response"
     description: "preserveFragment boolean in page object"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "InertiaPageTest (both)"
-    notes: "Inertia.preserveFragment() API"
+    test_ref: "PageObjectUnitTest, InertiaImplUnitTest, InertiaPageTest, ValidationQuarkusTest, FeatureMetadataIntegrationTest, ReactiveRouteInertiaTest"
+    notes: "Core serialization, API delegation and wire assertions on Spring MVC, JAX-RS and Reactive Routes"
   - id: PROTO-010
     section: "Version"
     description: "Asset version match returns normal response"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RenderPageIntegrationTest, ReactiveRouteInertiaTest"
+    test_ref: "RenderPageIntegrationTest, ReactiveRouteInertiaTest, ResponseProcessorUnitTest"
     notes: "Same version -> 200 JSON"
   - id: PROTO-011
     section: "Version"
@@ -113,7 +113,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RenderPageIntegrationTest (Spring), InertiaSecuritySuiteTest, ResponseProcessorUnitTest (Quarkus), TckSpringTest, TckQuarkusTest"
+    test_ref: "RenderPageIntegrationTest (Spring), JsonResponseProcessorUnitTest, ReactiveRouteInertiaTest"
     notes: "Vary includes X-Inertia and X-Inertia-Version on JSON responses"
   - id: PROTO-014
     section: "Version"
@@ -129,7 +129,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RedirectProcessorTest (both)"
+    test_ref: "RedirectProcessorTest (both), TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "Standard redirect"
   - id: PROTO-016
     section: "Redirect"
@@ -137,7 +137,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RedirectProcessorTest, InertiaRedirectQuarkusTest"
+    test_ref: "RedirectProcessorTest, InertiaRedirectQuarkusTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "State-changing -> 303"
   - id: PROTO-017
     section: "Redirect"
@@ -145,7 +145,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RedirectProcessorTest, InertiaRedirectQuarkusTest"
+    test_ref: "RedirectProcessorTest, InertiaRedirectQuarkusTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "External detected"
   - id: PROTO-018
     section: "Redirect"
@@ -153,23 +153,23 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RenderPageIntegrationTest (Spring), InertiaSecuritySuiteTest, ResponseProcessorUnitTest (Quarkus), TckSpringTest, TckQuarkusTest"
-    notes: "Vary preserved on redirect and JSON responses"
+    test_ref: "RedirectIntegrationTest (Spring), InertiaRedirectQuarkusTest, ReactiveRouteInertiaTest"
+    notes: "Vary preserved on redirects from Spring MVC, JAX-RS and Reactive Routes"
   - id: PROTO-019
     section: "Redirect"
     description: "303 only for redirect objects, not rendered pages"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RedirectIntegrationTest, InertiaRedirectQuarkusTest"
-    notes: "POST rendering page -> 200, redirect -> 303"
+    test_ref: "RedirectIntegrationTest, InertiaRedirectQuarkusTest, ReactiveRouteInertiaTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
+    notes: "POST rendering page -> 200 (ReactiveRouteInertiaTest), redirect -> 303 (adapter suites + TCK)"
   - id: PROTO-020
     section: "Partial"
     description: "X-Inertia-Partial-Component header"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "PartialReloadProcessorTest, PartialReloadProcessorUnitTest"
+    test_ref: "PartialReloadProcessorTest, PartialReloadProcessorUnitTest, TckQuarkusTest, TckReactiveTest"
     notes: "Component match detection"
   - id: PROTO-021
     section: "Partial"
@@ -177,7 +177,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "PartialReloadProcessorTest, PartialReloadProcessorUnitTest"
+    test_ref: "PartialReloadProcessorTest, PartialReloadProcessorUnitTest, TckQuarkusTest, TckReactiveTest"
     e2e_verified: [spring-mvc, quarkus-rest]
     notes: "Dot notation supported; Playwright e2e asserts partial-data filtering"
   - id: PROTO-022
@@ -186,7 +186,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "PartialReloadProcessorTest, PartialReloadProcessorUnitTest"
+    test_ref: "PartialReloadProcessorTest, PartialReloadProcessorUnitTest, TckQuarkusTest, TckReactiveTest"
     notes: "Dot notation supported"
   - id: PROTO-023
     section: "Partial"
@@ -194,7 +194,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "PartialReloadProcessorTest (both)"
+    test_ref: "PartialReloadProcessorTest (both), PartialFilterTest, PartialReloadProcessorUnitTest"
     notes: "auth.user -> selective nested"
   - id: PROTO-024
     section: "Partial"
@@ -210,7 +210,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "PartialReloadProcessorTest, PartialReloadProcessorUnitTest, PartialFilterTest, TckSpringTest, TckReactiveTest"
+    test_ref: "PartialReloadProcessorTest, PartialReloadProcessorUnitTest, PartialFilterTest, TckSpringTest, TckReactiveTest, TckQuarkusTest"
     notes: "always props survive the partial filter (TCK 02-partial)"
   - id: PROTO-026
     section: "Special"
@@ -234,7 +234,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "OncePropRegistryTest (both), OncePropsIntegrationTest"
+    test_ref: "OncePropRegistryTest (both), OncePropsIntegrationTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "Header-based, not session"
   - id: PROTO-029
     section: "Special"
@@ -258,7 +258,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "InertiaPageTest (both)"
+    test_ref: "InertiaPageTest (both), TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "Scroll metadata preserved"
   - id: PROTO-032
     section: "Special"
@@ -274,7 +274,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "ClearHistoryPerResponseIntegrationTest, ClearHistoryGlobalIntegrationTest (Spring); HistoryFlagsQuarkusTest, ClearHistoryGlobalQuarkusTest (Quarkus)"
+    test_ref: "ClearHistoryPerResponseIntegrationTest, ClearHistoryGlobalIntegrationTest (Spring); HistoryFlagsQuarkusTest, ClearHistoryGlobalQuarkusTest (Quarkus), PageObjectUnitTest, InertiaImplUnitTest, ReactiveRouteInertiaTest"
     notes: "API + properties; per-request value wins over the global flag"
   - id: PROTO-034
     section: "State"
@@ -282,7 +282,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "ClearHistoryPerResponseIntegrationTest (Spring), HistoryFlagsQuarkusTest (Quarkus), InertiaImplCoverageUnitTest (Quarkus)"
+    test_ref: "ClearHistoryPerResponseIntegrationTest (Spring), HistoryFlagsQuarkusTest (Quarkus), InertiaImplCoverageUnitTest (Quarkus), PageObjectUnitTest, InertiaImplUnitTest, ReactiveRouteInertiaTest"
     notes: "Per-request encryptHistory=true asserted on the wire in both adapters; API delegation unit-covered"
   - id: PROTO-035
     section: "State"
@@ -290,15 +290,15 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "InertiaImplCoverageUnitTest (Quarkus), FeatureMetadataIntegrationTest, ValidationQuarkusTest, RedirectIntegrationTest"
-    notes: "API delegation plus preserveFragment emission and same-origin redirect assertions"
+    test_ref: "InertiaImplCoverageUnitTest (Quarkus), FeatureMetadataIntegrationTest, ValidationQuarkusTest, RedirectIntegrationTest, PageObjectUnitTest, InertiaImplUnitTest, ReactiveRouteInertiaTest"
+    notes: "API delegation plus preserveFragment emission on JAX-RS, Reactive Routes and Spring MVC"
   - id: PROTO-036
     section: "CSRF"
     description: "XSRF-TOKEN cookie on all responses"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "InertiaCsrfFilterTest (Spring), CsrfQuarkusTest (Quarkus)"
+    test_ref: "InertiaCsrfFilterTest (Spring), CsrfQuarkusTest (Quarkus), TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "Cookie emitted always, validated on mutating"
   - id: PROTO-037
     section: "CSRF"
@@ -306,7 +306,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "CsrfIntegrationTest (Spring), CsrfQuarkusTest (Quarkus), InertiaCsrfFilterUnitTest, InertiaCsrfServiceUnitTest"
+    test_ref: "CsrfIntegrationTest (Spring), CsrfQuarkusTest (Quarkus), InertiaCsrfFilterUnitTest, InertiaCsrfServiceUnitTest, TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "POST/PUT/PATCH/DELETE with X-Inertia"
   - id: PROTO-038
     section: "CSRF"
@@ -314,7 +314,7 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "CsrfIntegrationTest (Spring), CsrfQuarkusTest (Quarkus)"
+    test_ref: "CsrfIntegrationTest (Spring), CsrfQuarkusTest (Quarkus), TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "303 + Location + flash on Inertia visits in all transports; non-Inertia state-changing requests pass through everywhere by default (inertia.security.non-inertia-csrf-action=reject-419 is opt-in); never X-Inertia-Location on CSRF"
   - id: PROTO-039
     section: "HTML"
@@ -346,31 +346,31 @@ entries:
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "SsrHandlerUnitTest (Quarkus)"
-    notes: "Returns fallback on error"
+    test_ref: "SsrHandlerUnitTest (Quarkus), SsrClientSidecarTest, SsrFailureClassifierTest, SsrHandlerRenderUnitTest"
+    notes: "Sidecar 5xx/timeout/unreachable falls back to CSR; the failed sidecar body is never surfaced (SsrClientSidecarTest, SsrHandlerRenderUnitTest)"
   - id: PROTO-043
     section: "HTTP"
     description: "Vary header on JSON responses"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RenderPageIntegrationTest (Spring), InertiaSecuritySuiteTest, ResponseProcessorUnitTest, JsonResponseProcessorUnitTest (Quarkus)"
-    notes: "Vary tokens X-Inertia, Version, Partial-* and Except asserted on JSON responses"
+    test_ref: "RenderPageIntegrationTest (Spring), JsonResponseProcessorUnitTest, ReactiveRouteInertiaTest"
+    notes: "Vary tokens X-Inertia, Version, Partial-* and Except asserted on Spring MVC, JAX-RS and Reactive Routes JSON responses"
   - id: PROTO-044
     section: "HTTP"
     description: "ETag support with If-None-Match"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RenderPageIntegrationTest (Spring), EtagQuarkusTest (Quarkus)"
-    notes: "Wildcard and comma-list If-None-Match asserted by EtagQuarkusTest; exact ETag covered on Spring"
+    test_ref: "RenderPageIntegrationTest (Spring), EtagQuarkusTest (Quarkus), IfNoneMatchTest, ReactiveRouteInertiaTest"
+    notes: "Wildcard and comma-list If-None-Match asserted on REST (EtagQuarkusTest) and Reactive Routes (ReactiveRouteInertiaTest); exact ETag covered on Spring"
   - id: PROTO-045
     section: "HTTP"
     description: "Default status 200 when none specified"
     reference: "Protocol"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "RenderPageIntegrationTest, InertiaRenderQuarkusTest"
+    test_ref: "RenderPageIntegrationTest, InertiaRenderQuarkusTest, ReactiveRouteInertiaTest"
     notes: "Null-safe default"
   - id: PROTO-046
     section: "Shared"
@@ -467,7 +467,7 @@ entries:
     reference: "https://inertiajs.com/docs/v3/the-basics/validation"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "ValidationIntegrationTest, ValidationQuarkusTest, PrecognitionQuarkusTest"
+    test_ref: "ValidationIntegrationTest, ValidationQuarkusTest, PrecognitionQuarkusTest, ResponseProcessorCoverageUnitTest"
     notes: "Empty body; never redirects, flashes or renders the root template"
   - id: PROTO-PRE-04
     section: "Precognition"
@@ -475,7 +475,7 @@ entries:
     reference: "https://inertiajs.com/docs/v3/the-basics/validation"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "ValidationIntegrationTest, ValidationQuarkusTest"
+    test_ref: "ValidationIntegrationTest, ValidationQuarkusTest, ResponseProcessorCoverageUnitTest"
     notes: "Body is a validation payload, not a page object; shared with the normal submit rules"
   - id: PROTO-PRE-05
     section: "Precognition"
@@ -483,7 +483,7 @@ entries:
     reference: "https://inertiajs.com/docs/v3/the-basics/validation"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "ValidationIntegrationTest (Spring), PrecognitionQuarkusTest (Quarkus)"
+    test_ref: "ValidationIntegrationTest (Spring), PrecognitionQuarkusTest (Quarkus), ResponseProcessorCoverageUnitTest"
     notes: "Vary: Precognition asserted on 422 and 204 in Spring and on validation responses in Quarkus; keeps precognition and normal responses separated in shared caches"
   - id: PROTO-PRE-06
     section: "Precognition"
@@ -532,7 +532,7 @@ entries:
     reference: "https://inertiajs.com/docs/v3/the-basics/instant-visits"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "InertiaPageTest (both)"
+    test_ref: "InertiaPageTest (both), TckSpringTest, TckQuarkusTest, TckReactiveTest"
     notes: "Explicit sharedProps field in PageObject, omitted when empty (see PROTO-057B for client-observed behavior)"
   - id: PROTO-057B
     section: "Shared"
@@ -540,9 +540,9 @@ entries:
     reference: "https://inertiajs.com/docs/v3/the-basics/instant-visits"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: E2E_VERIFICADO
-    test_ref: "InertiaPageTest (both), e2e/inertia-contracts.spec.ts (057B), e2e/feature-matrix.spec.ts (instant), e2e/reactive-contracts.spec.ts (rest-instant)"
+    test_ref: "InertiaPageTest (both), e2e/inertia-contracts.spec.ts (057B), e2e/feature-matrix.spec.ts (instant), e2e/reactive-contracts.spec.ts (rest-instant), TckSpringTest, TckQuarkusTest, TckReactiveTest"
     e2e_verified: [spring-mvc, quarkus-rest, quarkus-reactive]
-    notes: "Observed on all 9 client x transport cells: Vue via kitchen-sink (@Route, JAX-RS twin and Spring MVC), React/Svelte via /e2e-probe (Spring/JAX-RS) and /e2e-probe-rx (Reactive Routes); placeholder with shared+current props before server 2s response, then server greeting; no TCK applies (client behavior)"
+    notes: "Observed on all 9 client x transport cells: Vue via kitchen-sink (@Route, JAX-RS twin and Spring MVC), React/Svelte via /e2e-probe (Spring/JAX-RS) and /e2e-probe-rx (Reactive Routes); placeholder with shared+current props before server 2s response, then server greeting. The TCK asserts the server-side sharedProps field on all three transports; Playwright proves the client-observed instant visit."
   - id: PROTO-058
     section: "HTML"
     description: "SSR failure uses structured error contract"
@@ -632,8 +632,8 @@ entries:
     reference: "https://inertiajs.com/docs/v3/data-props/live-props"
     transports: [spring-mvc, quarkus-rest, quarkus-reactive]
     status: TESTED
-    test_ref: "SocketIdIntegrationTest (Spring), SocketIdQuarkusTest (Quarkus), InertiaHeaderExtractorTest (both)"
-    notes: "Both extractors capture X-Socket-Id and expose it to page props for broadcast integrations; asserted over HTTP in both adapters"
+    test_ref: "SocketIdIntegrationTest (Spring), SocketIdQuarkusTest (Quarkus), InertiaHeaderExtractorTest (both), ReactiveRouteInertiaTest"
+    notes: "Both extractors capture X-Socket-Id and expose it to page props for broadcast integrations; asserted over HTTP on Spring MVC, JAX-RS and Reactive Routes"
   - id: PROTO-069
     section: "Protocol v3.11"
     description: "serverHead publishes escaped HTML strings with data-inertia keys"
