@@ -165,7 +165,7 @@ jobs:
             if [ "$status" -eq 0 ]; then
               exit 0
             fi
-            if grep -qE "Error updating the NVD Data|NvdApiException|No documents exist|Unable to download the data feed META files|Error downloading NVD CVE|DownloadFailedException|TooManyRequestsException|NVD Returned Status Code: 5" "owasp-attempt-${attempt}.log"; then
+            if grep -qE "Error updating the NVD Data|NvdApiException|No documents exist|Unable to download the data feed META files|Error downloading NVD CVE|DownloadFailedException|TooManyRequestsException|NVD Returned Status Code: 5" "owasp-attempt-${attempt}.log" || grep -qE "status code: 429|reason phrase: Too Many Requests|Could not transfer artifact .* from/to central" "owasp-attempt-${attempt}.log"; then
               echo "::warning::NVD data update failed (transient); retrying in 60s (attempt ${attempt}/3)"
               sleep 60
             else
@@ -434,19 +434,33 @@ jobs:
         with:
           node-version: 24.21.0
 
-      - name: Install adapters and archetypes
-        run: ./mvnw -B -q -DskipTests clean install -P archetypes
-
       - name: Purge cached Node.js distributions
         # frontend-maven-plugin downloads Node into ~/.m2; a flaky download
         # poisons setup-java's Maven cache across runs (EOFException / missing
         # tarball). Purging forces a fresh download; retries then self-heal.
+        # Runs BEFORE the install: purging after it cannot undo a negative
+        # cache marker that already broke build-extension resolution.
         run: |
           rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
           # Delete Maven's negative-cache markers (*.lastUpdated): a transient
           # Central blip cached as "not found" fails every later run without
           # retrying. Present artifacts are kept; only failures are re-attempted.
           find ~/.m2/repository -name "*.lastUpdated" -delete
+
+      - name: Install adapters and archetypes
+        # Retry loop: Maven Central intermittently rate-limits (HTTP 429) while
+        # the reactor and archetype jobs build concurrently, leaving
+        # archetype-packaging unresolvable. Same retry class as the demo jobs.
+        run: |
+          for attempt in 1 2 3; do
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+            if ./mvnw -B -q -DskipTests clean install -P archetypes; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
 
       - name: Generate starter from archetype
         run: >
@@ -986,19 +1000,33 @@ jobs:
         working-directory: e2e
         run: npm ci && npx playwright install --with-deps chromium
 
-      - name: Install adapters and archetypes
-        run: ./mvnw -B -q -DskipTests clean install -P archetypes
-
       - name: Purge cached Node.js distributions
         # frontend-maven-plugin downloads Node into ~/.m2; a flaky download
         # poisons setup-java's Maven cache across runs (EOFException / missing
         # tarball). Purging forces a fresh download; retries then self-heal.
+        # Runs BEFORE the install: purging after it cannot undo a negative
+        # cache marker that already broke build-extension resolution.
         run: |
           rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
           # Delete Maven's negative-cache markers (*.lastUpdated): a transient
           # Central blip cached as "not found" fails every later run without
           # retrying. Present artifacts are kept; only failures are re-attempted.
           find ~/.m2/repository -name "*.lastUpdated" -delete
+
+      - name: Install adapters and archetypes
+        # Retry loop: Maven Central intermittently rate-limits (HTTP 429) while
+        # the reactor and archetype jobs build concurrently, leaving
+        # archetype-packaging unresolvable. Same retry class as the demo jobs.
+        run: |
+          for attempt in 1 2 3; do
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+            if ./mvnw -B -q -DskipTests clean install -P archetypes; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
 
       - name: Generate starter from archetype
         run: >
