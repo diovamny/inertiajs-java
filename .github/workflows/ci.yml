@@ -197,23 +197,38 @@ jobs:
           java-version: 21
           cache: maven
 
+      - name: Purge cached Node.js distributions
+        # frontend-maven-plugin downloads Node into ~/.m2; a flaky download
+        # poisons setup-java's Maven cache across runs (EOFException / missing
+        # tarball). Purging forces a fresh download; retries then self-heal.
+        # Runs BEFORE the install: a negative-cache marker written by a failed
+        # resolution would make the build answer "absent" without ever
+        # contacting Central, so purging after it cannot help.
+        run: |
+          rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
+          # Delete Maven's negative-cache markers (*.lastUpdated): a transient
+          # Central blip cached as "not found" fails every later run without
+          # retrying. Present artifacts are kept; only failures are re-attempted.
+          find ~/.m2/repository -name "*.lastUpdated" -delete
+
       - name: Install adapters (resolve locally, faster and hermetic)
         # Installs the current reactor artifacts so demos resolve them
         # without depending on Maven Central state. Installs every default
         # module (core, both adapters, both security integrations and the
         # TCK): the demos need the security artifacts and the adapters'
         # test classpath needs the TCK, none of which is published yet.
-        run: ./mvnw -B -q -DskipTests install
-
-      - name: Purge cached Node.js distributions
-        # frontend-maven-plugin downloads Node into ~/.m2; a flaky download
-        # poisons setup-java's Maven cache across runs (EOFException / missing
-        # tarball). Purging forces a fresh download; retries then self-heal.
+        # Retry with a negative-cache purge: Central intermittently answers 429
+        # while several matrix jobs resolve at once.
         run: |
-          rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
-          # Delete Maven's negative-cache markers (*.lastUpdated): a transient
-          # Central blip cached as "not found" fails every later run without
-          # retrying. Present artifacts are kept; only failures are re-attempted.
+          for attempt in 1 2 3; do
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+            if ./mvnw -B -q -DskipTests install; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
       - name: Spring demo smoke
@@ -317,19 +332,34 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Install adapters (resolve locally, not from Central)
-        # Same as e2e job: demos need inertia-parent/adapters 0.0.8 installed,
-        # otherwise the job only passes on a warm Maven cache.
-        run: ./mvnw -B -q -DskipTests install
-
       - name: Purge cached Node.js distributions
         # A poisoned Node tarball in the Maven cache breaks every
-        # frontend-maven-plugin build in this job.
+        # frontend-maven-plugin build in this job. Runs BEFORE the install for
+        # the same reason as the examples job: a negative-cache marker written
+        # by a failed resolution would make the build answer "absent" without
+        # ever contacting Central.
         run: |
           rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
           # Delete Maven's negative-cache markers (*.lastUpdated): a transient
           # Central blip cached as "not found" fails every later run without
           # retrying. Present artifacts are kept; only failures are re-attempted.
+          find ~/.m2/repository -name "*.lastUpdated" -delete
+
+      - name: Install adapters (resolve locally, not from Central)
+        # Same as e2e job: demos need inertia-parent/adapters 0.0.8 installed,
+        # otherwise the job only passes on a warm Maven cache.
+        # Retry with a negative-cache purge: Central intermittently answers 429
+        # while several matrix jobs resolve at once.
+        run: |
+          for attempt in 1 2 3; do
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+            if ./mvnw -B -q -DskipTests install; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
       - name: Package demo
@@ -869,7 +899,20 @@ jobs:
         # Demos resolve inertia-parent/adapters 0.0.8, which are not published
         # to Central yet; install the current reactor first (same as examples
         # job). Without this the job only passes on a warm Maven cache.
-        run: ./mvnw -B -q -DskipTests install
+        # Retry with a negative-cache purge: run 121 lost four E2E cells to a
+        # Central 429 here, and a failed resolution leaves a *.lastUpdated
+        # marker that would make every later attempt answer "absent" without
+        # contacting Central at all.
+        run: |
+          for attempt in 1 2 3; do
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+            if ./mvnw -B -q -DskipTests install; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
 
       - name: Package demo
         # Retry loop: same flaky-Node-download class as the examples job.
