@@ -220,16 +220,19 @@ jobs:
         # Retry with a negative-cache purge: Central intermittently answers 429
         # while several matrix jobs resolve at once.
         run: |
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             find ~/.m2/repository -name "*.lastUpdated" -delete
             if ./mvnw -B -q -DskipTests install; then
               exit 0
             fi
-            echo "Attempt $attempt failed, retrying in 15s..."
-            sleep 15
+            # Central throttles by burst, not per request: a flat 15s does
+            # not outlast the window once every matrix job resolves at once.
+            backoff=$((60 * attempt))
+            echo "Attempt $attempt failed, retrying in ${backoff}s..."
+            sleep "$backoff"
           done
+          echo "All attempts exhausted; failing closed"
           exit 1
-          find ~/.m2/repository -name "*.lastUpdated" -delete
 
       - name: Spring demo smoke
         # nodejs.org truncates the Node tarball from time to time (EOFException
@@ -351,16 +354,19 @@ jobs:
         # Retry with a negative-cache purge: Central intermittently answers 429
         # while several matrix jobs resolve at once.
         run: |
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             find ~/.m2/repository -name "*.lastUpdated" -delete
             if ./mvnw -B -q -DskipTests install; then
               exit 0
             fi
-            echo "Attempt $attempt failed, retrying in 15s..."
-            sleep 15
+            # Central throttles by burst, not per request: a flat 15s does
+            # not outlast the window once every matrix job resolves at once.
+            backoff=$((60 * attempt))
+            echo "Attempt $attempt failed, retrying in ${backoff}s..."
+            sleep "$backoff"
           done
+          echo "All attempts exhausted; failing closed"
           exit 1
-          find ~/.m2/repository -name "*.lastUpdated" -delete
 
       - name: Package demo
         # Boot with CWD = module dir: H2 file DBs (./data/…) and uploads
@@ -484,14 +490,18 @@ jobs:
         # the reactor and archetype jobs build concurrently, leaving
         # archetype-packaging unresolvable. Same retry class as the demo jobs.
         run: |
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             find ~/.m2/repository -name "*.lastUpdated" -delete
             if ./mvnw -B -q -DskipTests clean install -P archetypes; then
               exit 0
             fi
-            echo "Attempt $attempt failed, retrying in 15s..."
-            sleep 15
+            # Central throttles by burst, not per request: a flat 15s does
+            # not outlast the window once every matrix job resolves at once.
+            backoff=$((60 * attempt))
+            echo "Attempt $attempt failed, retrying in ${backoff}s..."
+            sleep "$backoff"
           done
+          echo "All attempts exhausted; failing closed"
           exit 1
 
       - name: Generate starter from archetype
@@ -904,14 +914,18 @@ jobs:
         # marker that would make every later attempt answer "absent" without
         # contacting Central at all.
         run: |
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             find ~/.m2/repository -name "*.lastUpdated" -delete
             if ./mvnw -B -q -DskipTests install; then
               exit 0
             fi
-            echo "Attempt $attempt failed, retrying in 15s..."
-            sleep 15
+            # Central throttles by burst, not per request: a flat 15s does
+            # not outlast the window once every matrix job resolves at once.
+            backoff=$((60 * attempt))
+            echo "Attempt $attempt failed, retrying in ${backoff}s..."
+            sleep "$backoff"
           done
+          echo "All attempts exhausted; failing closed"
           exit 1
 
       - name: Package demo
@@ -1095,14 +1109,18 @@ jobs:
         # the reactor and archetype jobs build concurrently, leaving
         # archetype-packaging unresolvable. Same retry class as the demo jobs.
         run: |
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             find ~/.m2/repository -name "*.lastUpdated" -delete
             if ./mvnw -B -q -DskipTests clean install -P archetypes; then
               exit 0
             fi
-            echo "Attempt $attempt failed, retrying in 15s..."
-            sleep 15
+            # Central throttles by burst, not per request: a flat 15s does
+            # not outlast the window once every matrix job resolves at once.
+            backoff=$((60 * attempt))
+            echo "Attempt $attempt failed, retrying in ${backoff}s..."
+            sleep "$backoff"
           done
+          echo "All attempts exhausted; failing closed"
           exit 1
 
       - name: Generate starter from archetype

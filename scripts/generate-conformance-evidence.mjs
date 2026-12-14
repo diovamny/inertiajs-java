@@ -62,6 +62,33 @@ if (!sourceSha || !runId || !runAttempt) {
 const javaReports = readJUnitReports(path.resolve(root, junitDir));
 const e2eReports = readPlaywrightReports(path.resolve(root, e2eDir));
 
+// Diagnostics: when a cell comes back not_run the manifest must say WHY. A
+// missing artifact, an unmapped artifact name and an unmatched spec file are
+// three different failures and need three different fixes, so the generator
+// prints what it actually saw instead of leaving the reader to guess.
+function reportDiagnostics() {
+  const keys = new Map();
+  for (const report of e2eReports) {
+    const key = artifactKey(report) ?? '<unmapped>';
+    keys.set(key, (keys.get(key) ?? 0) + 1);
+  }
+  const files = new Map();
+  for (const report of e2eReports) {
+    const file = report.file || '<none>';
+    files.set(file, (files.get(file) ?? 0) + 1);
+  }
+  const unmapped = [...keys.entries()].filter(([key]) => key === '<unmapped>');
+  const sortedKeys = [...keys.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  console.log(`Conformance evidence diagnostics: ${e2eReports.length} playwright tests, `
+    + `${sortedKeys.length} artifact key(s)`);
+  console.log(`  artifact keys: ${sortedKeys.map(([k, n]) => `${k}(${n})`).join(', ')}`);
+  console.log(`  spec files:   ${[...files.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([f, n]) => `${f}(${n})`).join(', ')}`);
+  if (unmapped.length > 0) {
+    console.log(`  WARNING: ${unmapped[0][1]} report(s) have no artifact key (not counted for any cell)`);
+  }
+}
+
 if (javaReports.length === 0) {
   console.error(`Conformance evidence FAILED: no JUnit Surefire/Failsafe reports found in ${junitDir}.`);
   process.exit(2);
@@ -311,6 +338,8 @@ const manifest = {
 const outPath = path.resolve(root, outputFile);
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+
+reportDiagnostics();
 
 console.log(
   `Conformance evidence generated: ${path.relative(root, outPath)} `
