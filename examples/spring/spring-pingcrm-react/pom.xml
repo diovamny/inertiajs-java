@@ -8,7 +8,7 @@
         <groupId>io.github.diovamny</groupId>
         <artifactId>inertia-parent</artifactId>
         <version>0.0.8</version>
-        <relativePath>../../pom.xml</relativePath>
+        <relativePath>../../../pom.xml</relativePath>
     </parent>
 
     <artifactId>spring-pingcrm-react</artifactId>

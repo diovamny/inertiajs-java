@@ -107,6 +107,50 @@ jobs:
             **/target/failsafe-reports/*.txt
           if-no-files-found: ignore
 
+  maven-warm:
+    name: Warm maven-install-plugin cache
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          # No `cache: maven` here: saving this job's almost-empty repository
+          # would replace the shared cache with one that lacks the plugins the
+          # rest of the workflow needs. Only the dedicated plugin cache below
+          # is written.
+          distribution: temurin
+          java-version: 21
+
+      - name: Restore maven-install-plugin cache
+        id: install-plugin-cache
+        # Dedicated cache for the one plugin missing from setup-java's Maven
+        # cache. Every job that runs `install` previously resolved it from
+        # Central at the same time; Central answered some with HTTP 429 until
+        # every retry expired. This job fetches it once, before the
+        # install-dependent jobs start, so they restore it locally.
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
+          key: maven-install-plugin-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+
+      - name: Download maven-install-plugin
+        if: steps.install-plugin-cache.outputs.cache-hit != 'true'
+        # Single resolution instead of a matrix burst, still fail-closed.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+            if ./mvnw -B -q -N -DskipTests install; then
+              exit 0
+            fi
+            backoff=$((30 * attempt))
+            echo "Attempt $attempt failed, retrying in ${backoff}s..."
+            sleep "$backoff"
+          done
+          echo "All attempts exhausted; failing closed"
+          exit 1
+
   sca:
     name: OWASP Dependency Check (fail-closed)
     runs-on: ubuntu-latest
@@ -186,7 +230,7 @@ jobs:
   examples:
     name: Demo smoke tests
     runs-on: ubuntu-latest
-    needs: unit-and-quality
+    needs: [unit-and-quality, maven-warm]
     steps:
       - uses: actions/checkout@v5
 
@@ -196,6 +240,13 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+
+      - name: Restore maven-install-plugin cache
+        # Populated by maven-warm; avoids a Central 429 burst on `install`.
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
+          key: maven-install-plugin-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Purge cached Node.js distributions
         # frontend-maven-plugin downloads Node into ~/.m2; a flaky download
@@ -339,10 +390,10 @@ jobs:
 
       - name: Purge cached Node.js distributions
         # A poisoned Node tarball in the Maven cache breaks every
-        # frontend-maven-plugin build in this job. Runs BEFORE the install for
-        # the same reason as the examples job: a negative-cache marker written
-        # by a failed resolution would make the build answer "absent" without
-        # ever contacting Central.
+        # frontend-maven-plugin build in this job. Runs BEFORE the package
+        # build for the same reason as the examples job: a negative-cache
+        # marker written by a failed resolution would make the build answer
+        # "absent" without ever contacting Central.
         run: |
           rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
           # Delete Maven's negative-cache markers (*.lastUpdated): a transient
@@ -350,25 +401,11 @@ jobs:
           # retrying. Present artifacts are kept; only failures are re-attempted.
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
-      - name: Install adapters (resolve locally, not from Central)
-        # Same as e2e job: demos need inertia-parent/adapters 0.0.8 installed,
-        # otherwise the job only passes on a warm Maven cache.
-        # Retry with a negative-cache purge: Central intermittently answers 429
-        # while several matrix jobs resolve at once.
-        run: |
-          for attempt in 1 2 3 4 5; do
-            find ~/.m2/repository -name "*.lastUpdated" -delete
-            if ./mvnw -B -q -DskipTests install; then
-              exit 0
-            fi
-            # Central throttles by burst, not per request: a flat 15s does
-            # not outlast the window once every matrix job resolves at once.
-            backoff=$((60 * attempt))
-            echo "Attempt $attempt failed, retrying in ${backoff}s..."
-            sleep "$backoff"
-          done
-          echo "All attempts exhausted; failing closed"
-          exit 1
+      # No pre-install step: the package step below builds with `-am`, so the
+      # parent and adapters come from the reactor (the demo POMs declaring a
+      # parent point their <relativePath> at the root POM). A separate
+      # `install` only added a Central fetch of maven-install-plugin to every
+      # matrix job, which Central throttled with HTTP 429.
 
       - name: Package demo
         # Boot with CWD = module dir: H2 file DBs (./data/…) and uploads
@@ -421,7 +458,7 @@ jobs:
   archetypes:
     name: Archetype ${{ matrix.archetype }}
     runs-on: ubuntu-latest
-    needs: unit-and-quality
+    needs: [unit-and-quality, maven-warm]
     strategy:
       fail-fast: false
       matrix:
@@ -468,6 +505,13 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+
+      - name: Restore maven-install-plugin cache
+        # Populated by maven-warm; avoids a Central 429 burst on `install`.
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
+          key: maven-install-plugin-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -913,28 +957,11 @@ jobs:
           # retrying. Present artifacts are kept; only failures are re-attempted.
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
-      - name: Install adapters (resolve locally, not from Central)
-        # Demos resolve inertia-parent/adapters 0.0.8, which are not published
-        # to Central yet; install the current reactor first (same as examples
-        # job). Without this the job only passes on a warm Maven cache.
-        # Retry with a negative-cache purge: run 121 lost four E2E cells to a
-        # Central 429 here, and a failed resolution leaves a *.lastUpdated
-        # marker that would make every later attempt answer "absent" without
-        # contacting Central at all.
-        run: |
-          for attempt in 1 2 3 4 5; do
-            find ~/.m2/repository -name "*.lastUpdated" -delete
-            if ./mvnw -B -q -DskipTests install; then
-              exit 0
-            fi
-            # Central throttles by burst, not per request: a flat 15s does
-            # not outlast the window once every matrix job resolves at once.
-            backoff=$((60 * attempt))
-            echo "Attempt $attempt failed, retrying in ${backoff}s..."
-            sleep "$backoff"
-          done
-          echo "All attempts exhausted; failing closed"
-          exit 1
+      # No pre-install step: the package step below builds with `-am`, so the
+      # parent and adapters come from the reactor (the demo POMs declaring a
+      # parent point their <relativePath> at the root POM). A separate
+      # `install` only added a Central fetch of maven-install-plugin to every
+      # matrix job, which Central throttled with HTTP 429.
 
       - name: Package demo
         # Retry loop: same flaky-Node-download class as the examples job.
@@ -1030,7 +1057,7 @@ jobs:
   ssr-e2e:
     name: SSR E2E (${{ matrix.key }})
     runs-on: ubuntu-latest
-    needs: unit-and-quality
+    needs: [unit-and-quality, maven-warm]
     strategy:
       fail-fast: false
       matrix:
@@ -1079,6 +1106,13 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+
+      - name: Restore maven-install-plugin cache
+        # Populated by maven-warm; avoids a Central 429 burst on `install`.
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
+          key: maven-install-plugin-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
