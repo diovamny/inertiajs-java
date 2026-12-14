@@ -218,15 +218,17 @@ class DemoAppTest {
     }
 
     @Test @Order(25)
-    void inertiaJsonPersonsHasHistoryBooleans() {
+    void inertiaJsonOmitsHistoryBooleansThatAreFalse() {
+        // The adapter omits false history flags instead of emitting them
+        // explicitly (same contract as the core PageObject serializer).
         given()
             .header("X-Inertia", "true")
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("encryptHistory", equalTo(false))
-                .body("clearHistory", equalTo(false))
-                .body("preserveFragment", equalTo(false));
+                .body("$", not(hasKey("encryptHistory")))
+                .body("$", not(hasKey("clearHistory")))
+                .body("$", not(hasKey("preserveFragment")));
     }
 
     @Test @Order(26)
@@ -613,15 +615,16 @@ class DemoAppTest {
     }
 
     @Test @Order(66)
-    void inertiaJsonEmployeesHasHistoryBooleans() {
+    void inertiaJsonEmployeesOmitsHistoryBooleansThatAreFalse() {
+        // See inertiaJsonOmitsHistoryBooleansThatAreFalse: false flags are omitted.
         given()
             .header("X-Inertia", "true")
             .when().get("/employees")
             .then()
                 .statusCode(200)
-                .body("encryptHistory", equalTo(false))
-                .body("clearHistory", equalTo(false))
-                .body("preserveFragment", equalTo(false));
+                .body("$", not(hasKey("encryptHistory")))
+                .body("$", not(hasKey("clearHistory")))
+                .body("$", not(hasKey("preserveFragment")));
     }
 
     // ──────────────────────────────────────────────
@@ -950,45 +953,46 @@ class DemoAppTest {
     // ──────────────────────────────────────────────
 
     @Test @Order(100)
-    void inertiaJsonResponseHasEncryptHistory() {
+    void inertiaJsonResponseOmitsEncryptHistory() {
+        // False history flags are omitted, not emitted as explicit false.
         given()
             .header("X-Inertia", "true")
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("encryptHistory", equalTo(false));
+                .body("$", not(hasKey("encryptHistory")));
     }
 
     @Test @Order(101)
-    void inertiaJsonResponseHasClearHistory() {
+    void inertiaJsonResponseOmitsClearHistory() {
         given()
             .header("X-Inertia", "true")
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("clearHistory", equalTo(false));
+                .body("$", not(hasKey("clearHistory")));
     }
 
     @Test @Order(102)
-    void inertiaJsonResponseHasPreserveFragment() {
+    void inertiaJsonResponseOmitsPreserveFragment() {
         given()
             .header("X-Inertia", "true")
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("preserveFragment", equalTo(false));
+                .body("$", not(hasKey("preserveFragment")));
     }
 
     @Test @Order(103)
-    void inertiaJsonEmployeesClearHistory() {
+    void inertiaJsonEmployeesOmitsFalseHistoryFlags() {
         given()
             .header("X-Inertia", "true")
             .when().get("/employees")
             .then()
                 .statusCode(200)
-                .body("encryptHistory", equalTo(false))
-                .body("clearHistory", equalTo(false))
-                .body("preserveFragment", equalTo(false));
+                .body("$", not(hasKey("encryptHistory")))
+                .body("$", not(hasKey("clearHistory")))
+                .body("$", not(hasKey("preserveFragment")));
     }
 
     @Test @Order(104)
