@@ -269,6 +269,8 @@ jobs:
     needs: examples
     strategy:
       fail-fast: false
+      # Same Central burst control as the e2e job.
+      max-parallel: 4
       matrix:
         include:
           - demo: spring-pingcrm
@@ -614,6 +616,12 @@ jobs:
       QUARKUS_REST_CSRF_COOKIE_FORCE_SECURE: "false"
     strategy:
       fail-fast: false
+      # 35 cells resolving Maven at once arms a burst that Central answers with
+      # 429 (runs 116-124 lost archetype, SSR and E2E legs to maven-install-
+      # plugin / archetype-packaging throttling). Capping the fan-out keeps the
+      # 60s-240s install backoff effective; it lengthens the job, it does not
+      # weaken any gate.
+      max-parallel: 8
       matrix:
         include:
           # Readiness uses /login (not actuator/health): only

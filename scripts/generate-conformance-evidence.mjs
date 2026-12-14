@@ -67,6 +67,29 @@ const e2eReports = readPlaywrightReports(path.resolve(root, e2eDir));
 // three different failures and need three different fixes, so the generator
 // prints what it actually saw instead of leaving the reader to guess.
 function reportDiagnostics() {
+  const allFiles = [];
+  const walkDir = (dir, depth) => {
+    if (depth > 4) return;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        allFiles.push(`${path.relative(root, full)}/`);
+        walkDir(full, depth + 1);
+      } else if (entry.name.endsWith('.json')) {
+        allFiles.push(path.relative(root, full));
+      }
+    }
+  };
+  walkDir(path.resolve(root, e2eDir), 0);
+  console.log(`  files under ${e2eDir}: ${allFiles.length}`);
+  for (const file of allFiles.slice(0, 40)) console.log(`    ${file}`);
+
   const keys = new Map();
   for (const report of e2eReports) {
     const key = artifactKey(report) ?? '<unmapped>';
