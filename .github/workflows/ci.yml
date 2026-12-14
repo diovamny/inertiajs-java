@@ -1010,14 +1010,21 @@ jobs:
         # Always uploads both failed and successful reports: the conformance
         # manifest downloads them and skipped tests must be visible, not only
         # produced when a job fails.
+        #
+        # Explicit paths, NOT a glob: `e2e/*e2e-test-results.json` is resolved
+        # from the repository root while `tee` writes inside `e2e/`, so the
+        # pattern never matched and the artifact carried only the (gitignored)
+        # test-results dir. Run 125's file listing proved it: 40 e2e-*
+        # directories on disk, 7 artifact keys read, all of them SSR.
+        # `.gitignore` excludes `test-results/` and `*.log`, so those paths
+        # upload nothing here; the JSON reports are the evidence.
         if: always()
         uses: actions/upload-artifact@v5
         with:
           name: e2e-${{ matrix.demo }}-evidence
           path: |
-            e2e/test-results/
-            e2e/*e2e-test-results.json   # REST + reactive Playwright JSON reports
-            e2e-app.log
+            e2e/e2e-test-results.json
+            e2e/reactive-e2e-test-results.json
           if-no-files-found: ignore
 
   ssr-e2e:
