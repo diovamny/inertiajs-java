@@ -249,13 +249,20 @@ test.describe('Reactive wire contracts (Vue @Route)', () => {
     });
     expect(denied.status()).toBe(303);
     expect(denied.headers()['location']).toBeTruthy();
-    // Plain (non-Inertia) request without a token: 419, no redirect.
+    // Plain (non-Inertia) write without a token: the documented DEFAULT is
+    // pass-through (inertia.security.non-inertia-csrf-action=pass-through,
+    // see docs/reference/configuration.md and PROTO-038). 419 is opt-in via
+    // reject-419, which this demo does not enable, so the request reaches the
+    // application and is answered by validation with a 303 redirect instead of
+    // by the CSRF pre-handler.
     const plain = await page.request.post(RX_VALIDATE, {
       data: { name: 'Ada', email: 'ada@example.com' },
       headers: { 'Content-Type': 'application/json' },
       maxRedirects: 0,
     });
-    expect(plain.status()).toBe(419);
+    expect(plain.status()).not.toBe(419);
+    expect(plain.status()).toBe(303);
+    expect(plain.headers()['location']).toBeTruthy();
   });
 
   test('instant visit renders on the JAX-RS twin (E2E-06 vue/quarkus-rest)', async ({
