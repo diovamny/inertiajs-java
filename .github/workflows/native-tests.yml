@@ -32,8 +32,27 @@ jobs:
         with:
           node-version: 24.21.0
 
+      - name: Purge cached Node.js distributions
+        # Same negative-cache-marker class as the CI workflow: purge BEFORE the
+        # install, or a resolution failure already cached as "not found" keeps
+        # failing the build on every later run.
+        run: |
+          rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
+          find ~/.m2/repository -name "*.lastUpdated" -delete
+
       - name: Install adapters and archetypes
-        run: ./mvnw -B -q -DskipTests clean install -P archetypes
+        # Retry loop: Maven Central intermittently rate-limits (HTTP 429) while
+        # the reactor and archetype jobs build concurrently.
+        run: |
+          for attempt in 1 2 3; do
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+            if ./mvnw -B -q -DskipTests clean install -P archetypes; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
 
       - name: Generate Quarkus starter
         run: >
@@ -122,8 +141,27 @@ jobs:
           mkdir -p /tmp/mandrel && tar -xzf /tmp/mandrel.tgz -C /tmp/mandrel
           /tmp/mandrel/mandrel-java25-25.0.4.1-Final/bin/native-image --version
 
+      - name: Purge cached Node.js distributions
+        # Same negative-cache-marker class as the CI workflow: purge BEFORE the
+        # install, or a resolution failure already cached as "not found" keeps
+        # failing the build on every later run.
+        run: |
+          rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
+          find ~/.m2/repository -name "*.lastUpdated" -delete
+
       - name: Install adapters and archetypes
-        run: ./mvnw -B -q -DskipTests clean install -P archetypes
+        # Retry loop: Maven Central intermittently rate-limits (HTTP 429) while
+        # the reactor and archetype jobs build concurrently.
+        run: |
+          for attempt in 1 2 3; do
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+            if ./mvnw -B -q -DskipTests clean install -P archetypes; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
 
       - name: Generate Spring starter
         run: >
