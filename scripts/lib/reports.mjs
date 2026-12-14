@@ -67,16 +67,24 @@ function normalizePlaywrightStatus(statuses) {
   return 'failed';
 }
 
-function collectPlaywrightNode(node, tests, sourcePath) {
+function collectPlaywrightNode(node, tests, sourcePath, inheritedFile = '') {
   if (!node || typeof node !== 'object') return;
 
   if (Array.isArray(node.suites)) {
-    for (const suite of node.suites) collectPlaywrightNode(suite, tests, sourcePath);
+    for (const suite of node.suites) collectPlaywrightNode(suite, tests, sourcePath, inheritedFile);
     return;
   }
 
+  // Playwright's JSON reporter puts the spec file on the SUITE, not on each
+  // spec: a suite reads { title, file, specs: [...] } and spec.tests[] carries
+  // no `file` at all. Inheriting it keeps scenario matching working on real CI
+  // reports, where every spec.file was previously undefined. A spec-level
+  // `file` still wins when a reporter does set it, so nothing regresses.
+  const file = String(node.file ?? '') || inheritedFile;
+
   if (Array.isArray(node.specs)) {
     for (const spec of node.specs) {
+      const specFile = String(spec.file ?? '') || file;
       for (const test of spec.tests ?? []) {
         const statuses = (test.results ?? [])
           .map((result) => result.status || test.status || 'unknown');
@@ -86,7 +94,7 @@ function collectPlaywrightNode(node, tests, sourcePath) {
           sourcePath,
           id: String(spec.id ?? ''),
           title: String(spec.title ?? ''),
-          file: String(spec.file ?? ''),
+          file: specFile,
           statuses,
           status: normalizePlaywrightStatus(statuses),
         });
@@ -96,7 +104,7 @@ function collectPlaywrightNode(node, tests, sourcePath) {
   }
 
   if (Array.isArray(node)) {
-    for (const child of node) collectPlaywrightNode(child, tests, sourcePath);
+    for (const child of node) collectPlaywrightNode(child, tests, sourcePath, inheritedFile);
   }
 }
 
