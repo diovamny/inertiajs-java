@@ -108,7 +108,7 @@ jobs:
           if-no-files-found: ignore
 
   maven-warm:
-    name: Warm maven-install-plugin cache
+    name: Warm Maven build plugin cache
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -116,32 +116,34 @@ jobs:
       - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:
-          # No `cache: maven` here: saving this job's almost-empty repository
-          # would replace the shared cache with one that lacks the plugins the
-          # rest of the workflow needs. Only the dedicated plugin cache below
-          # is written.
           distribution: temurin
           java-version: 21
+          cache: maven
 
-      - name: Restore maven-install-plugin cache
-        id: install-plugin-cache
-        # Dedicated cache for the one plugin missing from setup-java's Maven
-        # cache. Every job that runs `install` previously resolved it from
-        # Central at the same time; Central answered some with HTTP 429 until
-        # every retry expired. This job fetches it once, before the
-        # install-dependent jobs start, so they restore it locally.
+      - name: Restore Maven build plugin cache
+        id: build-plugin-cache
+        # setup-java's Maven cache is immutable per POM hash and was seeded by
+        # a verify-only job, so it lacks plugins used only by `install` and the
+        # archetype profile. Jobs resolved them from Central concurrently and
+        # hit HTTP 429. This job populates a dedicated cache once, before the
+        # install-dependent jobs start, so they restore the plugins locally.
         uses: actions/cache@v4
         with:
-          path: ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
-          key: maven-install-plugin-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+          path: |
+            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
+            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
+            ~/.m2/repository/org/apache/maven/archetype
+          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
-      - name: Download maven-install-plugin
-        if: steps.install-plugin-cache.outputs.cache-hit != 'true'
+      - name: Download Maven build plugins
+        if: steps.build-plugin-cache.outputs.cache-hit != 'true'
         # Single resolution instead of a matrix burst, still fail-closed.
         run: |
           for attempt in 1 2 3 4 5; do
+            mkdir -p ~/.m2/repository
             find ~/.m2/repository -name "*.lastUpdated" -delete
-            if ./mvnw -B -q -N -DskipTests install; then
+            if ./mvnw -B -q -DskipTests clean install -P archetypes \
+              && ./mvnw -B -q -N org.apache.maven.plugins:maven-archetype-plugin:3.3.1:help -Ddetail=false; then
               exit 0
             fi
             backoff=$((30 * attempt))
@@ -206,6 +208,7 @@ jobs:
             # A failed Maven resolution writes a *.lastUpdated marker, so the
             # next attempt would answer "absent" without ever contacting
             # Central. Purge before every retry or the loop cannot heal.
+            mkdir -p ~/.m2/repository
             find ~/.m2/repository -name "*.lastUpdated" -delete
             ./mvnw verify -Pquality-gates -DskipTests -DskipStaticAnalysis=true -DskipDependencyCheck=false 2>&1 | tee "owasp-attempt-${attempt}.log"
             status=${PIPESTATUS[0]}
@@ -241,12 +244,15 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Restore maven-install-plugin cache
+      - name: Restore Maven build plugin cache
         # Populated by maven-warm; avoids a Central 429 burst on `install`.
         uses: actions/cache@v4
         with:
-          path: ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
-          key: maven-install-plugin-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+          path: |
+            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
+            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
+            ~/.m2/repository/org/apache/maven/archetype
+          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Purge cached Node.js distributions
         # frontend-maven-plugin downloads Node into ~/.m2; a flaky download
@@ -260,6 +266,7 @@ jobs:
           # Delete Maven's negative-cache markers (*.lastUpdated): a transient
           # Central blip cached as "not found" fails every later run without
           # retrying. Present artifacts are kept; only failures are re-attempted.
+          mkdir -p ~/.m2/repository
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
       - name: Install adapters (resolve locally, faster and hermetic)
@@ -272,6 +279,7 @@ jobs:
         # while several matrix jobs resolve at once.
         run: |
           for attempt in 1 2 3 4 5; do
+            mkdir -p ~/.m2/repository
             find ~/.m2/repository -name "*.lastUpdated" -delete
             if ./mvnw -B -q -DskipTests install; then
               exit 0
@@ -388,24 +396,50 @@ jobs:
           java-version: 21
           cache: maven
 
+      - name: Restore Maven build plugin cache
+        # Populated by maven-warm; avoids a Central 429 burst on `install`.
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
+            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
+            ~/.m2/repository/org/apache/maven/archetype
+          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+
       - name: Purge cached Node.js distributions
         # A poisoned Node tarball in the Maven cache breaks every
-        # frontend-maven-plugin build in this job. Runs BEFORE the package
-        # build for the same reason as the examples job: a negative-cache
-        # marker written by a failed resolution would make the build answer
-        # "absent" without ever contacting Central.
+        # frontend-maven-plugin build in this job. Runs BEFORE the install for
+        # the same reason as the examples job: a negative-cache marker written
+        # by a failed resolution would make the build answer "absent" without
+        # ever contacting Central.
         run: |
           rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
           # Delete Maven's negative-cache markers (*.lastUpdated): a transient
           # Central blip cached as "not found" fails every later run without
           # retrying. Present artifacts are kept; only failures are re-attempted.
+          mkdir -p ~/.m2/repository
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
-      # No pre-install step: the package step below builds with `-am`, so the
-      # parent and adapters come from the reactor (the demo POMs declaring a
-      # parent point their <relativePath> at the root POM). A separate
-      # `install` only added a Central fetch of maven-install-plugin to every
-      # matrix job, which Central throttled with HTTP 429.
+      - name: Install adapters (resolve locally, not from Central)
+        # Same as e2e job: demos need inertia-parent/adapters 0.0.8 installed,
+        # otherwise the job only passes on a warm Maven cache.
+        # Retry with a negative-cache purge: Central intermittently answers 429
+        # while several matrix jobs resolve at once.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            mkdir -p ~/.m2/repository
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+            if ./mvnw -B -q -DskipTests install; then
+              exit 0
+            fi
+            # Central throttles by burst, not per request: a flat 15s does
+            # not outlast the window once every matrix job resolves at once.
+            backoff=$((60 * attempt))
+            echo "Attempt $attempt failed, retrying in ${backoff}s..."
+            sleep "$backoff"
+          done
+          echo "All attempts exhausted; failing closed"
+          exit 1
 
       - name: Package demo
         # Boot with CWD = module dir: H2 file DBs (./data/…) and uploads
@@ -506,12 +540,16 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Restore maven-install-plugin cache
-        # Populated by maven-warm; avoids a Central 429 burst on `install`.
+      - name: Restore Maven build plugin cache
+        # Populated by maven-warm; avoids a Central 429 burst on `install` and
+        # on the archetype packaging extension.
         uses: actions/cache@v4
         with:
-          path: ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
-          key: maven-install-plugin-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+          path: |
+            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
+            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
+            ~/.m2/repository/org/apache/maven/archetype
+          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -529,6 +567,7 @@ jobs:
           # Delete Maven's negative-cache markers (*.lastUpdated): a transient
           # Central blip cached as "not found" fails every later run without
           # retrying. Present artifacts are kept; only failures are re-attempted.
+          mkdir -p ~/.m2/repository
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
       - name: Install adapters and archetypes
@@ -537,6 +576,7 @@ jobs:
         # archetype-packaging unresolvable. Same retry class as the demo jobs.
         run: |
           for attempt in 1 2 3 4 5; do
+            mkdir -p ~/.m2/repository
             find ~/.m2/repository -name "*.lastUpdated" -delete
             if ./mvnw -B -q -DskipTests clean install -P archetypes; then
               exit 0
@@ -922,6 +962,16 @@ jobs:
           java-version: 21
           cache: maven
 
+      - name: Restore Maven build plugin cache
+        # Populated by maven-warm; avoids a Central 429 burst on `install`.
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
+            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
+            ~/.m2/repository/org/apache/maven/archetype
+          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
@@ -955,13 +1005,32 @@ jobs:
           # Delete Maven's negative-cache markers (*.lastUpdated): a transient
           # Central blip cached as "not found" fails every later run without
           # retrying. Present artifacts are kept; only failures are re-attempted.
+          mkdir -p ~/.m2/repository
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
-      # No pre-install step: the package step below builds with `-am`, so the
-      # parent and adapters come from the reactor (the demo POMs declaring a
-      # parent point their <relativePath> at the root POM). A separate
-      # `install` only added a Central fetch of maven-install-plugin to every
-      # matrix job, which Central throttled with HTTP 429.
+      - name: Install adapters (resolve locally, not from Central)
+        # Demos resolve inertia-parent/adapters 0.0.8, which are not published
+        # to Central yet; install the current reactor first (same as examples
+        # job). Without this the job only passes on a warm Maven cache.
+        # Retry with a negative-cache purge: run 121 lost four E2E cells to a
+        # Central 429 here, and a failed resolution leaves a *.lastUpdated
+        # marker that would make every later attempt answer "absent" without
+        # contacting Central at all.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            mkdir -p ~/.m2/repository
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+            if ./mvnw -B -q -DskipTests install; then
+              exit 0
+            fi
+            # Central throttles by burst, not per request: a flat 15s does
+            # not outlast the window once every matrix job resolves at once.
+            backoff=$((60 * attempt))
+            echo "Attempt $attempt failed, retrying in ${backoff}s..."
+            sleep "$backoff"
+          done
+          echo "All attempts exhausted; failing closed"
+          exit 1
 
       - name: Package demo
         # Retry loop: same flaky-Node-download class as the examples job.
@@ -1107,12 +1176,16 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Restore maven-install-plugin cache
-        # Populated by maven-warm; avoids a Central 429 burst on `install`.
+      - name: Restore Maven build plugin cache
+        # Populated by maven-warm; avoids a Central 429 burst on `install` and
+        # on the archetype packaging extension.
         uses: actions/cache@v4
         with:
-          path: ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
-          key: maven-install-plugin-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+          path: |
+            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
+            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
+            ~/.m2/repository/org/apache/maven/archetype
+          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -1151,6 +1224,7 @@ jobs:
           # Delete Maven's negative-cache markers (*.lastUpdated): a transient
           # Central blip cached as "not found" fails every later run without
           # retrying. Present artifacts are kept; only failures are re-attempted.
+          mkdir -p ~/.m2/repository
           find ~/.m2/repository -name "*.lastUpdated" -delete
 
       - name: Install adapters and archetypes
@@ -1159,6 +1233,7 @@ jobs:
         # archetype-packaging unresolvable. Same retry class as the demo jobs.
         run: |
           for attempt in 1 2 3 4 5; do
+            mkdir -p ~/.m2/repository
             find ~/.m2/repository -name "*.lastUpdated" -delete
             if ./mvnw -B -q -DskipTests clean install -P archetypes; then
               exit 0
