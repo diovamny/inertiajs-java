@@ -120,23 +120,20 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Restore Maven build plugin cache
-        id: build-plugin-cache
+      - name: Restore Maven warm cache
+        id: warm-cache
         # setup-java's Maven cache is immutable per POM hash and was seeded by
-        # a verify-only job, so it lacks plugins used only by `install` and the
-        # archetype profile. Jobs resolved them from Central concurrently and
-        # hit HTTP 429. This job populates a dedicated cache once, before the
-        # install-dependent jobs start, so they restore the plugins locally.
-        uses: actions/cache@v4
+        # a verify-only job, so it can lack plugins and parent POMs used only by
+        # `install` and the archetype profile. Jobs then resolved them from
+        # Central concurrently and hit HTTP 429. This job warms the complete
+        # local repository once, before the install-dependent jobs start.
+        uses: actions/cache/restore@v4
         with:
-          path: |
-            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
-            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
-            ~/.m2/repository/org/apache/maven/archetype
-          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+          path: ~/.m2/repository
+          key: maven-warm-${{ hashFiles('pom.xml', '*/pom.xml', 'examples/*/pom.xml', 'examples/*/*/pom.xml', 'archetypes/*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Download Maven build plugins
-        if: steps.build-plugin-cache.outputs.cache-hit != 'true'
+        if: steps.warm-cache.outputs.cache-hit != 'true'
         # Single resolution instead of a matrix burst, still fail-closed.
         run: |
           for attempt in 1 2 3 4 5; do
@@ -152,6 +149,33 @@ jobs:
           done
           echo "All attempts exhausted; failing closed"
           exit 1
+
+      - name: Verify warmed artifacts
+        # A cache missing a parent POM still fails the install phase with a
+        # Central 429. Fail here, before saving, if any required artifact is
+        # absent so the cache can never be seeded incomplete.
+        run: |
+          missing=0
+          for f in \
+            "$HOME/.m2/repository/org/apache/maven/plugins/maven-install-plugin/3.1.2/maven-install-plugin-3.1.2.jar" \
+            "$HOME/.m2/repository/org/apache/maven/plugins/maven-plugins/42/maven-plugins-42.pom" \
+            "$HOME/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin/3.3.1/maven-archetype-plugin-3.3.1.jar" \
+            "$HOME/.m2/repository/org/apache/maven/archetype/archetype-packaging/3.3.1/archetype-packaging-3.3.1.jar" \
+            "$HOME/.m2/repository/org/apache/maven/archetype/maven-archetype/3.3.1/maven-archetype-3.3.1.pom" \
+            "$HOME/.m2/repository/org/apache/maven/maven-parent/43/maven-parent-43.pom"; do
+            if [ ! -f "$f" ]; then
+              echo "missing warmed artifact: $f"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Save Maven warm cache
+        if: steps.warm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-warm-${{ hashFiles('pom.xml', '*/pom.xml', 'examples/*/pom.xml', 'examples/*/*/pom.xml', 'archetypes/*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
   sca:
     name: OWASP Dependency Check (fail-closed)
@@ -244,15 +268,12 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Restore Maven build plugin cache
+      - name: Restore Maven warm cache
         # Populated by maven-warm; avoids a Central 429 burst on `install`.
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
-            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
-            ~/.m2/repository/org/apache/maven/archetype
-          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+          path: ~/.m2/repository
+          key: maven-warm-${{ hashFiles('pom.xml', '*/pom.xml', 'examples/*/pom.xml', 'examples/*/*/pom.xml', 'archetypes/*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Purge cached Node.js distributions
         # frontend-maven-plugin downloads Node into ~/.m2; a flaky download
@@ -396,15 +417,12 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Restore Maven build plugin cache
+      - name: Restore Maven warm cache
         # Populated by maven-warm; avoids a Central 429 burst on `install`.
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
-            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
-            ~/.m2/repository/org/apache/maven/archetype
-          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+          path: ~/.m2/repository
+          key: maven-warm-${{ hashFiles('pom.xml', '*/pom.xml', 'examples/*/pom.xml', 'examples/*/*/pom.xml', 'archetypes/*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Purge cached Node.js distributions
         # A poisoned Node tarball in the Maven cache breaks every
@@ -540,16 +558,13 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Restore Maven build plugin cache
+      - name: Restore Maven warm cache
         # Populated by maven-warm; avoids a Central 429 burst on `install` and
         # on the archetype packaging extension.
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
-            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
-            ~/.m2/repository/org/apache/maven/archetype
-          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+          path: ~/.m2/repository
+          key: maven-warm-${{ hashFiles('pom.xml', '*/pom.xml', 'examples/*/pom.xml', 'examples/*/*/pom.xml', 'archetypes/*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -962,15 +977,12 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Restore Maven build plugin cache
+      - name: Restore Maven warm cache
         # Populated by maven-warm; avoids a Central 429 burst on `install`.
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
-            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
-            ~/.m2/repository/org/apache/maven/archetype
-          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+          path: ~/.m2/repository
+          key: maven-warm-${{ hashFiles('pom.xml', '*/pom.xml', 'examples/*/pom.xml', 'examples/*/*/pom.xml', 'archetypes/*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -1176,16 +1188,13 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Restore Maven build plugin cache
+      - name: Restore Maven warm cache
         # Populated by maven-warm; avoids a Central 429 burst on `install` and
         # on the archetype packaging extension.
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.m2/repository/org/apache/maven/plugins/maven-install-plugin
-            ~/.m2/repository/org/apache/maven/plugins/maven-archetype-plugin
-            ~/.m2/repository/org/apache/maven/archetype
-          key: maven-build-plugins-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
+          path: ~/.m2/repository
+          key: maven-warm-${{ hashFiles('pom.xml', '*/pom.xml', 'examples/*/pom.xml', 'examples/*/*/pom.xml', 'archetypes/*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}-${{ runner.os }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
