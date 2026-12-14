@@ -20,8 +20,10 @@ import path from 'node:path';
 
 import {
   normalizeCell,
+  parseNaTests,
   readE2eSpecs,
   readProtocolSpecs,
+  reportIsNotApplicable,
   splitTestRefs,
   splitTransportList,
 } from './lib/compliance.mjs';
@@ -109,6 +111,16 @@ function reportDiagnostics() {
     .map(([f, n]) => `${f}(${n})`).join(', ')}`);
   if (unmapped.length > 0) {
     console.log(`  WARNING: ${unmapped[0][1]} report(s) have no artifact key (not counted for any cell)`);
+  }
+
+  const naApplied = e2eScenarios.reduce(
+    (total, scenario) => total + Object.values(scenario.cells)
+      .reduce((cellTotal, cell) => cellTotal + cell.excludedNa.length, 0),
+    0,
+  );
+  if (naApplied > 0) {
+    console.log(`  na_tests exemptions applied: ${naApplied} skipped report(s), `
+      + 'recorded per cell as excludedNa');
   }
 }
 
@@ -310,6 +322,11 @@ function reportMatchesScenario(report, scenario) {
   return declaredSpecs.includes(reportFile);
 }
 
+// The `na_tests` declarations (tests a shared spec marks NOT APPLICABLE on a
+// transport) are parsed and applied by scripts/lib/compliance.mjs. See that
+// module for the contract and the fail-closed rule: only `skipped` is ever
+// excused, and every removal is recorded in the manifest as `excludedNa`.
+
 function reportCellStatus(reports) {
   if (reports.length === 0) return 'not_run';
   if (reports.some((report) => report.status === 'failed')) return 'failed';
@@ -320,19 +337,31 @@ function reportCellStatus(reports) {
 function buildE2e() {
   const scenarios = readE2eSpecs(root).map((scenario) => {
     const cells = splitTransportList(scenario.cells).map(normalizeCell);
+    const naTests = parseNaTests(scenario.na_tests);
     const cellStatus = {};
 
     for (const cell of cells) {
+      const transport = cell.split('/')[1];
+      const naForCell = naTests.filter((entry) => entry.transports.includes(transport));
+      const excluded = [];
+
       const matches = e2eReports.filter((report) => {
         const key = artifactKey(report);
         if (!key) return false;
         const cellsForKey = cellsForReport(report);
-        return cellsForKey.includes(cell) && reportMatchesScenario(report, scenario);
+        if (!cellsForKey.includes(cell)) return false;
+        if (!reportMatchesScenario(report, scenario)) return false;
+        if (reportIsNotApplicable(report, transport, naForCell)) {
+          excluded.push(`${report.title ?? 'unknown'} [${path.basename(String(report.file ?? ''))}]`);
+          return false;
+        }
+        return true;
       });
 
       cellStatus[cell] = {
         status: reportCellStatus(matches),
         reporters: [...new Set(matches.map((report) => report.source))].sort(),
+        excludedNa: [...new Set(excluded)].sort(),
       };
     }
 

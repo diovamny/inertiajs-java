@@ -9,9 +9,22 @@
 # client), generated starters (SSR). Quarkus kitchen-sink serves
 # /features/navigation/* via Reactive Routes (@Route), forms/data via JAX-RS.
 version: 1
-updated: 2026-12-13
+updated: 2026-12-14
 clients: [vue, react, svelte]
 transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+
+# `na_tests` (per scenario): a test a shared spec explicitly declares NOT
+# APPLICABLE on a transport, so it is not required for that transport's cells.
+# Format: "<spec file>::<test title>=><transport>[,<transport>...]".
+#
+# Only one entry exists today, and it is not a gap in coverage: the Spring
+# demos enable CSRF (InertiaCsrfConfigurer), so a token-less POST on the Spring
+# MVC base is answered 403 by Spring Security rather than the 303 + recovery
+# flash the test asserts, and the Quarkus JAX-RS base is covered by
+# quarkus-rest-csrf (unit-tested in CsrfQuarkusTest). The spec itself calls
+# test.skip() on those bases, and the reactive twin proves the assertion.
+# The reader only ever excuses a SKIPPED report; a failing one still fails the
+# cell, and every exclusion is recorded in the evidence manifest as `excludedNa`.
 fixtures:
   vue: examples/spring+quarkus kitchen-sink (official @inertiajs/vue3 3.11.0)
   react: examples/spring+quarkus pingcrm-react (official @inertiajs/react 3.11.0)
@@ -21,24 +34,28 @@ scenarios:
   - id: E2E-01-bootstrap
     description: "v3 script JSON parses once, app mounts, zero console errors"
     spec: "e2e/inertia-contracts.spec.ts + e2e/pingcrm-contracts.spec.ts + e2e/feature-matrix.spec.ts (/e2e-probe) + e2e/reactive-contracts.spec.ts"
+    na_tests: "feature-matrix.spec.ts::reactive CSRF failure is denied with recovery flash=>spring-mvc,quarkus-rest"
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
   - id: E2E-02-navigation-version
     description: "Inertia visit, Vary, 409 on stale version + correct reload"
     spec: "e2e/inertia-contracts.spec.ts + e2e/feature-matrix.spec.ts (/e2e-probe) + e2e/reactive-contracts.spec.ts"
+    na_tests: "feature-matrix.spec.ts::reactive CSRF failure is denied with recovery flash=>spring-mvc,quarkus-rest"
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
   - id: E2E-03-partials
     description: "only/except/dot-paths/always/reset update only expected state"
     spec: "e2e/inertia-contracts.spec.ts + e2e/feature-matrix.spec.ts (/e2e-probe) + e2e/reactive-contracts.spec.ts"
+    na_tests: "feature-matrix.spec.ts::reactive CSRF failure is denied with recovery flash=>spring-mvc,quarkus-rest"
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
   - id: E2E-04-forms
     description: "303 + flash, default/named bags, multi-message, Precognition"
     spec: "e2e/inertia-contracts.spec.ts + e2e/pingcrm-contracts.spec.ts + e2e/feature-matrix.spec.ts (/e2e-probe) + e2e/reactive-contracts.spec.ts"
+    na_tests: "feature-matrix.spec.ts::reactive CSRF failure is denied with recovery flash=>spring-mvc,quarkus-rest"
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
@@ -46,6 +63,7 @@ scenarios:
   - id: E2E-05-modern-props
     description: "deferred/once/rescue/merge/append/prepend/deep-merge/matchOn/scroll"
     spec: "e2e/inertia-contracts.spec.ts + e2e/feature-matrix.spec.ts (/e2e-probe) + e2e/reactive-contracts.spec.ts"
+    na_tests: "feature-matrix.spec.ts::reactive CSRF failure is denied with recovery flash=>spring-mvc,quarkus-rest"
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
@@ -53,6 +71,7 @@ scenarios:
   - id: E2E-06-instant-visits
     description: "sharedProps persist/update/exclude/collision (PROTO-057B)"
     spec: "e2e/inertia-contracts.spec.ts + e2e/feature-matrix.spec.ts (/e2e-probe)"
+    na_tests: "feature-matrix.spec.ts::reactive CSRF failure is denied with recovery flash=>spring-mvc,quarkus-rest"
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
@@ -60,6 +79,7 @@ scenarios:
   - id: E2E-07-redirects
     description: "GET/POST redirects, external URL, preserved fragments"
     spec: "e2e/inertia-contracts.spec.ts + e2e/pingcrm-contracts.spec.ts + e2e/feature-matrix.spec.ts (/e2e-probe)"
+    na_tests: "feature-matrix.spec.ts::reactive CSRF failure is denied with recovery flash=>spring-mvc,quarkus-rest"
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
@@ -67,6 +87,7 @@ scenarios:
   - id: E2E-08-upload
     description: "Real multipart file input + error handling"
     spec: "e2e/inertia-contracts.spec.ts + e2e/feature-matrix.spec.ts (/e2e-probe) + e2e/reactive-contracts.spec.ts"
+    na_tests: "feature-matrix.spec.ts::reactive CSRF failure is denied with recovery flash=>spring-mvc,quarkus-rest"
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
@@ -80,6 +101,7 @@ scenarios:
   - id: E2E-10-security
     description: "No script breakout, no SSR leak, CSRF contract denied as documented"
     spec: "e2e/e2e-10-security.spec.ts + e2e/inertia-contracts.spec.ts + e2e/pingcrm-contracts.spec.ts + e2e/reactive-contracts.spec.ts + e2e/feature-matrix.spec.ts"
+    na_tests: "feature-matrix.spec.ts::reactive CSRF failure is denied with recovery flash=>spring-mvc,quarkus-rest"
     cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO

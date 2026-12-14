@@ -78,3 +78,58 @@ export function normalizeCell(value) {
   const [client, transport] = cell.split('/');
   return `${client}/${transport}`;
 }
+
+// Tests a shared spec declares NOT APPLICABLE on a transport, parsed from the
+// scenario's `na_tests` field:
+//
+//   "feature-matrix.spec.ts::reactive CSRF failure is denied with recovery
+//    flash=>spring-mvc,quarkus-rest"
+//
+// Why this exists and why it is not a way to lower the gate:
+//
+// feature-matrix.spec.ts runs unmodified on every REST and Reactive base and
+// contains one transport-specific assertion -- the CSRF denial that the
+// Reactive Routes adapter filter owns (declared reactive-csrf-paths). On a
+// REST base that assertion cannot hold: the Spring demos run
+// InertiaCsrfConfigurer, so a token-less write is answered 403 by Spring
+// Security, never the 303 + recovery flash the test asserts, and the JAX-RS
+// path is owned by quarkus-rest-csrf (unit-covered in CsrfQuarkusTest). The
+// spec therefore calls test.skip() on those bases, which Playwright reports as
+// `skipped` -- and the reader counted that one documented skip as "this cell
+// has no proof", blocking 4 REST cells in 9 scenarios.
+//
+// The exemption is deliberately narrow and fail-closed: it names one exact
+// spec file + one exact test title + the transports, and it only ever removes
+// a report whose status is `skipped`. A `failed` or `passed` report is never
+// filtered, so the worst case is that an exemption is written for a test that
+// actually passes somewhere: the cell still counts it.
+export function parseNaTests(value) {
+  if (!value) return [];
+  return String(value)
+    .split(';')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const match = entry.match(/^(.+?)::(.+?)=>\s*(.+)$/);
+      if (!match) {
+        throw new Error(`invalid na_tests entry: ${entry}`);
+      }
+      return {
+        spec: path.basename(match[1].trim()).toLowerCase(),
+        title: match[2].trim().toLowerCase(),
+        transports: match[3].split(',').map((part) => part.trim()).filter(Boolean),
+      };
+    });
+}
+
+// Only a SKIPPED report can be excused; see the contract in parseNaTests.
+export function reportIsNotApplicable(report, transport, entries) {
+  if (report.status !== 'skipped') return false;
+  const file = path.basename(String(report.file ?? '')).toLowerCase();
+  const title = String(report.title ?? '').toLowerCase();
+  return entries.some((entry) => (
+    entry.transports.includes(transport)
+    && entry.spec === file
+    && entry.title === title
+  ));
+}
