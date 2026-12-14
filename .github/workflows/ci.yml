@@ -829,8 +829,24 @@ jobs:
           node-version: 24.21.0
 
       - name: Install Playwright
+        # ubuntu-26.04 runner images dropped the legacy font packages that
+        # `playwright install --with-deps` still asks apt for (fonts-unifont,
+        # xfonts-cyrillic, xfonts-scalable, ...), so the system-dependency step
+        # fails on some runners of the same matrix and succeeds on others.
+        # Retry with an apt cache purge first: a rerun may land on an image
+        # where those packages still exist, and a partial apt state must not
+        # decide the job.
         working-directory: e2e
-        run: npm ci && npx playwright install --with-deps chromium
+        run: |
+          for attempt in 1 2 3; do
+            sudo apt-get clean -qq 2>/dev/null || true
+            if npm ci && npx playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
 
       - name: Purge cached Node.js distributions
         # See examples job: a poisoned Node tarball in the Maven cache breaks
@@ -992,8 +1008,24 @@ jobs:
           cache: npm
 
       - name: Install Playwright
+        # ubuntu-26.04 runner images dropped the legacy font packages that
+        # `playwright install --with-deps` still asks apt for (fonts-unifont,
+        # xfonts-cyrillic, xfonts-scalable, ...), so the system-dependency step
+        # fails on some runners of the same matrix and succeeds on others.
+        # Retry with an apt cache purge first: a rerun may land on an image
+        # where those packages still exist, and a partial apt state must not
+        # decide the job.
         working-directory: e2e
-        run: npm ci && npx playwright install --with-deps chromium
+        run: |
+          for attempt in 1 2 3; do
+            sudo apt-get clean -qq 2>/dev/null || true
+            if npm ci && npx playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
 
       - name: Purge cached Node.js distributions
         # frontend-maven-plugin downloads Node into ~/.m2; a flaky download
