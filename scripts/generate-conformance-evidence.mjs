@@ -268,6 +268,31 @@ function artifactKey(report) {
   return null;
 }
 
+// Which cells a single report is evidence for.
+//
+// A producer entry is either a cell list (one run, credited to all of them) or
+// a per-report-file map. The map form exists because several legs run the same
+// spec twice and upload both reports into ONE artifact:
+//
+//   matrix-quarkus-pingcrm-react : /e2e-probe (JAX-RS) + /e2e-probe-rx (Reactive)
+//   ssr-e2e-*-quarkus            : default path + the /ssr-rx Reactive twin
+//
+// Crediting both files to both cells conflated the two transports and let a
+// documented "not applicable on this base" skip in the REST run poison the
+// reactive cell too (run 126: react/quarkus-reactive came out `skipped` while
+// its own reactive run was 16/16 green). A report only ever stands for the
+// transport whose route it actually drove.
+function cellsForReport(report) {
+  const key = artifactKey(report);
+  if (!key) return [];
+  const entry = cellMapping.cells?.[key];
+  if (!entry) return [];
+  if (Array.isArray(entry)) return entry;
+
+  const file = path.basename(String(report.sourcePath ?? report.source ?? '')).toLowerCase();
+  return entry[file] ?? [];
+}
+
 function reportMatchesScenario(report, scenario) {
   const title = `${report.title ?? ''} ${report.id ?? ''} ${report.file ?? ''}`.toLowerCase();
   if (title.includes(String(scenario.id).toLowerCase())) return true;
@@ -295,14 +320,13 @@ function reportCellStatus(reports) {
 function buildE2e() {
   const scenarios = readE2eSpecs(root).map((scenario) => {
     const cells = splitTransportList(scenario.cells).map(normalizeCell);
-    const reporters = new Map(Object.entries(cellMapping.cells ?? {}));
     const cellStatus = {};
 
     for (const cell of cells) {
       const matches = e2eReports.filter((report) => {
         const key = artifactKey(report);
         if (!key) return false;
-        const cellsForKey = reporters.get(key) ?? [];
+        const cellsForKey = cellsForReport(report);
         return cellsForKey.includes(cell) && reportMatchesScenario(report, scenario);
       });
 

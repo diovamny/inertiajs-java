@@ -57,12 +57,19 @@ export function readJUnitFile(file) {
   return tests;
 }
 
+// A cell's verdict comes from Playwright's OWN final verdict (test.status),
+// never from the per-attempt results array. A test that fails once and passes
+// on retry is reported by Playwright as `status: "flaky"` with `spec.ok: true`
+// and does NOT fail the job; reading attempts instead turned exactly that test
+// (inertia-contracts "infinite scroll appends pages ...", run 126, leg
+// `quarkus`) into 18 phantom `failed` cells — one green job, 9 scenarios x
+// 2 vue cells contradicted. `attempts` is kept so retries stay visible.
 function normalizePlaywrightStatus(statuses) {
   const values = statuses.map((status) => String(status).toLowerCase());
   if (values.some((status) => ['failed', 'timedout', 'interrupted', 'unexpected'].includes(status))) {
     return 'failed';
   }
-  if (values.some((status) => ['passed', 'expected'].includes(status))) return 'passed';
+  if (values.some((status) => ['passed', 'expected', 'flaky'].includes(status))) return 'passed';
   if (values.some((status) => ['skipped', 'conditional'].includes(status))) return 'skipped';
   return 'failed';
 }
@@ -86,8 +93,11 @@ function collectPlaywrightNode(node, tests, sourcePath, inheritedFile = '') {
     for (const spec of node.specs) {
       const specFile = String(spec.file ?? '') || file;
       for (const test of spec.tests ?? []) {
-        const statuses = (test.results ?? [])
-          .map((result) => result.status || test.status || 'unknown');
+        const attempts = (test.results ?? [])
+          .map((result) => result.status || 'unknown');
+        const final = String(test.status ?? '').toLowerCase()
+          || attempts[attempts.length - 1]
+          || 'unknown';
         tests.push({
           kind: 'playwright',
           source: path.basename(sourcePath),
@@ -95,8 +105,11 @@ function collectPlaywrightNode(node, tests, sourcePath, inheritedFile = '') {
           id: String(spec.id ?? ''),
           title: String(spec.title ?? ''),
           file: specFile,
-          statuses,
-          status: normalizePlaywrightStatus(statuses),
+          // Retries are not failures: Playwright's own verdict decides.
+          statuses: [final],
+          attempts,
+          flaky: final === 'flaky',
+          status: normalizePlaywrightStatus([final]),
         });
       }
     }
