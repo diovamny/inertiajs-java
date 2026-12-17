@@ -114,7 +114,11 @@ class InertiaSpringSecurityTest {
 
         mockMvc.perform(get("/secure").session(session).header("X-Inertia", "true"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.props.error").value("La página expiró. Vuelve a intentarlo."));
+            // H03: a CSRF flash message is delivered once in page.flash and is
+            // never mirrored into page.props (the client clears flash from
+            // history, so a props copy could reappear on Back/Forward).
+            .andExpect(jsonPath("$.flash.error").value("La página expiró. Vuelve a intentarlo."))
+            .andExpect(jsonPath("$.props.error").doesNotExist());
     }
 
     @Test

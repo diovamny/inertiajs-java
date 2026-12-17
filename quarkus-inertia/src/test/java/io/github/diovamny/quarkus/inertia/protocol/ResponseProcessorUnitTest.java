@@ -61,6 +61,12 @@ class ResponseProcessorUnitTest {
         when(currentVertxRequest.getCurrent()).thenReturn(routingContext);
         lenient().when(routingContext.request()).thenReturn(request);
         lenient().when(request.method()).thenReturn(HttpMethod.GET);
+        // H06: the conflict target is composed from the resolved public origin
+        // plus the original request URL, so the request must expose them.
+        lenient().when(request.scheme()).thenReturn("http");
+        lenient().when(request.authority())
+            .thenReturn(io.vertx.core.net.HostAndPort.create("localhost", 80));
+        lenient().when(request.uri()).thenReturn("/users");
 
         processor = new ResponseProcessor(htmlRenderer, jsonProcessor, currentVertxRequest,
             versionProvider, reactiveWriter,
@@ -89,7 +95,10 @@ class ResponseProcessorUnitTest {
         when(request.getHeader("X-Inertia-Version")).thenReturn("stale");
         var response = processor.processSync(page);
         assertThat(response.getStatus()).isEqualTo(409);
-        assertThat(response.getHeaderString("X-Inertia-Location")).isEqualTo("/users");
+        // H06: an absolute public URL (origin + original path, port included) so a
+        // stale client is told which origin to navigate to.
+        assertThat(response.getHeaderString("X-Inertia-Location"))
+            .isEqualTo("http://localhost:80/users");
     }
 
     @Test

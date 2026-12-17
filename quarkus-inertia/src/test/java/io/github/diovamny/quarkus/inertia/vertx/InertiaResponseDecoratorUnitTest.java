@@ -126,7 +126,9 @@ class InertiaResponseDecoratorUnitTest {
             // P1-4 filter order: empty-200 conversion first, then 302 -> 303.
             assertThat(result.status()).isEqualTo(303);
             assertThat(result.headers().get("Location")).contains("/users");
-            verify(flashStore).putAll(Map.of("message", "Saved"));
+            // H03: a snapshot drained for a bodyless response is restored (not
+            // re-written) so flash written afterwards is never clobbered.
+            verify(flashStore).restore(Map.of("message", "Saved"));
         });
     }
 
@@ -148,7 +150,8 @@ class InertiaResponseDecoratorUnitTest {
             var result = decorator.decorate(rc, Response.ok().build());
             assertThat(result.status()).isEqualTo(303);
             assertThat(result.headers().get("Location")).isEqualTo("/");
-            verify(flashStore).putAll(Map.of("message", "Saved"));
+            // H03: read, consume and restore are separated operations now.
+            verify(flashStore).restore(Map.of("message", "Saved"));
         });
     }
 }

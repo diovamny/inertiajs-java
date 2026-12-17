@@ -4,6 +4,17 @@
 
 ### Fixed
 
+- **Stale contract tests for H03/H06 (found by the first CI run of this
+  plan).** Six pre-existing tests still asserted the pre-change behaviour and
+  failed the `unit-and-quality` leg on both JDK legs: the two security adapters
+  expected a CSRF flash message mirrored into `page.props` instead of
+  `page.flash` (`InertiaSpringSecurityTest`,
+  `InertiaQuarkusSecurityTest`), `ResponseProcessorUnitTest` and
+  `ResponseProcessorCoverageUnitTest` expected a relative conflict URL and a
+  prefetch exemption that H06 removed (both now `409`, absolute
+  `X-Inertia-Location`), and `InertiaResponseDecoratorUnitTest` verified
+  `FlashStore.putAll` instead of the `restore` that H03 introduced. No product
+  behaviour changed; only the expectations were corrected.
 - **H01 — Spring response scope.** `InertiaFilter` only wraps and posts
   processes responses that carry an explicit Inertia (`X-Inertia`) or
   Precognition signal: conventional `POST`/`HEAD`/`OPTIONS`/`204`, downloads,

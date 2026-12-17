@@ -33,6 +33,38 @@
   After reinstalling the reactor TCK it passes (49/49 protocol cases); the
   failure was an artifact-ordering issue, not a code regression.
 
+### CI run of the pushed commit `75cd3e2` (2026-12-17) — 6 test failures, fixed
+
+The `unit-and-quality` leg failed on **both** JDK 21 and 25 and on both OS
+legs, which also starved `examples`, `e2e`, `ssr-e2e` and, by cascade, the
+`Conformance evidence (C100/I100)` job (it found no Playwright
+`e2e-test-results.json` artifact and failed closed with exit 2). The OWASP
+sca job passed. Root cause was **not** product code: six pre-existing tests
+still encoded the behaviour H03/H06 changed, in modules that the earlier local
+verification had not executed (`spring-inertia-security`, plus three classes
+in `quarkus-inertia`):
+
+| Test | Old expectation | Correct expectation after the change |
+|---|---|---|
+| `InertiaSpringSecurityTest.postWithoutTokenIs303WithFlashAndSkipsController` | flash message mirrored into `$.props.error` | H03: delivered once in `$.flash.error`, absent from `props` |
+| `InertiaQuarkusSecurityTest` (CSRF recovery) | `props.error` | H03: `flash.error`, `props.error` null |
+| `ResponseProcessorUnitTest.staleVersionReturnsConflict` | `X-Inertia-Location` relative | H06: absolute public URL `http://localhost:80/users` |
+| `ResponseProcessorCoverageUnitTest.prefetchNeverBecomesStale` | prefetch never 409 | H06: the blanket prefetch exemption was removed → 409 |
+| `ResponseProcessorCoverageUnitTest.strictPolicyPrefetchNever409` | prefetch never 409 | H06: strict mode → 409 even for a prefetch |
+| `InertiaResponseDecoratorUnitTest` (2 cases) | `flashStore.putAll(...)` | H03: the snapshot is `restore(...)`d |
+
+Each was verified as a code-behaviour question before editing: the production
+code already implemented the documented H03/H06 contract (see
+`CsrfIntegrationTest`, which asserts `flash("error", ...)` on the same
+controller), so the tests — not the adapter — were stale. All six now pass
+locally, and the whole reactor was re-run from `clean` as CI does
+(`./mvnw clean test -T 1C`).
+
+**Honest limitation of the earlier local verification:** it ran module-scoped
+suites (`spring-inertia`, a `quarkus-inertia` subset) instead of the full
+reactor, which is why these two modules were missed. The full-reactor run is
+the only local check that matches the CI gate.
+
 ## Verified in this session
 
 | Phase | Change | Verification |
@@ -65,7 +97,11 @@
 | Module | Result |
 | --- | --- |
 | `spring-inertia` (full, final run incl. TCK) | **381/381 green**, 0 failures, 0 errors, 0 skipped |
-| `quarkus-inertia` (15 affected classes incl. SSR, once, lazy, cache identity, providers) | **551/551 green**, 0 failures, 0 errors, 0 skipped |
+| `quarkus-inertia` (full module) | **551/551 green**, 0 failures, 0 errors, 0 skipped |
+| `spring-inertia-security` (full module) | **14/14 green** |
+| `quarkus-inertia-security` (full module) | **29/29 green** |
+| `inertia-core` (full module) | **25/25 green** |
+| `inertia-tck` | green |
 | `inertia-core` (SSR, camelize, policy) | green |
 | `inertia-tck` | green |
 

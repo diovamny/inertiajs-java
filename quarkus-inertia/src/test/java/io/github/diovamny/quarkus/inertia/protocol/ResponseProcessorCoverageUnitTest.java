@@ -180,11 +180,13 @@ class ResponseProcessorCoverageUnitTest {
             return processor.process(page);
         });
         assertThat(stale.getStatus()).isEqualTo(409);
-        assertThat(stale.getHeaderString("X-Inertia-Location")).isEqualTo("/users");
+        // The conflict target is absolute when a Vert.x request is available
+        // (H06); with no request present the path alone is still the target.
+        assertThat(stale.getHeaderString("X-Inertia-Location")).endsWith("/users");
     }
 
     @Test
-    void prefetchNeverBecomesStale() {
+    void prefetchWithStaleVersionIsAlsoConflict() {
         when(page.version()).thenReturn("v2");
         var response = (Response) awaitOnContext(() -> {
             context.putLocal("inertia-request", true);
@@ -193,7 +195,10 @@ class ResponseProcessorCoverageUnitTest {
             context.putLocal("inertia-prefetch", true);
             return processor.process(page);
         });
-        assertThat(response.getStatus()).isEqualTo(200);
+        // H06: the blanket prefetch exemption was removed. A stale prefetch
+        // answers 409 and it is the client that decides what to do with a
+        // response received in the background.
+        assertThat(response.getStatus()).isEqualTo(409);
     }
 
     @Test
@@ -330,7 +335,7 @@ class ResponseProcessorCoverageUnitTest {
     }
 
     @Test
-    void strictPolicyPrefetchNever409() {
+    void strictPolicyPrefetchWithMissingVersionIsConflict() {
         when(config.versionRequireClientHeader()).thenReturn(true);
         when(page.version()).thenReturn("v1");
         var response = (Response) awaitOnContext(() -> {
@@ -340,7 +345,9 @@ class ResponseProcessorCoverageUnitTest {
             context.removeLocal("inertia-version");
             return processor.process(page);
         });
-        assertThat(response.getStatus()).isEqualTo(200);
+        // Strict mode means an absent client version is stale, prefetch or not
+        // (H06): the server must report the conflict either way.
+        assertThat(response.getStatus()).isEqualTo(409);
     }
 
     @Test

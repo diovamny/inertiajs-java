@@ -161,7 +161,8 @@ class InertiaQuarkusSecurityTest {
             .when().get("/sec/secure")
             .then()
                 .statusCode(200)
-                .body("props.error", equalTo("La página expiró. Vuelve a intentarlo."));
+                .body("flash.error", equalTo("La página expiró. Vuelve a intentarlo."))
+                .body("props.error", equalTo(null));
     }
 
     @Test
