@@ -116,9 +116,20 @@ public class InertiaProperties {
     /**
      * Whether an Inertia request that omits or sends an empty
      * {@code X-Inertia-Version} is treated as stale ({@code 409}). Default
-     * {@code false}: absent/blank means "not reported" and is not a mismatch.
+     * {@code false} (compatible mode for legacy applications): absent/blank
+     * means "not reported" and is not a mismatch. Opt in for the strict
+     * parity mode proposed by the protocol review.
      */
     private boolean versionRequireClientHeader = false;
+
+    /**
+     * Public origin used to build the absolute {@code X-Inertia-Location}
+     * of a version conflict, e.g. {@code https://app.example.com}. Empty
+     * (default) resolves it from the request, which already reflects the
+     * trusted-proxy configuration of Spring Boot
+     * ({@code server.forward-headers-strategy}).
+     */
+    private String serverOrigin;
 
     /** Whether the client must encrypt history state. */
     private boolean encryptHistory = false;
@@ -382,6 +393,12 @@ public class InertiaProperties {
     /** Additional session keys that must be flashed with every page. */
     private List<String> flashKeys = List.of();
 
+    /**
+     * Legacy compatibility: also mirror flashed messages into page props.
+     * Off by default; messages belong in {@code page.flash} (H03).
+     */
+    private boolean flashMirrorProps = false;
+
     /** Whether validation errors are always injected into the props. */
     private boolean alwaysIncludeErrors = true;
 
@@ -600,6 +617,14 @@ public class InertiaProperties {
         this.versionCustom = versionCustom;
     }
 
+    public String getServerOrigin() {
+        return serverOrigin;
+    }
+
+    public void setServerOrigin(String serverOrigin) {
+        this.serverOrigin = serverOrigin;
+    }
+
     public boolean isVersionRequireClientHeader() {
         return versionRequireClientHeader;
     }
@@ -717,6 +742,14 @@ public class InertiaProperties {
 
     public void setFlashKeys(List<String> flashKeys) {
         this.flashKeys = flashKeys;
+    }
+
+    public boolean isFlashMirrorProps() {
+        return flashMirrorProps;
+    }
+
+    public void setFlashMirrorProps(boolean flashMirrorProps) {
+        this.flashMirrorProps = flashMirrorProps;
     }
 
     public boolean isAlwaysIncludeErrors() {

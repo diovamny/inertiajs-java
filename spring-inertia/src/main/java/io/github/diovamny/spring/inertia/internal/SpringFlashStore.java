@@ -72,6 +72,12 @@ public class SpringFlashStore implements FlashStore {
         return !values(session).isEmpty();
     }
 
+    @Override
+    public Map<String, Object> peek() {
+        var session = session();
+        return session == null ? Map.of() : new LinkedHashMap<>(values(session));
+    }
+
     private HttpSession session() {
         var attrs = RequestContextHolder.getRequestAttributes();
         if (attrs instanceof ServletRequestAttributes servlet) {

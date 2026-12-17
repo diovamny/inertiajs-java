@@ -227,6 +227,18 @@ public interface InertiaConfig {
     boolean versionRequireClientHeader();
 
     /**
+     * Public origin used to build the absolute {@code X-Inertia-Location}
+     * of a version conflict, e.g. {@code https://app.example.com}.
+     * Empty (default) resolves it from the request, which already reflects
+     * the trusted-proxy configuration of Vert.x
+     * ({@code X-Forwarded-*} when {@code quarkus.http.proxy-handling} is set).
+     * <p>Property: {@code inertia.server-origin}.</p>
+     *
+     * @return the configured origin, empty to resolve it from the request
+     */
+    java.util.Optional<String> serverOrigin();
+
+    /**
      * Whether the client must encrypt its history state.
      * <p>Property: {@code inertia.encrypt-history}.</p>
      *
@@ -475,6 +487,16 @@ public interface InertiaConfig {
      * @return the flash keys, empty when not configured
      */
     java.util.Optional<java.util.List<String>> flashKeys();
+
+    /**
+     * Legacy compatibility: mirror flashed messages into {@code page.props}
+     * as well as {@code page.flash}. Off by default (H03).
+     * <p>Property: {@code inertia.flash-mirror-props}.</p>
+     *
+     * @return {@code true} to enable the legacy flat copy
+     */
+    @WithDefault("false")
+    boolean flashMirrorProps();
 
     /**
      * Whether the {@code errors} prop is always included in the page

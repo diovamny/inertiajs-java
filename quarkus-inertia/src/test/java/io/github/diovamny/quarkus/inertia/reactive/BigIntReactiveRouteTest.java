@@ -61,4 +61,40 @@ class BigIntReactiveRouteTest {
                 .body(not(containsString("$bigint")))
                 .body(not(containsString("preserveBigIntegers")));
     }
+
+    /**
+     * A02.1: the JSON visit and the initial HTML document must both deliver
+     * the exact digits across the JS-safe boundary, positive and negative,
+     * in lists, nested maps and wide values.
+     */
+    @Test
+    void boundariesCarryExactDigitsOnJsonVisitAndBootstrap() {
+        given()
+            .header("X-Inertia", "true").header("X-Inertia-Version", version())
+            .when().get("/bigint-reactive/boundaries")
+            .then()
+                .log().ifValidationFails()
+                .statusCode(200)
+                .body(containsString("\"$bigint\":\"9007199254740992\""))
+                .body(containsString("\"$bigint\":\"9007199254740993\""))
+                .body(containsString("\"$bigint\":\"-9007199254740992\""))
+                .body(containsString("\"$bigint\":\"-9007199254740993\""))
+                // Safe integers stay plain numbers.
+                .body(containsString("\"maxSafe\":9007199254740991"))
+                .body(containsString("\"safe\":42"))
+                .body(containsString("\"preserveBigIntegers\":true"))
+                // No rounded plain form of the wrapped values leaks through.
+                .body(not(containsString(":9007199254740992")))
+                .body(not(containsString(":9007199254740993")));
+
+        // The browser bootstrap embeds the same digits (A02.1, initial load).
+        given()
+            .when().get("/bigint-reactive/boundaries")
+            .then()
+                .log().ifValidationFails()
+                .statusCode(200)
+                .body(containsString("\"$bigint\":\"9007199254740992\""))
+                .body(containsString("\"$bigint\":\"9007199254740993\""))
+                .body(containsString("\"maxSafe\":9007199254740991"));
+    }
 }

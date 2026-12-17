@@ -54,10 +54,13 @@ class VersionRequireClientHeaderSpringIntegrationTest {
     }
 
     @Test
-    void prefetchNever409() throws Exception {
+    void stalePrefetchIsAlso409AndClientDecides() throws Exception {
+        // H06: the blanket prefetch exemption was removed. A stale prefetch
+        // answers 409 and the client decides what to do with a response it
+        // received in the background (it keeps the active page).
         mockMvc.perform(get("/optional")
                 .header("X-Inertia", "true")
                 .header("Purpose", "prefetch"))
-            .andExpect(status().isOk());
+            .andExpect(status().isConflict());
     }
 }

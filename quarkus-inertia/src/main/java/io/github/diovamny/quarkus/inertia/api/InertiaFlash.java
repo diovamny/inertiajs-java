@@ -44,4 +44,13 @@ public interface InertiaFlash {
      * @return the flashed value or {@code defaultValue}
      */
     Object pullFlash(String key, Object defaultValue);
+
+    /**
+     * Remove one or several pending flash values without consuming the others
+     * and without touching validation errors, which live in
+     * {@code page.props.errors} rather than in the flash store.
+     *
+     * @param keys the flash keys to remove
+     */
+    void forgetFlashed(String... keys);
 }

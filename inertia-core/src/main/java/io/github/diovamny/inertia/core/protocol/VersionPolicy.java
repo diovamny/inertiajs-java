@@ -3,11 +3,13 @@ package io.github.diovamny.inertia.core.protocol;
 /**
  * Asset-version staleness decision (protocol: asset versioning).
  *
- * <p>A mismatch on a {@code GET} Inertia request (that is not a prefetch)
- * produces {@code 409} with the current version, so the client reloads fresh
- * assets. Non-{@code GET} requests never 409 (the follow-up {@code GET}
- * redirect still may). Missing versions on either side mean "untracked",
- * never stale.</p>
+ * <p>A mismatch on a {@code GET} Inertia request (including prefetches and
+ * background polls) produces {@code 409} with the current version, so the
+ * client reloads fresh assets. A response received in the background is the
+ * client's decision to make: it keeps the active page and the next navigation
+ * obtains current resources. Non-{@code GET} requests never 409 (the
+ * follow-up {@code GET} redirect still may). Missing versions on either side
+ * mean "untracked", never stale.</p>
  */
 public final class VersionPolicy {
 
@@ -17,39 +19,21 @@ public final class VersionPolicy {
     /**
      * Whether the request carries a stale asset version.
      *
-     * @param method the HTTP method, case-insensitive ({@code GET} expected)
-     * @param clientVersion the {@code X-Inertia-Version} value, if any
-     * @param serverVersion the current asset version, if any
-     * @param prefetch whether this is a prefetch visit (never stale)
-     * @return {@code true} when the server must answer {@code 409}
-     */
-    public static boolean isStale(String method, String clientVersion, String serverVersion,
-            boolean prefetch) {
-        return isStale(method, clientVersion, serverVersion, prefetch, false);
-    }
-
-    /**
-     * Whether the request carries a stale asset version, with an explicit
-     * policy for an omitted client version header.
-     *
-     * <p>By default an absent or blank {@code X-Inertia-Version} means "not
-     * reported" and is never stale. When {@code requireClientHeader} is
-     * {@code true}, a GET Inertia request against a server that has a version
-     * is stale when the header is absent or blank, so the client is sent to a
-     * document load. A non-blank client version is compared normally.</p>
+     * <p>Every GET Inertia request is subject to the comparison, including
+     * prefetches and background polls: a stale prefetch answers {@code 409}
+     * and the client decides what to do with a response received in the
+     * background (it keeps the active page and the next navigation reloads
+     * fresh assets). Non-{@code GET} requests never 409; the follow-up GET
+     * redirect still may.</p>
      *
      * @param method the HTTP method, case-insensitive ({@code GET} expected)
      * @param clientVersion the {@code X-Inertia-Version} value, if any
      * @param serverVersion the current asset version, if any
-     * @param prefetch whether this is a prefetch visit (never stale)
      * @param requireClientHeader whether an absent/blank client version is stale
      * @return {@code true} when the server must answer {@code 409}
      */
     public static boolean isStale(String method, String clientVersion, String serverVersion,
-            boolean prefetch, boolean requireClientHeader) {
-        if (prefetch) {
-            return false;
-        }
+            boolean requireClientHeader) {
         if (method == null || !"GET".equalsIgnoreCase(method)) {
             return false;
         }

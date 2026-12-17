@@ -64,9 +64,17 @@ v3 clients only; no legacy v1/v2 mode, no `2.x` support row.
   applyMergePlan, scroll}` in both call orders, and client merge preserving
   omitted keys. 
 - Live channel updates still require an **application-owned broker + publisher**
-  (Pusher/Soketi/Reverb/custom compatible broker, etc.). No built-in WebSocket
-  server, no required Redis/Pusher/Kafka, no `A-07`, no real-broker E2E claim;
-  `docs/release-gates.yml` keeps `live_props_broker_e2e_claim: false`. Channel
+  (Pusher/Soketi/Reverb/custom compatible broker, etc.). `inertia-core` ships
+  the typed contract for that job — `LivePropEvent` (channel, event,
+  JSON-compatible payload, `exceptSocketId`), `LivePropPublisher`,
+  `LivePropSubscriber` and `LivePropAuthorizer` — plus a dependency-free
+  reference publisher (`LocalLivePropPublisher`, in-JVM multicast with
+  channel filtering, per-connection authorization, `X-Socket-Id` exclusion
+  and unsubscribe-on-unmount), but it still ships **no WebSocket server** and
+  requires no Redis/Pusher/Kafka. `A-07`, real-broker E2E claim remains off:
+  `docs/release-gates.yml` keeps `live_props_broker_e2e_claim: false` and the
+  browser proof stays a clearly labelled `BroadcastChannel` simulation
+  (`e2e/live-props-broker.spec.ts`). Channel
   authentication/authorization, tenant isolation, secrets, `toOthers`,
   `socketId`, payload design remain application responsibility. A pushed
   event without `props` triggers reload under application authorization; it is

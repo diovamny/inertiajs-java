@@ -17,7 +17,8 @@ each property.
 | `inertia.ssr-read-timeout` | `10s` | ✅ | ✅ | SSR HTTP read timeout. |
 | `inertia.version-strategy` | `sha256` | ✅ | ✅ | Asset version: `sha256`, `vite-manifest`, or fixed via `version-custom`. Precedence: `version-custom` > `vite-manifest` > `sha256` > fallback. |
 | `inertia.version-custom` | _(unset)_ | ✅ | ✅ | Fixed version string; wins over the strategy when set. |
-| `inertia.version-require-client-header` | `false` | ✅ | ✅ | Opt-in strict asset-version policy. `false` (default): an absent or blank `X-Inertia-Version` means "not reported" and never triggers a mismatch on its own. `true`: a GET Inertia request against a server that has a version is treated as stale when the header is absent or blank, so the client is sent to a full document load (`409 + X-Inertia-Location`). Prefetch requests and non-GET requests never 409. Changing the default to `true` is a *planned future* change for `1.0.0`, not behavior already decided upstream. |
+| `inertia.version-require-client-header` | `false` | ✅ | ✅ | Opt-in strict asset-version policy. `false` (default, compatible mode): an absent or blank `X-Inertia-Version` means "not reported" and never triggers a mismatch on its own. `true` (strict mode): a GET Inertia request against a server that has a version is treated as stale when the header is absent or blank, so the client is sent to a full document load (`409 + X-Inertia-Location`). A non-GET request never answers `409`; the follow-up GET compares again. |
+| `inertia.server-origin` | _(unset)_ | ✅ | ✅ | Public origin used to build the absolute `X-Inertia-Location` of a version conflict, e.g. `https://app.example.com`. Empty (default) resolves it from the request, which already reflects the trusted-proxy configuration of the framework (Spring Boot `server.forward-headers-strategy`, Quarkus `X-Forwarded-*`). |
 | `inertia.encrypt-history` | `false` | ✅ | ✅ | The client must encrypt history state. |
 | `inertia.clear-history` | `false` | ✅ | ✅ | Ask the client to clear history state on the next visit. |
 | `inertia.camelize-props` | `false` | ✅ | ✅ | Convert snake_case prop keys to camelCase (`first_name` → `firstName`). |
@@ -29,7 +30,8 @@ each property.
 | `inertia.csrf-enabled` | `true` | ✅ | ✅ | XSRF-TOKEN cookie synchronization. Invalid Inertia visits fail with `303` + `Location` + flash on all transports. |
 | `inertia.security.non-inertia-csrf-action` | `pass-through` | ✅ | ✅ | Non-Inertia state-changing requests pass through on all transports; `reject-419` is an opt-in for Quarkus reactive pre-handlers. |
 | `inertia.root-view` | _(unset)_ | ✅ | ✅ | Explicit view name for the root view; defaults to `root-template`. |
-| `inertia.flash-keys` | _(empty)_ | ✅ | ✅ | Comma-separated session keys flashed with every page. |
+| `inertia.flash-keys` | _(empty)_ | ✅ | ✅ | Comma-separated session keys flashed with every page. Validation `errors` are always projected (they are never dropped by this allowlist). |
+| `inertia.flash-mirror-props` | `false` | ✅ | ✅ | Legacy compatibility: also mirror flashed messages into `page.props`. Messages are otherwise delivered only in `page.flash` and validation errors only in `page.props.errors`. |
 | `inertia.session.enabled` | `true` | ➖ | ✅ | Quarkus only: auto-register a Vert.x `SessionHandler` for flash and session-based CSRF. Set `false` (WARN at startup) when the application registers its own `SessionHandler`. Spring requires nothing: the HTTP session is available out of the box. |
 | `inertia.always-include-errors` | `true` | ✅ | ✅ | Always inject validation `errors` into props (Laravel-compatible). |
 | `inertia.validation.all-errors` | `false` | ✅ | ✅ | Multi-message errors: `false` = legacy `Map<field,message>`; `true` = `Map<field,List<message>>` ordered arrays (Inertia `withAllErrors` parity) in flash, bags and Precognition 422. Explicit `withValidationErrors`/`withErrorMessages` always emit arrays. |

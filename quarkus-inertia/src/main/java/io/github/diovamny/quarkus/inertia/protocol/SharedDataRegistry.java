@@ -160,7 +160,9 @@ public class SharedDataRegistry {
         var current = getCurrent();
         var result = new HashMap<>(current.data);
         result.putAll(current.flashData);
-        return Map.copyOf(result);
+        // H02.2: prop values may legitimately be null. Map.copyOf rejects
+        // nulls, so return a null-tolerant defensive copy.
+        return java.util.Collections.unmodifiableMap(result);
     }
 
     public Map<String, Object> drainFlash() {

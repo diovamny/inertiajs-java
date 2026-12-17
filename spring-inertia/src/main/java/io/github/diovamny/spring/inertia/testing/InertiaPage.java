@@ -145,6 +145,31 @@ public final class InertiaPage {
     }
 
     /**
+     * Parse the page payload embedded in the bootstrap HTML of an initial
+     * document, so an HTML visit can be asserted exactly like its JSON twin
+     * (A04.2).
+     *
+     * @param html the full HTML document (or fragment)
+     * @return the parsed page
+     * @throws IllegalArgumentException when no v3 bootstrap script tag exists
+     */
+    public static InertiaPage fromHtml(String html) {
+        return fromHtml(html, DEFAULT);
+    }
+
+    /**
+     * Parse the page payload embedded in the bootstrap HTML using a custom
+     * mapper.
+     *
+     * @param html   the full HTML document (or fragment)
+     * @param mapper the mapper to use
+     * @return the parsed page
+     */
+    public static InertiaPage fromHtml(String html, ObjectMapper mapper) {
+        return fromJson(io.github.diovamny.inertia.core.testing.HtmlBootstrap.pageJson(html), mapper);
+    }
+
+    /**
      * Parse a page payload with a custom mapper.
      *
      * @param json   the JSON document
@@ -217,6 +242,86 @@ public final class InertiaPage {
         } catch (Exception e) {
             throw new IllegalArgumentException("Invalid Inertia page JSON: " + json, e);
         }
+    }
+
+    /**
+     * Seed one shared prop into a request-scoped registry before rendering the
+     * page under test (A04). Convenience delegate to
+     * {@link InertiaTestData#withSharedData(io.github.diovamny.spring.inertia.protocol.SharedDataRegistry, String, Object)}.
+     *
+     * @param registry the registry used by the controller under test
+     * @param key      the prop name
+     * @param value    the prop value (may be {@code null})
+     * @return the same registry, for chaining
+     */
+    public static io.github.diovamny.spring.inertia.protocol.SharedDataRegistry withSharedData(
+            io.github.diovamny.spring.inertia.protocol.SharedDataRegistry registry, String key, Object value) {
+        return InertiaTestData.withSharedData(registry, key, value);
+    }
+
+    /**
+     * Seed several shared props into a request-scoped registry before rendering
+     * the page under test (A04). Convenience delegate to
+     * {@link InertiaTestData#withSharedData(io.github.diovamny.spring.inertia.protocol.SharedDataRegistry, Map)}.
+     *
+     * @param registry the registry used by the controller under test
+     * @param values   the entries to share (a {@code null} map is a no-op)
+     * @return the same registry, for chaining
+     */
+    public static io.github.diovamny.spring.inertia.protocol.SharedDataRegistry withSharedData(
+            io.github.diovamny.spring.inertia.protocol.SharedDataRegistry registry, Map<String, Object> values) {
+        return InertiaTestData.withSharedData(registry, values);
+    }
+
+    /**
+     * Create an InertiaPage from a Spring MVC test MvcResult.
+     *
+     * @param result the test result
+     * @return parsed InertiaPage
+     */
+    public InertiaPage assertBigIntProp(String key, Number expected) {
+        return assertBigIntProp(key, String.valueOf(expected));
+    }
+
+    /**
+     * Assert a prop is the {@code {"$bigint":"..."}} marker carrying exactly
+     * the expected digits, so no precision is lost on the way to the client
+     * (A04.3). A plain number, an absent key or a mismatched marker all fail.
+     *
+     * @param key     the prop path
+     * @param digits  the expected decimal digits, e.g. {@code "9007199254740993"}
+     * @return this page for chaining
+     */
+    public InertiaPage assertBigIntProp(String key, String digits) {
+        var actual = io.github.diovamny.inertia.core.testing.PropPaths.navigate(props(), key);
+        var actualDigits = io.github.diovamny.inertia.core.testing.PropPaths.bigIntDigits(actual);
+        if (actualDigits == null) {
+            throw new AssertionError("Expected prop [" + key + "] to be a $bigint marker, but was: "
+                + actual);
+        }
+        if (!actualDigits.equals(digits)) {
+            throw new AssertionError("Expected prop [" + key + "] to carry $bigint digits ["
+                + digits + "], but was [" + actualDigits + "]");
+        }
+        return this;
+    }
+
+    /**
+     * Assert a prop is present and explicitly {@code null} (distinct from
+     * absent, where {@link #assertNoProp} is the right assertion).
+     *
+     * @param key the prop path
+     * @return this page for chaining
+     */
+    public InertiaPage assertPropIsNull(String key) {
+        if (!io.github.diovamny.inertia.core.testing.PropPaths.contains(props(), key)) {
+            throw new AssertionError("Expected prop [" + key + "] to be present and null, but it is absent");
+        }
+        var actual = io.github.diovamny.inertia.core.testing.PropPaths.navigate(props(), key);
+        if (actual != null) {
+            throw new AssertionError("Expected prop [" + key + "] to be null, but was: " + actual);
+        }
+        return this;
     }
 
     /**

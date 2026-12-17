@@ -33,11 +33,12 @@ public record RenderContext(
         if (!isPartial) {
             return true;
         }
-        if (partialExcept != null && partialExcept.contains(prop)) {
+        if (partialExcept != null && io.github.diovamny.inertia.core.protocol.PartialFilter.isExcluded(prop, partialExcept)) {
             return false;
         }
         if (partialData != null && !partialData.isEmpty()) {
-            return partialData.contains(prop);
+            // H09: a nested path selects its root (`auth.user` => `auth`).
+            return io.github.diovamny.inertia.core.protocol.PartialFilter.isSelected(prop, partialData);
         }
         return true;
     }

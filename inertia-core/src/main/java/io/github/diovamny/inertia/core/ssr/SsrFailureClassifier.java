@@ -26,6 +26,24 @@ public final class SsrFailureClassifier {
     }
 
     /**
+     * A failure carrying a non-2xx HTTP status answered by the sidecar, so
+     * the transport layer can classify it as {@code error-status} instead of
+     * {@code unknown} (A03: both adapters must produce the same outcome).
+     */
+    public static final class SsrStatusException extends RuntimeException {
+        private final int status;
+
+        public SsrStatusException(int status) {
+            super("SSR server responded with " + status);
+            this.status = status;
+        }
+
+        public int status() {
+            return status;
+        }
+    }
+
+    /**
      * A classified SSR failure.
      *
      * @param type machine-readable failure type
@@ -55,6 +73,9 @@ public final class SsrFailureClassifier {
                     || current instanceof java.net.NoRouteToHostException) {
                 return new SsrFailure("unreachable",
                     "SSR sidecar is not reachable at the configured inertia.ssr-url; start it or disable inertia.ssr-enabled");
+            }
+            if (current instanceof SsrStatusException status) {
+                return classifyHttpStatus(status.status());
             }
             current = current.getCause();
         }

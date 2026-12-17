@@ -131,4 +131,39 @@ class HtmlRendererUnitTest {
         when(config.ssrCacheEnabled()).thenReturn(false);
         assertThat(renderer.ssrCacheTtlMillis()).isNull();
     }
+
+    /**
+     * A03.3: the identity context is part of the SSR cache key. Two different
+     * sessions racing over the same page JSON must not share a fragment.
+     */
+    @Test
+    void identityContextChangesTheCacheKey() {
+        assertThat(io.github.diovamny.inertia.core.ssr.SsrResponseCache
+            .key("{\"component\":\"Home\"}", "s-a"))
+            .isNotEqualTo(io.github.diovamny.inertia.core.ssr.SsrResponseCache
+                .key("{\"component\":\"Home\"}", "s-b"));
+        assertThat(SsrCachePolicy.NO_CACHE).isEqualTo("\u0000NO_CACHE");
+    }
+
+    /**
+     * A03.3: a response flagged {@link SsrCachePolicy#NO_CACHE} is neither
+     * stored nor read back, so the sidecar is asked again every time.
+     */
+    @Test
+    void noCacheSentinelBypassesTheCache() throws Exception {
+        when(ssrHandler.isSsrEnabled()).thenReturn(true);
+        var ssr = new JsonObject().put("body", "<div id=\"app\" data-server-rendered=\"true\">SSR</div>");
+        when(ssrHandler.render(any(JsonObject.class))).thenReturn(Uni.createFrom().item(ssr));
+
+        var policy = mock(SsrCachePolicy.class);
+        lenient().when(policy.ttlMillis()).thenReturn(60_000L);
+        lenient().when(policy.identityContext()).thenReturn(SsrCachePolicy.NO_CACHE);
+        set("ssrCachePolicy", policy);
+
+        renderer.renderSync(page, "{\"component\":\"Users\"}");
+        renderer.renderSync(page, "{\"component\":\"Users\"}");
+
+        org.mockito.Mockito.verify(ssrHandler, org.mockito.Mockito.times(2))
+            .render(any(JsonObject.class));
+    }
 }

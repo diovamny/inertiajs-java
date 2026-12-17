@@ -302,6 +302,17 @@ public class InertiaAutoConfiguration {
         return new InertiaFilter(properties, inertiaFlashStore());
     }
 
+    /**
+     * A01: reference live-prop publisher. Applications register their own
+     * {@code LivePropPublisher} (Redis, Pusher, ...) to replace this in-JVM
+     * bus; the adapter never depends on either.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public io.github.diovamny.inertia.core.spi.LivePropPublisher livePropPublisher() {
+        return new io.github.diovamny.inertia.core.spi.local.LocalLivePropPublisher();
+    }
+
     @Bean
     @ConditionalOnMissingBean
     public InertiaInterceptor inertiaInterceptor(

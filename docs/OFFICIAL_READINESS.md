@@ -46,9 +46,13 @@
   `BroadcastProps`, real-broker E2E are not implemented in `0.0.8`; deferred
   unless separately implemented + verified; complete deferral to `0.0.9`
   otherwise.
-- **P2**: `forgetFlashed`, `InertiaPage.fromHtml`, `$bigint` testing DSL,
-  `withSharedData`, `version=""` new semantics, toolchain-only improvements;
-  only `version=""` currently tested behavior is documented, no new promise.
+- **P2 (partially delivered)**: `forgetFlashed(String...)` and
+  `InertiaPage.fromHtml(...)` are implemented on both adapters with
+  per-transport tests; `$bigint` assertions (`assertBigIntProp`,
+  `assertPropIsNull`) and a shared `PropPaths` helper back them. Still open:
+  `withSharedData` (shared-prop preparation in tests) and the `version=""`
+  new semantics, of which only the currently tested `version=""` behavior is
+  documented. Toolchain-only improvements remain out of scope.
 - Live Props broker ownership excluded: no built-in WebSocket server, no
   required Pusher/Soketi/Reverb/Redis/Kafka, no Laravel `Broadcast` /
   Rails Action Cable equivalent, no broker auth inside Java adapter.

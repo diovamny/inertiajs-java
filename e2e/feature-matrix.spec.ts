@@ -87,7 +87,13 @@ test.describe('Feature matrix (/e2e-probe)', () => {
       headers: { 'X-Inertia': 'true', 'X-Inertia-Version': 'stale-version-for-e2e' },
     });
     expect(response.status()).toBe(409);
-    expect(response.headers()['x-inertia-location']).toBe(PROBE);
+    // H06: the conflict is a navigation directive, so X-Inertia-Location is
+    // absolute (origin + prefix + original path). The expectation is built
+    // from the probe path under test, not from an environment constant.
+    const probePath = new URL(PROBE, 'http://placeholder.invalid').pathname;
+    const location = response.headers()['x-inertia-location'] ?? '';
+    expect(location).toMatch(/^https?:\/\/[^/]+/);
+    expect(new URL(location, 'http://placeholder.invalid').pathname).toBe(probePath);
   });
 
   test('deferred prop is excluded from the initial page with metadata', async ({

@@ -201,6 +201,11 @@ public class HtmlRenderer {
      * Resolve the SSR result for a page: empty when SSR is disabled, excluded
      * or the sidecar fails (CSR fallback, counted in metrics).
      *
+     * <p>The cache key is the page JSON plus the identity context of the
+     * current request (A03.3), so two sessions, users or locales never share a
+     * personalized SSR fragment. A response that cannot be isolated declares
+     * {@link SsrCachePolicy#NO_CACHE} and simply skips the cache.</p>
+     *
      * @param page the page object
      * @param rawJson the serialized page JSON (SSR cache key)
      * @return the SSR result, or empty for client-side rendering
@@ -210,7 +215,10 @@ public class HtmlRenderer {
             return java.util.Optional.empty();
         }
         var ttlMillis = ssrCacheTtlMillis();
-        var cached = ttlMillis != null ? ssrCache.get(rawJson) : java.util.Optional
+        var identity = ssrCachePolicy != null ? ssrCachePolicy.identityContext() : "";
+        var cacheable = ttlMillis != null
+            && !SsrCachePolicy.NO_CACHE.equals(identity);
+        var cached = cacheable ? ssrCache.get(rawJson, identity) : java.util.Optional
             .<io.github.diovamny.inertia.core.ssr.SsrResponseCache.Entry>empty();
         if (cached.isPresent()) {
             var entry = cached.get();
@@ -219,8 +227,8 @@ public class HtmlRenderer {
         var ssr = ssrClient.render(page).orElse(null);
         if (ssr == null) {
             metrics.recordSsrFallback();
-        } else if (ttlMillis != null && ssr.body() != null) {
-            ssrCache.put(rawJson, ssr.body(), ssr.head(), ttlMillis,
+        } else if (cacheable && ssr.body() != null) {
+            ssrCache.put(rawJson, ssr.body(), ssr.head(), identity, ttlMillis,
                 java.util.concurrent.TimeUnit.MILLISECONDS);
         }
         return java.util.Optional.ofNullable(ssr);

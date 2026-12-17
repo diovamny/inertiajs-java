@@ -246,6 +246,27 @@ public final class InertiaTckRunner {
             errors.add("X-Inertia-Location: expected '" + expectedInertia + "' but was '"
                 + inertiaLocation + "'");
         }
+        // H06: the conflict target is absolute, so cases on a random test port
+        // assert the path/query suffix of the public origin instead.
+        var inertiaSuffix = expect.get("xInertiaLocationEndsWith");
+        if (inertiaSuffix != null
+                && (inertiaLocation == null
+                    || !inertiaLocation.endsWith(String.valueOf(inertiaSuffix)))) {
+            errors.add("X-Inertia-Location: expected to end with '" + inertiaSuffix
+                + "' but was '" + inertiaLocation + "'");
+        }
+        // A stale client must also be told which origin to navigate to; an
+        // absolute location therefore has to be a well-formed http(s) URL.
+        if (Boolean.TRUE.equals(expect.get("xInertiaLocationAbsolute"))
+                && !isAbsoluteHttpUrl(inertiaLocation)) {
+            errors.add("X-Inertia-Location: expected an absolute http(s) URL but was '"
+                + inertiaLocation + "'");
+        }
+    }
+
+    private static boolean isAbsoluteHttpUrl(String value) {
+        return value != null
+            && (value.startsWith("http://") || value.startsWith("https://"));
     }
 
     @SuppressWarnings("unchecked")

@@ -40,30 +40,34 @@ class MyInertiaTest {
 import io.github.diovamny.spring.inertia.testing.InertiaResultMatchers;
 
 result.andExpect(InertiaResultMatchers.inertia().component("Dashboard"))
-      .andExpect(InertiaResultMatchers.inertia().hasProp("user.name", "Alice"))
-      .andExpect(InertiaResultMatchers.inertia().propEquals("count", 42))
+      .andExpect(InertiaResultMatchers.inertia().prop("user.name", "Alice"))
+      .andExpect(InertiaResultMatchers.inertia().prop("count", 42))
       .andExpect(InertiaResultMatchers.inertia().url("/dashboard"))
-      .andExpect(InertiaResultMatchers.inertia().encryptHistory())
-      .andExpect(InertiaResultMatchers.inertia().clearHistory())
-      .andExpect(InertiaResultMatchers.inertia().preserveFragment())
-      .andExpect(InertiaResultMatchers.inertia().deferredProp("heavyData"))
-      .andExpect(InertiaResultMatchers.inertia().rescuedProps("user"));
+      .andExpect(InertiaResultMatchers.inertia().encryptHistory(true))
+      .andExpect(InertiaResultMatchers.inertia().clearHistory(false))
+      .andExpect(InertiaResultMatchers.inertia().preserveFragment(true))
+      .andExpect(InertiaResultMatchers.inertia().hasDeferredProps("heavyData"))
+      .andExpect(InertiaResultMatchers.inertia().hasRescuedProps("user"));
 ```
 
 | Matcher | Description |
 |---------|-------------|
 | `component(name)` | Asserts the rendered component name |
 | `url(path)` | Asserts the canonical URL |
-| `hasProp(key)` | Asserts a top-level prop key exists |
-| `hasProp(dotPath, value)` | Asserts a nested prop value using dot notation |
-| `hasProps(keys...)` | Asserts multiple prop keys exist |
-| `propEquals(key, value)` | Asserts prop equals a specific value |
-| `encryptHistory()` | Asserts `encryptHistory=true` |
-| `clearHistory()` | Asserts `clearHistory=true` |
-| `preserveFragment()` | Asserts `preserveFragment=true` |
-| `deferredProp(key)` | Asserts a prop is in the deferred group |
-| `rescuedProps(keys...)` | Asserts rescued props |
 | `version(v)` | Asserts the asset version string |
+| `hasProp(key)` | Asserts a prop key exists (also supports dot notation) |
+| `prop(key, value)` / `prop(dotPath, value)` | Asserts a prop value; overloads accept a Hamcrest `Matcher<?>` too |
+| `hasProps(keys...)` / `hasProps(map)` | Asserts multiple prop keys exist / values match |
+| `exactProps(map)` | Asserts the full props map |
+| `noProp(key)` / `missing(key)` | Asserts a prop key is absent |
+| `propCount(key, count)` | Asserts element count of a Collection, Map or Array prop |
+| `flash(key, value)` | Asserts a flash entry (also accepts a `Matcher<?>`) |
+| `hasDeferredProps(keys...)` / `hasDeferredGroup(group, keys...)` / `hasNoDeferredProps()` | Asserts deferred props / a specific group / none |
+| `hasMergeProps(keys...)` / `hasPrependProps(keys...)` / `hasDeepMergeProps(keys...)` / `hasMatchPropsOn(fields...)` | Asserts merge metadata |
+| `hasOnceProps(keys...)` / `hasNoOnceProps()` / `hasScrollProps(keys...)` / `hasRescuedProps(keys...)` | Asserts the remaining metadata sections |
+| `encryptHistory(bool)` / `clearHistory(bool)` / `preserveFragment(bool)` | Asserts the history flags (the boolean argument is required) |
+| `meta(key, value)` | Asserts a metadata entry |
+| `dump()` / `dump(key)` | Prints the payload (or one prop) for debugging |
 
 ### InertiaPage (Spring)
 
@@ -77,6 +81,9 @@ InertiaPage page = InertiaPage.from(mvcResult);
 page.assertComponent("Home")
     .assertProp("title", "Welcome")
     .assertPropExists("user")
+    .assertNoProp("secret")
+    .assertPropIsNull("deletedAt")
+    .assertBigIntProp("big", "9007199254740993")
     .assertUrl("/home")
     .assertEncryptHistory(false)
     .assertClearHistory(false)
@@ -86,27 +93,25 @@ page.assertComponent("Home")
 
 | Method | Description |
 |--------|-------------|
-| `from(mockMvc, url)` | Executes initial Inertia GET and returns page with reload capabilities |
-| `from(mockMvc, result)` | Wraps MvcResult and attaches MockMvc for reload capabilities |
-| `withClient(mockMvc)` | Attaches MockMvc to enable reload operations |
-| `reloadOnly(props...)` | Actively reloads requesting only specified props |
-| `reloadExcept(props...)` | Actively reloads excluding specified props |
-| `loadDeferredProps(group?, callback?)` | Actively reloads deferred props (all or by group) |
-| `assertComponent(name)` | Asserts component name (returns `this`) |
-| `assertUrl(url)` | Asserts URL (returns `this`) |
-| `assertProp(key, value)` | Asserts prop value, supports dot notation |
-| `assertPropExists(key)` | Asserts prop key is present |
-| `assertPropAbsent(key)` | Asserts prop key is absent |
-| `assertMissing(key)` | Alias for `assertNoProp` / `assertPropAbsent` (Laravel parity) |
-| `assertPropCount(key, count)` | Asserts element count of Collection, Map or Array prop |
-| `assertPropMap(key, callback)` | Validates nested Map props with consumer assertions |
-| `assertEncryptHistory(bool)` | Asserts encryptHistory flag |
-| `assertClearHistory(bool)` | Asserts clearHistory flag |
-| `assertPreserveFragment(bool)` | Asserts preserveFragment flag |
-| `assertRescuedProps(keys...)` | Asserts the rescued props set |
-| `dump()` | Prints full page JSON to stdout |
-| `getProps()` | Returns raw `Map<String, Object>` |
-| `getComponent()` | Returns component name string |
+| `fromJson(json)` / `fromJson(json, mapper)` | Parses a JSON page payload |
+| `fromHtml(html)` / `fromHtml(html, mapper)` | Parses the v3 bootstrap script of an initial HTML document (A04.2) |
+| `from(result)` | Wraps a MockMvc `MvcResult` |
+| `from(mockMvc, result)` / `from(mockMvc, url)` | Wraps a result / performs an initial `X-Inertia` GET, with reload support |
+| `withClient(mockMvc)` / `withExecutor(executor)` | Attaches the client used by active reloads |
+| `reloadOnly(props...)` / `reloadExcept(props...)` | Actively reloads requesting / excluding the given props |
+| `loadDeferredProps(group?, callback?)` | Actively reloads deferred props (all groups or one group) |
+| `component()` / `props()` / `url()` / `version()` | Getters (not `getComponent()` / `getProps()`) |
+| `prop(key)` / `hasProp(key)` / `flash(key)` | Reads one prop / checks presence / reads one flash value |
+| `assertComponent(name)` / `assertUrl(url)` / `assertVersion(v)` | Asserts the top-level fields (returns `this`) |
+| `assertProp(key, value)` / `where(path, value)` / `has(path, count)` / `missing(path)` | Asserts values and deep dot/index paths (Laravel `where`/`count`/`missing` parity) |
+| `assertPropExists(key)` / `assertNoProp(key)` / `assertMissing(key)` | Asserts presence / absence; `assertMissing` is an alias of `assertNoProp` (there is no `assertPropAbsent`) |
+| `assertPropIsNull(key)` / `assertBigIntProp(key, digitsOrNumber)` | Distinguishes an explicit `null` from an absent key and checks a `$bigint` marker without rounding (A04.3) |
+| `assertPropCount(key, count)` / `assertPropMap(key, callback)` / `assertHasProps(keys...)` / `assertHasProps(map)` / `assertHasExactProps(map)` / `dumpDiff(page)` | Collection/Map/Array counts, nested map assertions and diffs |
+| `assertDeferredProps(keys...)` / `assertDeferredPropsInGroup(group, keys...)` / `assertNoDeferredProps()` | Deferred metadata assertions |
+| `assertMergeProps` / `assertPrependProps` / `assertDeepMergeProps` / `assertMatchPropsOn` / `assertOnceProps` / `assertNoOnceProps` / `assertScrollProps` / `assertSharedProps` / `assertRescuedProps` / `assertMeta(key, value)` | The remaining metadata assertions |
+| `assertFlash(key, value)` / `assertEncryptHistory(bool)` / `assertClearHistory(bool)` / `assertPreserveFragment(bool)` | Flash and history assertions |
+| `withSharedData(registry, key, value)` / `withSharedData(registry, map)` | Seeds shared props into the request's `SharedDataRegistry` (A04) |
+| `dump()` / `dump(key)` | Prints the page (or one prop) to stdout |
 
 ### Spring Example Tests
 
@@ -157,56 +162,62 @@ class MyInertiaTest { }
 ```java
 import io.github.diovamny.quarkus.inertia.testing.InertiaPage;
 
-InertiaPage page = InertiaPage.from(
-    given()
-        .header("X-Inertia", "true")
-        .when().get("/dashboard")
-        .then().statusCode(200)
-        .extract().response()
-);
+String json = given()
+    .header("X-Inertia", "true")
+    .when().get("/dashboard")
+    .then().statusCode(200)
+    .extract().asString();
+
+InertiaPage page = InertiaPage.fromJson(json);
 
 page.assertComponent("Dashboard")
     .assertProp("user.name", "Alice")
     .assertPropExists("notifications")
+    .assertNoProp("secret")
+    .assertPropIsNull("deletedAt")
+    .assertBigIntProp("big", 9007199254740993L)
     .assertUrl("/dashboard")
     .assertEncryptHistory(false)
     .dump();
 ```
 
+There is no `from(Response)` overload: extract the body with `asString()` and
+parse it with `fromJson(...)` (or use `fromHtml(...)` for an initial HTML
+visit).
+
 | Method | Description |
 |--------|-------------|
-| `from(Response)` | Static factory, parses the Inertia JSON body |
+| `fromJson(json)` / `fromJson(json, mapper)` | Parses a JSON page payload (uses Jackson `ObjectMapper`) |
+| `fromHtml(html)` / `fromHtml(html, mapper)` | Parses the v3 bootstrap script of an initial HTML document (A04.2) |
+| `from(pageObject)` | Wraps an existing `PageObject` |
+| `toPageObject()` | Returns the wrapped `PageObject` |
 | `withExecutor(executor)` | Attaches an `InertiaReloadExecutor` for active reloads |
-| `reloadOnly(props...)` | Actively reloads requesting only specified props |
-| `reloadExcept(props...)` | Actively reloads excluding specified props |
+| `reloadOnly(props...)` / `reloadExcept(props...)` | Actively reloads requesting / excluding the given props |
 | `loadDeferredProps(group?, callback?)` | Actively reloads deferred props (all or by group) |
-| `assertComponent(name)` | Asserts component name (fluent) |
-| `assertUrl(url)` | Asserts URL field |
-| `assertProp(dotPath, value)` | Asserts prop value, supports dot notation |
-| `assertPropExists(key)` | Asserts prop key is present |
-| `assertNoProp(key)` / `assertMissing(key)` | Asserts prop key is absent |
-| `assertPropCount(key, count)` | Asserts element count of Collection, Map or Array prop |
-| `assertPropMap(key, callback)` | Validates nested Map props with consumer assertions |
-| `assertEncryptHistory(bool)` | Asserts encryptHistory flag |
-| `assertClearHistory(bool)` | Asserts clearHistory flag |
-| `assertPreserveFragment(bool)` | Asserts preserveFragment flag |
-| `assertDeferredProps(props...)` | Asserts deferred props exist |
-| `assertDeferredPropsInGroup(group, props...)` | Asserts deferred group membership |
-| `assertRescuedProps(keys...)` | Asserts rescued props set |
-| `dump()` | Prints full page JSON to stdout |
+| `component()` / `props()` / `url()` / `version()` | Getters (not `getComponent()` / `getProps()`) |
+| `prop(key)` / `hasProp(key)` / `flash(key)` | Reads one prop / checks presence / reads one flash value |
+| `assertComponent(name)` / `assertUrl(url)` / `assertVersion(v)` | Asserts the top-level fields (fluent) |
+| `assertProp(dotPath, value)` / `where(path, value)` / `has(path, count)` / `missing(path)` | Asserts values and deep dot/index paths |
+| `assertPropExists(key)` / `assertNoProp(key)` / `assertMissing(key)` | Asserts presence / absence (`assertMissing` is an alias) |
+| `assertPropIsNull(key)` / `assertBigIntProp(key, digitsOrNumber)` | Distinguishes an explicit `null` from an absent key and checks a `$bigint` marker without rounding (A04.3) |
+| `assertPropCount(key, count)` / `assertPropMap(key, callback)` / `assertHasProps(keys...)` / `assertHasProps(map)` / `assertHasExactProps(map)` / `dumpDiff(page)` | Collection/Map/Array counts, nested map assertions and diffs |
+| `assertDeferredProps(props...)` / `assertDeferredPropsInGroup(group, props...)` / `assertNoDeferredProps()` | Deferred metadata assertions |
+| `assertMergeProps` / `assertPrependProps` / `assertDeepMergeProps` / `assertMatchPropsOn` / `assertOnceProps` / `assertNoOnceProps` / `assertScrollProps` / `assertRescuedProps` / `assertMeta(key, value)` | The remaining metadata assertions |
+| `assertFlash(key, value)` / `assertEncryptHistory(bool)` / `assertClearHistory(bool)` / `assertPreserveFragment(bool)` | Flash and history assertions |
+| `withSharedData(registry, key, value)` / `withSharedData(registry, map)` | Seeds shared props into the current request's `SharedDataRegistry` (A04) |
+| `dump()` / `dump(key)` | Prints the page (or one prop) to stdout |
 
 ### Quarkus Example Tests
 
 ```java
 @Test
 void dashboardRendersProps() {
-    InertiaPage page = InertiaPage.from(
-        given()
-            .header("X-Inertia", "true")
-            .when().get("/dashboard")
-            .then().statusCode(200)
-            .extract().response()
-    );
+    String json = given()
+        .header("X-Inertia", "true")
+        .when().get("/dashboard")
+        .then().statusCode(200)
+        .extract().asString();
+    InertiaPage page = InertiaPage.fromJson(json);
     page.assertComponent("Dashboard")
         .assertProp("user.name", "Alice");
 }
@@ -229,13 +240,54 @@ void versionMismatchReturns409() {
 
 ### Testing Shared Data
 
+Shared props can be seeded into the real registry before the visit with the
+`withSharedData` testing helper (A04, Laravel parity). Exact signatures in
+**both** adapters — `io.github.diovamny.spring.inertia.testing.InertiaTestData`
+and `io.github.diovamny.quarkus.inertia.testing.InertiaTestData`:
+
 ```java
-// Spring
+public static SharedDataRegistry withSharedData(SharedDataRegistry registry, String key, Object value);
+public static SharedDataRegistry withSharedData(SharedDataRegistry registry, Map<String, Object> values);
+```
+
+Each adapter's `InertiaPage` also exposes the same two static convenience
+delegates (`InertiaPage.withSharedData(registry, ...)`). The helper returns
+the same registry for chaining, uses the module's own shared-prop API
+(Spring: `setSharedProp` / `setSharedProps`; Quarkus: `set` / `setAll`), and a
+`null` value map is a no-op.
+
+```java
+// Spring — request-scoped registry
+@Autowired SharedDataRegistry sharedData;
+InertiaTestData.withSharedData(sharedData, Map.of("auth", Map.of("name", "Alice")));
+// or: InertiaTestData.withSharedData(sharedData, "appName", "Inertia");
+
 result.andExpect(InertiaResultMatchers.inertia().hasProp("auth.user"));
 
-// Quarkus
+// Quarkus — registry for the current request
+@Inject SharedDataRegistry sharedData;
+InertiaTestData.withSharedData(sharedData, "auth", Map.of("name", "Alice"));
+
 page.assertPropExists("auth")
     .assertProp("auth.user.email", "alice@example.com");
+```
+
+### Testing HTML visits, nulls and big integers (A04)
+
+`fromHtml` parses the v3 bootstrap of an initial HTML document into the same
+page model as `fromJson`, so an HTML visit can be compared with its JSON twin.
+The assertion utilities keep absent keys, explicit `null` values and unsafe
+integers distinct:
+
+```java
+// Spring and Quarkus (same method names on both InertiaPage classes)
+InertiaPage fromHtml = InertiaPage.fromHtml(html);
+InertiaPage fromJson = InertiaPage.fromJson(json);
+fromHtml.dumpDiff(fromJson);                 // component(), props(), ... must match
+
+fromHtml.assertPropIsNull("deletedAt")       // key present, value null
+        .assertNoProp("secret")              // key absent (alias: assertMissing)
+        .assertBigIntProp("big", "9007199254740993");  // {"$bigint":"..."}, no rounding
 ```
 
 ### Testing viewData (HTML only)
@@ -277,9 +329,21 @@ page.assertComponent("Dashboard")
 Browser contracts against the real demos with the official `@inertiajs/*`
 clients (pinned `3.11.0`). Specs live in `e2e/` (`inertia-contracts`,
 `live-props-contracts`, `pingcrm-contracts`, `feature-matrix`,
-`ssr-contracts`); each run targets
+`ssr-contracts`, `ssr-hydration`); each run targets
 **one booted demo** selected with `E2E_BASE_URL`. This is the procedure the
 `e2e` CI job follows, verified end-to-end on 2026-09-24 (118/118 green).
+
+`e2e/ssr-hydration.spec.ts` (A03) is not part of the generic matrix: it needs
+a booted demo **plus** the SSR sidecar, so it runs in the `ssr-e2e` CI job next
+to `ssr-contracts.spec.ts`, once per framework (`E2E_SSR_FRAMEWORK`, from the
+matrix) and once more on the reactive `/ssr-rx` route. From a local shell it is
+run explicitly:
+
+```bash
+cd e2e
+E2E_SSR_FRAMEWORK=vue E2E_BASE_URL=http://localhost:8080 \
+  npx playwright test --config playwright.config.ts ssr-hydration.spec.ts
+```
 
 ### 1. Package the demos (once)
 

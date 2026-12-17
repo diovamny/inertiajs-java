@@ -25,10 +25,22 @@ public class TestController {
     static int liveOrderResolved;
     static int liveDeferredResolved;
 
+    /** H10: counts how often the expensive once-prop supplier actually ran. */
+    static int onceLazyResolved;
+
+    /** A01: events published by {@link #livePublish}, captured per action. */
+    static final java.util.List<io.github.diovamny.inertia.core.model.LivePropEvent>
+        publishedEvents = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     private final Inertia inertia;
 
-    public TestController(Inertia inertia) {
+    /** Optional; absent in unit-test-only wiring of this controller. */
+    private final io.github.diovamny.inertia.core.spi.LivePropPublisher livePropPublisher;
+
+    public TestController(Inertia inertia,
+            io.github.diovamny.inertia.core.spi.LivePropPublisher livePropPublisher) {
         this.inertia = inertia;
+        this.livePropPublisher = livePropPublisher;
     }
 
     @GetMapping("/dashboard")
@@ -70,6 +82,55 @@ public class TestController {
         });
         inertia.rescue("flakyReport");
         return inertia.render("DeferredPage", Map.of("title", "t"));
+    }
+
+    /**
+     * A02.2: successive pages with a repeated identity. The client merges by
+     * {@code id}, so an item that appears again updates in place instead of
+     * duplicating an entry.
+     */
+    @GetMapping("/scroll-append")
+    public Object scrollAppend(
+            @RequestParam(value = "page", defaultValue = "1") int page) {
+        var items = page >= 2
+            ? List.of(Map.of("id", 2, "name", "b"), Map.of("id", 3, "name", "c"))
+            : List.of(Map.of("id", 1, "name", "a"), Map.of("id", 2, "name", "b"));
+        inertia.scroll("contacts", Map.of("data", items),
+            Map.of("pageName", "page", "nextPage", String.valueOf(page + 1),
+                "currentPage", page, "matchOn", "id"));
+        return inertia.render("ScrollPage", Map.of("title", "t"));
+    }
+
+    /**
+     * A02.3: the reset page. When the client asks for a reset
+     * ({@code X-Inertia-Reset}) the server flags it and drops the merge
+     * labels, so the client replaces the whole list instead of merging it
+     * with the stale cached value.
+     */
+    @GetMapping("/scroll-reset")
+    public Object scrollReset() {
+        inertia.scroll("contacts", Map.of("data", List.of(Map.of("id", 10, "name", "fresh"))),
+            Map.of("pageName", "page", "nextPage", "2", "currentPage", 1, "matchOn", "id"));
+        return inertia.render("ScrollPage", Map.of("title", "t"));
+    }
+
+    /**
+     * A02: append + prepend + deep-merge + matchOn declared together through
+     * the fluent {@code mergeable(...)} builder on one prop.
+     */
+    @GetMapping("/merge-plan")
+    public Object mergePlan() {
+        var posts = Map.of("data", List.of(Map.of("id", 1, "title", "a")),
+            "pinned", List.of(Map.of("id", 99, "title", "pinned")),
+            "meta", Map.of("total", 1, "label", "x"));
+        // value() registers the plan and returns the prop value (A02).
+        var merged = inertia.mergeable("posts", posts)
+            .append("data")
+            .prepend("pinned")
+            .deep("meta")
+            .matchOn("data.id", "pinned.id")
+            .value();
+        return inertia.render("MergePlanPage", Map.of("title", "t", "posts", merged));
     }
 
     @GetMapping("/scroll")
@@ -116,9 +177,43 @@ public class TestController {
         return inertia.render("OncePage", Map.of("notice", inertia.once("notice", "Hello")));
     }
 
+    /**
+     * H10: a once prop backed by a lazy {@link Supplier}. The client counting
+     * proves the supplier is not invoked when the tracking key is already
+     * known ({@code X-Inertia-Except-Once-Props}).
+     */
+    @GetMapping("/once-lazy")
+    public Object onceLazy() {
+        return inertia.render("OncePage", Map.of("counter",
+            inertia.once("counter", (java.util.function.Supplier<Object>) () -> {
+                onceLazyResolved++;
+                return "once-value";
+            })));
+    }
+
     @GetMapping("/flash")
     public Object flash() {
         return inertia.render("FlashPage", Map.of());
+    }
+
+    /** H02.1: a page declaration wins over a shared value with the same key. */
+    @GetMapping("/shared-title")
+    public Object sharedTitle() {
+        inertia.share("title", "General");
+        return inertia.render("SharedTitlePage", Map.of("title", "Pedidos"));
+    }
+
+    /** H06.5: a server without an asset version tracks nothing. */
+@GetMapping("/unversioned")
+public Object unversioned() {
+    inertia.setVersion(null);
+    return inertia.render("UnversionedPage", Map.of());
+}
+
+/** H08: empty errors must survive a partial reload of another prop. */
+@GetMapping("/h08")
+    public Object emptyErrors() {
+        return inertia.render("H08Page", Map.of("other", "value"));
     }
 
     @GetMapping("/goto")
@@ -129,6 +224,27 @@ public class TestController {
     @PostMapping("/submit")
     public Object submit() {
         return inertia.redirect("/flash").with("message", "Saved");
+    }
+
+    /** A04.1: several messages so a single one can be forgotten. */
+    @PostMapping("/flash-many")
+    public Object flashMany() {
+        return inertia.redirect("/flash")
+            .with("one", "primero")
+            .with("two", "segundo")
+            .with("three", "tercero");
+    }
+
+    /**
+     * A04.1: forget the named flash values and then render, so the remaining
+     * ones are delivered exactly once.
+     */
+    @GetMapping("/flash-forget")
+    public Object flashForget(@RequestParam(value = "keys", required = false) String[] keys) {
+        if (keys != null) {
+            inertia.forgetFlashed(keys);
+        }
+        return inertia.render("FlashPage", Map.of());
     }
 
     @GetMapping("/concurrent-echo")
@@ -186,6 +302,33 @@ public class TestController {
     public Object bigintFluent() {
         return ((io.github.diovamny.spring.inertia.api.InertiaRender) inertia.render(
             "BigIntPage", Map.of("id", Long.MAX_VALUE, "safe", 42L))).preserveBigIntegers();
+    }
+
+    /**
+     * A02.1: exact digits across the JavaScript-safe boundary (positive and
+     * negative), in a list, in nested maps and in flash data.
+     */
+    @GetMapping("/bigint-boundaries")
+    public Object bigintBoundaries() {
+        // Flash first: a chained flash after render() targets the NEXT page.
+        inertia.flash("totalRow", 9_007_199_254_740_993L);
+        // Opt in before rendering so both the JSON visit and the initial HTML
+        // document carry the marker wire.
+        inertia.preserveBigIntegers(true);
+        var props = new java.util.LinkedHashMap<String, Object>();
+        props.put("maxSafe", 9_007_199_254_740_991L);            // 2^53 - 1
+        props.put("boundary", 9_007_199_254_740_992L);           // 2^53
+        props.put("aboveBoundary", 9_007_199_254_740_993L);      // 2^53 + 1
+        props.put("longMax", Long.MAX_VALUE);
+        props.put("minSafe", -9_007_199_254_740_991L);           // -(2^53 - 1)
+        props.put("minBoundary", -9_007_199_254_740_992L);       // -(2^53)
+        props.put("belowMinBoundary", -9_007_199_254_740_993L);  // -(2^53 + 1)
+        props.put("safe", 42L);
+        props.put("list", List.of(1L, 9_007_199_254_740_992L,
+            -9_007_199_254_740_993L));
+        props.put("nested", Map.of("total", 9_007_199_254_740_993L, "label", "x"));
+        props.put("huge", java.math.BigInteger.TEN.pow(30));
+        return inertia.render("BigIntPage", props);
     }
 
     @GetMapping("/bigint-optout")
@@ -268,6 +411,23 @@ public class TestController {
         inertia.live("poll", () -> "p", 2000,
             new LivePropListener(LiveChannel.publicChannel("poll"), "PollUpdated"));
         return inertia.render("Orders/Show", Map.of());
+    }
+
+    /**
+     * A01: a state-changing action that publishes a real server event through
+     * the configured {@code LivePropPublisher} and excludes the originating
+     * connection via {@code X-Socket-Id}.
+     */
+    @PostMapping("/live-publish")
+    public Object livePublish(
+            @RequestHeader(value = "X-Socket-Id", required = false) String socketId) {
+        var event = new io.github.diovamny.inertia.core.model.LivePropEvent(
+            LiveChannel.privateChannel("orders.1"), "OrderUpdated",
+            Map.of("revision", liveOrderResolved + 1), socketId);
+        TestController.publishedEvents.add(event);
+        // Publish to every connection except the one that caused the change.
+        livePropPublisher.publishToOthers(event, socketId);
+        return inertia.redirect("/live").with("message", "Published");
     }
 
     private static Map<String, Object> resolveLiveOrder() {

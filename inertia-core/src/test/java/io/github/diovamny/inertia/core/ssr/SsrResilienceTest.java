@@ -60,13 +60,15 @@ class SsrResilienceTest {
     void cacheHitsMissAndExpires() throws Exception {
         var cache = new SsrResponseCache(10);
         assertThat(cache.get("{\"a\":1}")).isEmpty();
-        cache.put("{\"a\":1}", "<div/>", List.of("<title/>"), 100, TimeUnit.MILLISECONDS);
+        // Use a generous TTL: a 100ms TTL expired during cold AssertJ
+        // classloading, making this test flaky on a cold JVM.
+        cache.put("{\"a\":1}", "<div/>", List.of("<title/>"), 2000, TimeUnit.MILLISECONDS);
         var hit = cache.get("{\"a\":1}");
         assertThat(hit).isPresent();
         assertThat(hit.get().body()).isEqualTo("<div/>");
         assertThat(hit.get().head()).containsExactly("<title/>");
         assertThat(cache.size()).isEqualTo(1);
-        Thread.sleep(150);
+        Thread.sleep(2100);
         assertThat(cache.get("{\"a\":1}")).isEmpty();
         assertThat(cache.size()).isZero();
     }

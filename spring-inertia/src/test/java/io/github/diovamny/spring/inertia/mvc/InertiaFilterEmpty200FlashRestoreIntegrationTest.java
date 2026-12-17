@@ -29,6 +29,7 @@ class InertiaFilterEmpty200FlashRestoreIntegrationTest {
     @Test
     void empty200RestoresDrainedFlashForNextPage() throws Exception {
         var request = new MockHttpServletRequest("POST", "/users");
+        request.addHeader("X-Inertia", "true");   // H01: conversion is Inertia-only
         request.addHeader("Referer", "http://localhost/users/new");   // absolute, same-origin (P1-4)
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
 

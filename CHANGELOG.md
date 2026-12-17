@@ -1,5 +1,137 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **H01 — Spring response scope.** `InertiaFilter` only wraps and posts
+  processes responses that carry an explicit Inertia (`X-Inertia`) or
+  Precognition signal: conventional `POST`/`HEAD`/`OPTIONS`/`204`, downloads,
+  SSE and plain REST responses keep their status and headers, are never
+  buffered in memory and never gain a spurious `Location`/`303`. `Vary`
+  handling stays additive (previous values preserved), redirect
+  normalization only runs on real redirects and never re-classifies a
+  response already carrying `X-Inertia-Location`/`X-Inertia-Redirect`.
+- **H03 — flash, errors and props separated.** Flashed messages are delivered
+  only in `page.flash` and validation errors only in `page.props.errors`;
+  the flat legacy mirror in `page.props` is now opt-in
+  (`inertia.flash-mirror-props`, off by default). The shared split lives in
+  `core.protocol.FlashPolicy`; `FlashStore` gained `peek`/`restore`/`forget`
+  so a snapshot restored for a bodyless response no longer clobbers flash
+  written afterwards. Flash allowlists never drop validation errors.
+- **H08 — empty errors are permanent.** `errors: {}` is serialized and
+  survives partial reloads of unrelated props; an explicit page value keeps
+  precedence over request-scoped validation errors.
+- **H02 — local wins over shared by key presence.** Both adapters resolve
+  collisions by presence (a declared local key wins even when `null`);
+  `Map.copyOf`-style null rejection removed from the Quarkus shared registry;
+  `page.sharedProps` lists only public shared roots; shared providers that
+  declare their keys (`core.spi.KeyedSharedProvider`) are skipped entirely
+  when every key is already declared locally.
+- **H04 — one partial decision per visit.** Spring's deferred collection no
+  longer re-derives "partial" by comparing the request header to itself, so
+  a request for component A rendering B announces B's deferred props instead
+  of running A's resolvers. Providers now receive the resolved component.
+- **H05/H09 — selection before resolution.** A per-request
+  `core.protocol.PropPathMapper` translates `only`/`except`/`reset`/
+  `except-once` paths (including dotted numeric paths and custom once keys)
+  from client camelCase to internal names before any provider runs, so
+  nested paths select their root and camelCase headers resolve exactly once.
+  Known collisions such as `sales_total`/`salesTotal` are detected before
+  resolution. Path selection is shared by providers, optional and deferred
+  props in both adapters.
+- **H06 — absolute conflict target and version modes.** The version conflict
+  answers `409` with `X-Inertia-Location` built as an absolute public URL
+  (`inertia.server-origin` or the request origin, respecting trusted
+  proxies) plus the original path and raw query. `page.url` itself stays
+  request-relative. A stale prefetch also answers `409` and the client
+  decides what to do in the background; non-GET requests never `409`.
+  `VersionPolicy` no longer has a blanket prefetch exemption, and
+  compatible/strict modes are preserved for absent client versions
+  (`inertia.version-require-client-header`). The TCK runner gained
+  `xInertiaLocationEndsWith`/`xInertiaLocationAbsolute` assertions, and the
+  e2e expectations are built from the public origin under test.
+- **H07 — value, absence and failure are now distinct.** A prop that resolves
+  to `null` is emitted with a `null` value instead of being reported as
+  "rescued"; only a failure is omitted from the payload, reported once to the
+  server log and listed in `page.rescuedProps`. Without an explicit
+  `inertia.rescue(key)` declaration the failure propagates to the framework
+  error handler instead of silently substituting `null`. Quarkus additionally
+  distinguishes a valid null emission from a recovered exception, and a
+  cancelled subscription never produces a value or a rescue record.
+- **H10 — once props are evaluated only when needed.**
+  `X-Inertia-Except-Once-Props` is read before any `Supplier`/`Uni`/provider
+  runs, so an already-seen once prop costs zero provider invocations while
+  its tracking metadata is still emitted. On a matching partial reload the
+  suppression is ignored for the selected key (so it resolves exactly once),
+  `except` wins when a key appears in both lists, and Quarkus aligns with
+  Spring when the request only sends `except`.
+
+### Added
+
+- **A02 — BigInt boundaries and merge/scroll parity evidence.** Verified that
+  the exact digits of every integer across the JavaScript-safe boundary
+  (2⁵³ − 1, 2⁵³, 2⁵³ + 1 and their negatives, `Long.MAX_VALUE`, wide
+  `BigInteger` values) reach the client unchanged in lists, nested maps,
+  flash and the initial HTML bootstrap on Spring MVC and Quarkus Reactive
+  Routes, with safe integers staying plain numbers and no rounded plain
+  form of a wrapped value leaking through; and that scroll pages preserve
+  list identity across successive pages (`matchOn`), so a repeated item
+  updates in place instead of duplicating an entry, while a reset drops
+  the merge/match labels and flags `scrollProps.<key>.reset` so the client
+  replaces the whole list.
+- **A03 — SSR failure parity.** The Quarkus reactive SSR client now records
+  sidecar failures on its circuit breaker (it previously never opened, so an
+  unavailable sidecar was called on every request while the Spring adapter
+  failed fast), and a non-2xx sidecar status is carried on the exception so
+  both adapters classify it as `error-status` instead of `unknown`.
+- **A03.3 — SSR cache identity.** Both renderers now key the SSR cache by
+  `(page JSON, identity context)` instead of page JSON alone. The identity is
+  the hashed session id plus the locale; the asset version and the flash
+  payload already travel in the page JSON, so a deploy or a new flash message
+  also changes the key. `SsrCachePolicy.NO_CACHE` bypasses the cache entirely.
+  This fixes a real cross-user leak: the identity was computed but never read,
+  so two sessions could receive each other's server-rendered HTML.
+- **A03.5 — SSR diagnostics stay server-side.** `browserApi` and
+  `sourceLocation` are typed in core and parsed by both adapters (Quarkus
+  previously ignored them); they are logged on the server and never reach the
+  HTML or `data-page`.
+- **A03.1 — SSR hydration is wired, not just written.** `e2e/ssr-hydration.spec.ts`
+  now runs inside the `ssr-e2e` CI job (once per framework via
+  `E2E_SSR_FRAMEWORK`, plus the reactive `/ssr-rx` cell, and with the sidecar
+  down for the A03.2 fallback case). Until that job runs on a pushed SHA its
+  result is `not_run`, never `passed`.
+- **A03.4 — native metrics gate.** `scripts/probe-native-metrics.mjs` measures
+  p50/p95/p99 latency, peak RSS and binary size under one fixed load and fails
+  closed on a missing URL, a non-positive request count, an unreachable
+  warm-up or any non-2xx response; the native CI jobs attach its JSON record.
+  The numbers are produced in CI, not in this checkout.
+- **A04 — flash, HTML and big-int utilities.** `forgetFlashed(String... keys)`
+  on both adapters removes named flash values, keeps the others and never
+  touches validation errors; `InertiaPage.fromHtml(...)` parses the v3
+  bootstrap script tag through the new `core.testing.HtmlBootstrap` so an
+  initial HTML visit is asserted exactly like its JSON twin; and
+  `assertBigIntProp` / `assertPropIsNull` back the distinction between an
+  absent key, an explicit `null` and a `$bigint` marker whose digits must
+  survive unrounded.
+- **A01 — Live Props publisher contract.** `core.model.LivePropEvent`
+  (typed channel + event + JSON-compatible payload + `exceptSocketId`) with
+  `core.spi.LivePropPublisher`, `LivePropSubscriber` and
+  `LivePropAuthorizer`, plus the dependency-free reference
+  `core.spi.local.LocalLivePropPublisher` (in-JVM multicast with per-channel
+  filtering, per-connection authorization for non-public channels,
+  `X-Socket-Id` exclusion and unsubscribe-on-unmount). The core requires no
+  Redis/Pusher/Kafka and no WebSocket server; Spring registers the reference
+  publisher automatically when no other `LivePropPublisher` bean exists.
+  The browser proof in `e2e/live-props-broker.spec.ts` is now explicitly
+  labelled a simulation, so the `live_props_broker_e2e_claim` release gate
+  remains `false`.
+- `core.protocol.FlashPolicy`, `core.protocol.PublicUrl`,
+  `core.protocol.PropPathMapper` and `core.spi.KeyedSharedProvider`.
+- `inertia.server-origin` and `inertia.flash-mirror-props` on both adapters.
+- `clearVersion()` to disable asset-version tracking per visit
+  (`setVersion(null)` behaves the same).
+
 ## 0.0.8
 
 ### Fixed

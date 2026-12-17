@@ -213,6 +213,19 @@ jobs:
           curl -sf -H 'X-Inertia: true' http://localhost:8080/ | grep -q '"component":"Welcome"'
           echo "Native Quarkus starter serves HTML and Inertia JSON"
 
+      - name: A03.4 latency and memory probe (identical load)
+        # Fixed path, fixed method, fixed request count and concurrency: two
+        # runs over two commits differ only in what changed in the server.
+        env:
+          PROBE_PID_FILE: ${{ github.workspace }}/native-quarkus.pid
+        run: |
+          node "$GITHUB_WORKSPACE/scripts/probe-native-metrics.mjs" \
+            --url http://localhost:8080/ --label native-quarkus \
+            --requests 300 --warmup 30 --concurrency 4 \
+            --pid "$(cat native-quarkus.pid)" \
+            --binary /tmp/native-quarkus/target/native-quarkus-1.0-SNAPSHOT-runner \
+            --output "$GITHUB_WORKSPACE/native-quarkus-metrics.json"
+
       - name: Stop native binary
         if: always()
         run: |
@@ -221,12 +234,14 @@ jobs:
             rm -f native-quarkus.pid
           fi
 
-      - name: Upload native logs
-        if: failure()
+      - name: Upload native evidence (logs + A03.4 metrics)
+        if: always()
         uses: actions/upload-artifact@v5
         with:
           name: quarkus-native-evidence
-          path: native-quarkus.log
+          path: |
+            native-quarkus.log
+            native-quarkus-metrics.json
           if-no-files-found: ignore
 
   spring-native:
@@ -332,6 +347,18 @@ jobs:
           curl -sf -H 'X-Inertia: true' http://localhost:8080/ | grep -q '"component":"Welcome"'
           echo "Native Spring starter serves HTML and Inertia JSON"
 
+      - name: A03.4 latency and memory probe (identical load)
+        # Same fixed path/request/concurrency as the Quarkus job, so the two
+        # records are comparable and the "antes" of the previous commit can be
+        # diffed against this one.
+        run: |
+          node "$GITHUB_WORKSPACE/scripts/probe-native-metrics.mjs" \
+            --url http://localhost:8080/ --label native-spring \
+            --requests 300 --warmup 30 --concurrency 4 \
+            --pid "$(cat native-spring.pid)" \
+            --binary /tmp/native-spring/target/native-spring \
+            --output "$GITHUB_WORKSPACE/native-spring-metrics.json"
+
       - name: Stop native binary
         if: always()
         run: |
@@ -340,10 +367,12 @@ jobs:
             rm -f native-spring.pid
           fi
 
-      - name: Upload native logs
-        if: failure()
+      - name: Upload native evidence (logs + A03.4 metrics)
+        if: always()
         uses: actions/upload-artifact@v5
         with:
           name: spring-native-evidence
-          path: native-spring.log
+          path: |
+            native-spring.log
+            native-spring-metrics.json
           if-no-files-found: ignore

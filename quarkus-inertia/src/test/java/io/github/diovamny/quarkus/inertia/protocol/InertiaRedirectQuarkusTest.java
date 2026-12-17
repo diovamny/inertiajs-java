@@ -41,8 +41,9 @@ class InertiaRedirectQuarkusTest {
             .then()
                 .log().ifValidationFails()
                 .statusCode(200)
-                .body("props.success", equalTo("Registro actualizado correctamente."))
-                .body("flash.success", equalTo("Registro actualizado correctamente."));
+                .body("flash.success", equalTo("Registro actualizado correctamente."))
+                // H03: messages live only in page.flash (no legacy flat copy).
+                .body("props.success", org.hamcrest.Matchers.nullValue());
     }
 
     @Test
@@ -102,7 +103,6 @@ class InertiaRedirectQuarkusTest {
             .then()
                 .log().ifValidationFails()
                 .statusCode(200)
-                .body("props.success", equalTo("ok"))
                 .body("flash.success", equalTo("ok"))
                 .body("flash", not(hasKey("errors")))
                 .body("props.errors.email", equalTo("invalid"));
@@ -181,7 +181,7 @@ class InertiaRedirectQuarkusTest {
             .then()
                 .log().ifValidationFails()
                 .statusCode(200)
-                .body("props.success", equalTo("Contact created."))
-                .body("flash.success", equalTo("Contact created."));
+                .body("flash.success", equalTo("Contact created."))
+                .body("props.success", org.hamcrest.Matchers.nullValue());
     }
 }

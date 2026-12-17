@@ -1,9 +1,10 @@
 # Spring Boot PingCRM Demo
 
 Port of the official [inertiajs/pingcrm](https://github.com/inertiajs/pingcrm)
-demo (Laravel + Vue 3) built with **Spring Boot 4.1 + [spring-inertia](../../../spring-inertia/)**.
+demo (Laravel + Vue 3) built with **Spring Boot 4.1.1 +
+[spring-inertia](../../../spring-inertia/) 0.0.8** (`inertia-core` 0.0.8).
 The frontend is the same custom Vue 3 app used by the
-[Quarkus port](../quarkus/pingcrm/) — no CDN, real Vite + Tailwind 4 build.
+[Quarkus port](../../quarkus/pingcrm/) — no CDN, real Vite + Tailwind 4 build.
 
 ## Features
 
@@ -62,11 +63,12 @@ Then enable it with `inertia.ssr-enabled=true` in
 
 ## CSRF
 
-Like the Quarkus pingcrm demo, CSRF validation is disabled
-(`inertia.csrf-enabled=false`): the Inertia v3 fetch client does not send the
-`X-XSRF-TOKEN` header automatically. See the
-[spring-inertia README](../../../spring-inertia/README.md) for the adapter's
-cookie-based CSRF support.
+Framework-owned (`inertia.security.mode=framework`), like the Quarkus pingcrm
+demo: Spring Security validates CSRF with the same `XSRF-TOKEN` cookie that the
+official Inertia v3 client echoes back as `X-XSRF-TOKEN`. The legacy
+`inertia.csrf-enabled` alias is deprecated in 0.0.8; do not use it in new code.
+See the [spring-inertia README](../../../README.md) for the
+adapter's cookie-based CSRF support.
 
 ## Tests
 

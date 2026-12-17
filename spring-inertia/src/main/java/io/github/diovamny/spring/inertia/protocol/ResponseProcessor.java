@@ -205,12 +205,51 @@ public class ResponseProcessor {
 
     private ResponseEntity<String> versionMismatch(PageObject page) {
         var headers = new HttpHeaders();
-        headers.set("X-Inertia-Location", page.url());
+        // H06: the conflict is a navigation directive, so X-Inertia-Location
+        // is absolute (origin + prefix + original path/query) while page.url
+        // itself stays request-relative.
+        var request = InertiaRequestContext.request();
+        var origin = properties.getServerOrigin();
+        headers.set("X-Inertia-Location", request != null
+            ? io.github.diovamny.inertia.core.protocol.PublicUrl.conflict(
+                origin, scheme(), authority(), conflictRequestUrl())
+            : page.url());
         headers.set("X-Inertia-Version", page.version() != null ? page.version() : "");
         io.github.diovamny.spring.inertia.util.VaryHeaderUtil.addTo(
             headers, "X-Inertia", "X-Inertia-Version");
         applyCustomHeaders(headers);
         return ResponseEntity.status(HttpStatus.CONFLICT).headers(headers).build();
+    }
+
+    /** Request scheme; null when no request is bound. */
+    private String scheme() {
+        var request = InertiaRequestContext.request();
+        return request != null ? request.getScheme() : null;
+    }
+
+    /** Request authority {@code host[:port]}; null when no request is bound. */
+    private String authority() {
+        var request = InertiaRequestContext.request();
+        if (request == null) {
+            return null;
+        }
+        var host = request.getServerName();
+        if (host == null || host.isBlank()) {
+            return null;
+        }
+        var port = request.getServerPort();
+        return host.indexOf(':') >= 0 ? "[" + host + "]:" + port : host + ":" + port;
+    }
+
+    /** Original request path plus its raw (already encoded) query string. */
+    private String conflictRequestUrl() {
+        var request = InertiaRequestContext.request();
+        if (request == null) {
+            return null;
+        }
+        var uri = request.getRequestURI();
+        var query = request.getQueryString();
+        return query != null && !query.isBlank() ? uri + "?" + query : uri;
     }
 
     private int pageStatus() {

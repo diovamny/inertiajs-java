@@ -1,6 +1,6 @@
 # Asset versioning: stale clients refetch the target URL.
 - id: version-mismatch-is-409
-  description: A stale X-Inertia-Version triggers 409 with the page URL and server version.
+  description: A stale X-Inertia-Version triggers 409 with an absolute page URL and the server version.
   request:
     method: GET
     path: /tck/versioned
@@ -9,7 +9,11 @@
       X-Inertia-Version: stale-version-for-tck
   expect:
     status: 409
-    xInertiaLocation: /tck/versioned
+    # H06: the conflict is a navigation directive, so X-Inertia-Location is
+    # absolute (origin + prefix + original path/query). Cases on a random
+    # test port assert the suffix of the public origin.
+    xInertiaLocationEndsWith: /tck/versioned
+    xInertiaLocationAbsolute: true
     headersExist: [X-Inertia-Version]
 
 - id: current-visit-renders-200
@@ -22,3 +26,18 @@
   expect:
     status: 200
     component: Tck/Versioned
+
+- id: stale-prefetch-is-also-409
+  description: A stale prefetch is answered with 409; the client keeps the active page in the background.
+  request:
+    method: GET
+    path: /tck/versioned
+    headers:
+      X-Inertia: "true"
+      X-Inertia-Version: stale-version-for-tck
+      Purpose: prefetch
+  expect:
+    status: 409
+    xInertiaLocationEndsWith: /tck/versioned
+    xInertiaLocationAbsolute: true
+    headersExist: [X-Inertia-Version]

@@ -16,11 +16,13 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import io.github.diovamny.spring.inertia.api.ProvidesInertiaProperties;
 import io.github.diovamny.spring.inertia.api.RenderContext;
 import io.github.diovamny.spring.inertia.config.InertiaProperties;
+import io.github.diovamny.spring.inertia.internal.InertiaRequestContext;
 import io.github.diovamny.inertia.core.model.PageObject;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProvidesInertiaPropertiesUnitTest {
@@ -214,15 +216,28 @@ class ProvidesInertiaPropertiesUnitTest {
     }
 
     @Test
-    void failingProviderSubstitutesNullAndSharedProviderIsSkipped() {
+    void failingProviderPropagatesUnlessRescued() {
         ProvidesInertiaProperties failing = ctx -> {
             throw new IllegalStateException("boom");
         };
-        sharedDataRegistry.addSharedProvider(failing);
+
+        // H07.3: a provider that fails without a rescue declaration propagates
+        // to the framework error handler instead of substituting null.
+        assertThrows(IllegalStateException.class, () ->
+            pageObjectBuilder.build("Users/Index", Map.of("bad", failing), false));
+    }
+
+    @Test
+    void failingRescuedProviderIsOmittedAndMarked() {
+        ProvidesInertiaProperties failing = ctx -> {
+            throw new IllegalStateException("boom");
+        };
+        // Declare "bad" as a rescue candidate so its failure is recovered.
+        InertiaRequestContext.set(PageObjectBuilder.CONTEXT_RESCUED_CANDIDATES, List.of("bad"));
 
         PageObject page = pageObjectBuilder.build("Users/Index", Map.of("bad", failing), false);
 
-        assertTrue(page.props().containsKey("bad"));
-        assertNull(page.props().get("bad"));
+        assertFalse(page.props().containsKey("bad"));
+        assertTrue(page.rescuedProps().contains("bad"));
     }
 }

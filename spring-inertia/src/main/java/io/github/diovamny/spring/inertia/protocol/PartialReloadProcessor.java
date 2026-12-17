@@ -85,6 +85,15 @@ public class PartialReloadProcessor {
         return PartialFilter.filter(props, always, onlyKeys, exceptKeys);
     }
 
+    /**
+     * Filter with an explicit decision. The builder passes paths already
+     * translated from client camelCase to internal names (H05).
+     */
+    public Map<String, Object> filterProps(Map<String, Object> props, Map<String, Object> always,
+            java.util.Set<String> onlyKeys, java.util.Set<String> exceptKeys) {
+        return PartialFilter.filter(props, always, onlyKeys, exceptKeys);
+    }
+
     private static String stringAttr(String name) {
         var value = InertiaRequestContext.get(name);
         return value == null ? null : String.valueOf(value);

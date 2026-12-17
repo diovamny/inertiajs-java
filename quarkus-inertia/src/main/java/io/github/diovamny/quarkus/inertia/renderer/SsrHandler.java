@@ -137,6 +137,10 @@ public class SsrHandler {
                         io.github.diovamny.inertia.core.ssr.SsrFailureClassifier.classify(cause);
                     LOG.warnf("SSR fallback (type=%s, hint=%s)", classified.type(), classified.hint());
                     metrics.recordSsrFailure();
+                    // A03.2 parity with the Spring adapter: a failed call opens
+                    // the breaker so an unavailable sidecar stops being called
+                    // on every request (Spring already did this).
+                    breaker().recordFailure();
                     emitter.fail(cause);
                 };
                 var options = new io.vertx.core.http.RequestOptions()
@@ -166,13 +170,26 @@ public class SsrHandler {
                             if (resp.statusCode() >= 300) {
                                 // No redirect-following (M5): any 3xx/4xx/5xx
                                 // from the sidecar is a CSR fallback, never a
-                                // new request to a non-validated host.
-                                fail.accept(new IllegalStateException(
-                                    "SSR server responded with " + resp.statusCode()));
+                                // new request to a non-validated host. The status
+                                // is carried so it classifies as error-status
+                                // rather than "unknown".
+                                fail.accept(new io.github.diovamny.inertia.core.ssr.SsrFailureClassifier.SsrStatusException(
+                                    resp.statusCode()));
                                 return;
                             }
                             breaker().recordSuccess();
-                            emitter.complete(new JsonObject(body));
+                            var payload = new JsonObject(body);
+                            // A03.5: keep optional sidecar diagnostics on the
+                            // server only; they never reach the HTML or the
+                            // data-page payload.
+                            var diagnostics = io.github.diovamny.inertia.core.ssr.SsrDiagnostics.of(
+                                payload.getString("browserApi"),
+                                payload.getString("sourceLocation"));
+                            if (!diagnostics.equals(io.github.diovamny.inertia.core.ssr.SsrDiagnostics.EMPTY)
+                                && LOG.isInfoEnabled()) {
+                                LOG.infof("SSR sidecar diagnostics: %s", diagnostics);
+                            }
+                            emitter.complete(payload);
                         });
                     });
                 });

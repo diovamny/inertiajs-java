@@ -50,6 +50,50 @@ public final class PropPaths {
         return resolve(root, path) != MISSING;
     }
 
+    /** Wire marker used by Inertia 3.8.0 to revive big integers. */
+    public static final String BIGINT_MARKER = "$bigint";
+
+    /**
+     * Whether a resolved prop value is the {@code {"$bigint":"..."}} marker
+     * (which any JSON mapper decodes as a map).
+     *
+     * @param value the resolved value
+     * @return {@code true} when the value carries the marker
+     */
+    public static boolean isBigIntMarker(Object value) {
+        return value instanceof Map<?, ?> map
+            && map.size() == 1
+            && map.containsKey(BIGINT_MARKER);
+    }
+
+    /**
+     * The decimal digits of a {@code $bigint} marker, or {@code null} when the
+     * value is not one. Digits are returned as text so an assertion compares
+     * them exactly instead of round-tripping through a JavaScript number.
+     *
+     * @param value the resolved value
+     * @return the decimal string, or {@code null}
+     */
+    public static String bigIntDigits(Object value) {
+        if (!isBigIntMarker(value)) {
+            return null;
+        }
+        var digits = ((Map<?, ?>) value).get(BIGINT_MARKER);
+        return digits == null ? null : String.valueOf(digits);
+    }
+
+    /**
+     * A value is an explicit {@code null} in the wire payload: the key is
+     * present and maps to {@code null}. Distinguishes it from a missing key
+     * ({@link #contains} is {@code false}).
+     *
+     * @param value the resolved value
+     * @return {@code true} when the value is {@code null}
+     */
+    public static boolean isNullValue(Object value) {
+        return value == null;
+    }
+
     private static final Object MISSING = new Object();
 
     private static Object resolve(Object root, String path) {

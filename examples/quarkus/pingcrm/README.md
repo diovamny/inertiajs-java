@@ -1,14 +1,16 @@
 # PingCRM (Quarkus port)
 
 Réplica fiel del demo oficial [inertiajs/pingcrm](https://github.com/inertiajs/pingcrm)
-(Laravel + Vue 3) construida sobre **Quarkus 3.38** y la librería local
-**quarkus-inertia** (`io.github.diovamny.quarkus.inertia:quarkus-inertia:0.0.4`).
+(Laravel + Vue 3) construida sobre **Quarkus 3.40.1.2** y la librería local
+**quarkus-inertia 0.0.8** (`io.github.diovamny.quarkus.inertia:quarkus-inertia:0.0.8`,
+con `quarkus-inertia-security:0.0.8` e `inertia-core:0.0.8`).
 
 ## Requisitos
 
 - JDK 21
 - Maven 3.9+
-- Node 20.11+ / npm (solo para reconstruir el frontend)
+- Node 24.21+ / npm (el build de Maven fija Node v24.21.0; solo hace falta
+  para reconstruir el frontend)
 
 ## Credenciales demo
 
@@ -61,9 +63,11 @@ contactos deterministas con Faker seed 42).
 
 - **H2 en lugar de MySQL**: el demo oficial usa MySQL; aquí H2 archivo
   (`jdbc:h2:file:./data/pingcrm`) para cero dependencias externas.
-- **CSRF desactivado** (`inertia.csrf-enabled=false`): el cliente fetch de
-  Inertia v3 no envía `X-XSRF-TOKEN` automáticamente; el demo de la librería
-  (`examples/quarkus/demo-app`) sí usa CSRF vía cookies de doble envío.
+- **CSRF propiedad del framework** (`inertia.security.mode=framework`):
+  `quarkus-rest-csrf` valida las mutaciones JAX-RS con la misma cookie
+  `XSRF-TOKEN` que el cliente oficial de Inertia v3 devuelve como cabecera
+  `X-XSRF-TOKEN`. El alias heredado `inertia.csrf-enabled` está obsoleto en
+  0.0.8; no usarlo en código nuevo.
 - **Validación**: los errores de validación se redirigen de vuelta con flash
   `errors` (303 en non-GET, 302 en GET), reproducido por
   `PrecognitionExceptionMapper`.

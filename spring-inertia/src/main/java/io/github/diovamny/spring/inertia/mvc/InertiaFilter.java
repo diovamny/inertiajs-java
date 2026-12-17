@@ -50,19 +50,65 @@ public class InertiaFilter extends OncePerRequestFilter {
     protected void doFilterInternal(@NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain) throws ServletException, IOException {
+        // H01: the interceptor that populates request attributes runs INSIDE
+        // the chain, so before it we can only rely on raw headers. Only
+        // Inertia JSON visits and precognition need post-processing; every
+        // other response (initial HTML document, downloads, SSE, plain REST)
+        // goes straight through and is never buffered in memory.
+        if (!isInertiaHeader(request) && !isPrecognitionHeader(request)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         var wrapper = new ContentCachingResponseWrapper(response);
         filterChain.doFilter(request, wrapper);
 
-        applyVaryHeader(wrapper);
-        applyCustomHeaders(wrapper);
-        // P1-4 filter order: process empty-200 conversion first, then redirect
-        // normalization (302 -> 303), external, See Other, fragment. Never run
-        // transformations twice on the same response.
-        applyEmptyResponseRedirect(request, wrapper);
-        applyRedirectNormalization(request, wrapper);
-        applyPrecognition(wrapper);
-        applyEtag(request, wrapper);
-        wrapper.copyBodyToResponse();
+        // RequestContextHolder may not be bound (plain servlet chains, unit
+        // tests); fall back to the raw headers, same signal used to wrap.
+        var inertia = InertiaRequestContext.isInertiaRequest() || isInertiaHeader(request);
+        var precognition = InertiaRequestContext.get(
+            InertiaHeaderExtractor.CONTEXT_PRECOGNITION) != null || isPrecognitionHeader(request);
+        var adapterPage = InertiaRequestContext.get(
+            PageObjectBuilder.CONTEXT_LAST_PAGE) != null;
+
+        try {
+            // Precognition is independent of the Inertia flag (Quarkus parity).
+            if (applyPrecognition(wrapper, precognition)) {
+                return;
+            }
+            if (inertia || adapterPage) {
+                applyVaryHeader(wrapper);
+                applyCustomHeaders(wrapper);
+            }
+            if (!inertia) {
+                return;   // Quarkus InertiaResponseFilter: early return for non-Inertia.
+            }
+            // P1-4 order: empty-200 first, then exactly one redirect
+            // classification (302 -> 303, external, See Other, fragment).
+            applyEmptyResponseRedirect(request, wrapper);
+            applyRedirectNormalization(request, wrapper);
+            applyEtag(request, wrapper);
+        } finally {
+            wrapper.copyBodyToResponse();
+        }
+    }
+
+    private static boolean isInertiaHeader(HttpServletRequest request) {
+        return hasTrueHeader(request, "X-Inertia");
+    }
+
+    private static boolean isPrecognitionHeader(HttpServletRequest request) {
+        return hasHeader(request, "X-Inertia-Precognition") || hasHeader(request, "Precognition");
+    }
+
+    private static boolean hasTrueHeader(HttpServletRequest request, String name) {
+        var value = request.getHeader(name);
+        return value != null && ("true".equalsIgnoreCase(value) || Boolean.parseBoolean(value));
+    }
+
+    private static boolean hasHeader(HttpServletRequest request, String name) {
+        var value = request.getHeader(name);
+        return value != null && !value.isBlank();
     }
 
     private void applyVaryHeader(ContentCachingResponseWrapper response) {
@@ -81,11 +127,17 @@ public class InertiaFilter extends OncePerRequestFilter {
 
     private void applyRedirectNormalization(HttpServletRequest request, ContentCachingResponseWrapper response) {
         var location = response.getHeader("Location");
-        if (location == null) {
+        // H01.4/H01.5: only real redirects, and never re-normalize a response
+        // already classified by RedirectProcessor (Quarkus has the same guard).
+        if (location == null || !isRedirect(response.getStatus())
+                || response.getHeader("X-Inertia-Location") != null
+                || response.getHeader("X-Inertia-Redirect") != null) {
             return;
         }
+        // Inside the Inertia-only gate the classifier must see inertia=true;
+        // non-Inertia routes were never wrapped and stay untouched.
         var decision = io.github.diovamny.inertia.core.protocol.RedirectClassifier.classify(
-            request.getMethod(), response.getStatus(), InertiaRequestContext.isInertiaRequest(),
+            request.getMethod(), response.getStatus(), true,
             isPrefetch(), false, location, request.getScheme(), authority(request));
         switch (decision.kind()) {
             case REJECTED -> {
@@ -96,13 +148,11 @@ public class InertiaFilter extends OncePerRequestFilter {
                 response.setStatus(409);
                 response.setHeader("X-Inertia-Location", decision.location());
                 response.setHeader("Location", null);
-                io.github.diovamny.spring.inertia.util.VaryHeaderUtil.addTo(response, "X-Inertia");
             }
             case CONFLICT_REDIRECT -> {
                 response.setStatus(409);
                 response.setHeader("X-Inertia-Redirect", decision.location());
                 response.setHeader("Location", null);
-                io.github.diovamny.spring.inertia.util.VaryHeaderUtil.addTo(response, "X-Inertia");
             }
             case LOCATION -> {
                 if (decision.status() != response.getStatus()) {
@@ -131,31 +181,38 @@ public class InertiaFilter extends OncePerRequestFilter {
         return "true".equals(InertiaRequestContext.get(InertiaHeaderExtractor.CONTEXT_PREFETCH));
     }
 
+    private static boolean isRedirect(int status) {
+        return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+    }
+
     /**
      * Convert successful precognition responses into the 204 the
      * laravel-precognition client expects. The 422 failure responses built
      * by the {@code PrecognitionHandler} already carry the
      * {@code Precognition: true} header and are left untouched.
      */
-    private void applyPrecognition(ContentCachingResponseWrapper response) {
-        if (InertiaRequestContext.get(InertiaHeaderExtractor.CONTEXT_PRECOGNITION) == null) {
-            return;
-        }
-        if (response.getStatus() >= 400) {
-            return;
+    private boolean applyPrecognition(ContentCachingResponseWrapper response, boolean precognition) {
+        if (!precognition || response.getStatus() >= 400) {
+            return false;
         }
         response.setStatus(204);
         response.setHeader("Precognition", "true");
         response.setHeader("Precognition-Success", "true");
         io.github.diovamny.spring.inertia.util.VaryHeaderUtil.addTo(response, "Precognition");
         response.resetBuffer();
+        return true;
     }
 
     private void applyEmptyResponseRedirect(HttpServletRequest request, ContentCachingResponseWrapper response) {
-        if (response.getStatus() == 200 && response.getContentAsByteArray().length == 0
-                && !"GET".equalsIgnoreCase(request.getMethod())) {
+        var method = request.getMethod();
+        // H01.2: HEAD/OPTIONS are bodyless by definition and must not be
+        // rewritten into redirects. Only unsafe, non-bodyless methods qualify.
+        boolean bodyless = "GET".equalsIgnoreCase(method)
+            || "HEAD".equalsIgnoreCase(method)
+            || "OPTIONS".equalsIgnoreCase(method);
+        if (response.getStatus() == 200 && response.getContentAsByteArray().length == 0 && !bodyless) {
             var target = io.github.diovamny.inertia.core.protocol.SafeReferer.emptyResponseRedirectTarget(
-                request.getMethod(),
+                method,
                 request.getHeader("Referer"),
                 springRequestUri(request),
                 request.getContextPath());
@@ -228,7 +285,8 @@ public class InertiaFilter extends OncePerRequestFilter {
                     restored.put(key, entry.getValue());
                 }
             }
-            flashStore.putAll(restored);
+            // H03: merge without clobbering flash written by a later visit.
+            flashStore.restore(restored);
         }
     }
 

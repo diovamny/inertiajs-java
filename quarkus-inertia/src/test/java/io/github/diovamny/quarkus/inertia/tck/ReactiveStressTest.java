@@ -137,8 +137,14 @@ class ReactiveStressTest {
             .header("X-Inertia-Version", "stale-version-for-tck")
             .GET().build(), HttpResponse.BodyHandlers.ofString());
         Assertions.assertEquals(409, stale.statusCode());
-        Assertions.assertEquals("/tck-reactive/versioned",
-            stale.headers().firstValue("X-Inertia-Location").orElse(null));
+        // H06: the conflict is a navigation directive, so X-Inertia-Location
+        // is absolute with the public origin of the test server.
+        var staleLocation = stale.headers().firstValue("X-Inertia-Location").orElse(null);
+        Assertions.assertTrue(
+            staleLocation != null && staleLocation.endsWith("/tck-reactive/versioned")
+                && (staleLocation.startsWith("http://") || staleLocation.startsWith("https://")),
+            "X-Inertia-Location must be absolute and end with /tck-reactive/versioned, was "
+                + staleLocation);
 
         // Once: delivered, then suppressed by tracking header.
         var once = http.send(HttpRequest.newBuilder(URI.create(base + "/tck-reactive/once-keyed"))

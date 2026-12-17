@@ -134,9 +134,9 @@ SSR contract suite on 2026-09-25: server-render + hydrate + CSR fallback).
 mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.3.1:generate \
   -DarchetypeCatalog=local \
   -DarchetypeGroupId=io.github.diovamny \
-  -DarchetypeArtifactId=inertia-spring-react-archetype -DarchetypeVersion=0.0.7 \
+  -DarchetypeArtifactId=inertia-spring-react-archetype -DarchetypeVersion=0.0.8 \
   -DgroupId=com.acme -DartifactId=hello-inertia -Dpackage=com.acme.hello \
-  -DappName="Hello Inertia" -DinertiaAdapterVersion=0.0.7 \
+  -DappName="Hello Inertia" -DinertiaAdapterVersion=0.0.8 \
   -DjavaVersion=21 -DframeworkVersion=4.1.1
 cd hello-inertia/src/main/webui && npm install && npm run build && npm run build:ssr
 ```

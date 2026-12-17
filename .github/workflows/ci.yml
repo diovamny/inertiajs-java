@@ -1146,14 +1146,17 @@ jobs:
           - key: ssr-e2e-vue-spring-mvc
             archetype: inertia-spring-vue-archetype
             framework-version: 4.1.1
+            framework: vue
             starter-jar: hello-inertia-*.jar
           - key: ssr-e2e-react-spring-mvc
             archetype: inertia-spring-react-archetype
             framework-version: 4.1.1
+            framework: react
             starter-jar: hello-inertia-*.jar
           - key: ssr-e2e-svelte-spring-mvc
             archetype: inertia-spring-svelte-archetype
             framework-version: 4.1.1
+            framework: svelte
             starter-jar: hello-inertia-*.jar
           # Quarkus default (3.40.1.2 LTS). The job also runs the documented
           # /ssr-rx Reactive Routes twin, so one starter proves both the REST
@@ -1161,22 +1164,26 @@ jobs:
           - key: ssr-e2e-vue-quarkus
             archetype: inertia-quarkus-vue-archetype
             framework-version: 3.40.1.2
+            framework: vue
             starter-jar: quarkus-app/quarkus-run.jar
             reactive: true
           - key: ssr-e2e-react-quarkus
             archetype: inertia-quarkus-react-archetype
             framework-version: 3.40.1.2
+            framework: react
             starter-jar: quarkus-app/quarkus-run.jar
             reactive: true
           - key: ssr-e2e-svelte-quarkus
             archetype: inertia-quarkus-svelte-archetype
             framework-version: 3.40.1.2
+            framework: svelte
             starter-jar: quarkus-app/quarkus-run.jar
             reactive: true
           # Quarkus legacy (3.39.2 retrocompat) - Vue only, REST cell.
           - key: ssr-e2e-vue-quarkus-legacy
             archetype: inertia-quarkus-vue-archetype
             framework-version: 3.39.2
+            framework: vue
             starter-jar: quarkus-app/quarkus-run.jar
     steps:
       - uses: actions/checkout@v5
@@ -1358,6 +1365,8 @@ jobs:
         working-directory: e2e
         env:
           E2E_SSR_URL: http://localhost:8080
+          E2E_BASE_URL: http://localhost:8080
+          E2E_SSR_FRAMEWORK: ${{ matrix.framework }}
         run: |
           set -o pipefail
           (cd /tmp/hello-inertia/src/main/webui && nohup node dist-ssr/ssr.js > "$GITHUB_WORKSPACE/ssr-sidecar.log" 2>&1 & echo $! > "$GITHUB_WORKSPACE/ssr-sidecar.pid")
@@ -1378,6 +1387,14 @@ jobs:
               ssr-contracts.spec.ts -g "server-rendered|hydrates" \
               | tee ssr-reactive-e2e-test-results.json
           fi
+          # A03.1 hydration proof (one root, one page script, no hydration
+          # console error) per framework; the same spec runs the reactive cell.
+          npx playwright test --config playwright.config.ts --reporter=json \
+            ssr-hydration.spec.ts | tee ssr-hydration-e2e-test-results.json
+          if [ "${{ matrix.reactive }}" = "true" ]; then
+            E2E_SSR_PATH=/ssr-rx npx playwright test --config playwright.config.ts --reporter=json \
+              ssr-hydration.spec.ts | tee ssr-reactive-hydration-e2e-test-results.json
+          fi
           kill "$(cat $GITHUB_WORKSPACE/ssr-app.pid)" "$(cat $GITHUB_WORKSPACE/ssr-sidecar.pid)" || true
           rm -f "$GITHUB_WORKSPACE/ssr-app.pid" "$GITHUB_WORKSPACE/ssr-sidecar.pid"
 
@@ -1385,6 +1402,8 @@ jobs:
         working-directory: e2e
         env:
           E2E_SSR_URL: http://localhost:8080
+          E2E_BASE_URL: http://localhost:8080
+          E2E_SSR_FRAMEWORK: ${{ matrix.framework }}
         run: |
           set -o pipefail
           JAR=$(ls /tmp/hello-inertia/target/${{ matrix.starter-jar }} | grep -v '\.original$' | head -n 1)
@@ -1403,6 +1422,14 @@ jobs:
             E2E_SSR_PATH=/ssr-rx npx playwright test --config playwright.config.ts --reporter=json \
               ssr-contracts.spec.ts -g "fallback" \
               | tee ssr-reactive-fallback-e2e-test-results.json
+          fi
+          # A03.2: with the sidecar down the shell must still boot and expose
+          # exactly one page payload (never a fatal SSR error).
+          npx playwright test --config playwright.config.ts --reporter=json \
+            ssr-hydration.spec.ts -g "A03.2" | tee ssr-fallback-hydration-e2e-test-results.json
+          if [ "${{ matrix.reactive }}" = "true" ]; then
+            E2E_SSR_PATH=/ssr-rx npx playwright test --config playwright.config.ts --reporter=json \
+              ssr-hydration.spec.ts -g "A03.2" | tee ssr-reactive-fallback-hydration-e2e-test-results.json
           fi
           kill "$(cat $GITHUB_WORKSPACE/ssr-fallback.pid)" || true
           rm -f "$GITHUB_WORKSPACE/ssr-fallback.pid"

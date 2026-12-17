@@ -42,6 +42,8 @@ class InertiaConfigUnitTest {
             @Override public boolean serverHead() { return false; }
             @Override public String metaTitleTemplate() { return "%s"; }
             @Override public boolean camelizeProps() { return camelizeProps; }
+            @Override public boolean flashMirrorProps() { return false; }
+            @Override public java.util.Optional<String> serverOrigin() { return java.util.Optional.empty(); }
             @Override public java.util.Optional<Boolean> csrfEnabled() { return Optional.empty(); }
             @Override public Optional<String> rootView() { return rootView; }
             @Override public Optional<java.util.List<String>> flashKeys() { return Optional.empty(); }

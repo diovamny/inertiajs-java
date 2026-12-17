@@ -7,7 +7,7 @@
     "test:headed": "npx playwright test --headed",
     "test:ui": "npx playwright test --ui",
     "test:e2e": "npx playwright test",
-    "test:scripts": "node --test scripts/lib/*.test.mjs",
+    "test:scripts": "node --test scripts/lib/*.test.mjs scripts/evidence-generator.test.mjs",
     "verify:matrix": "node scripts/check-conformance-matrix.mjs",
     "verify:versions": "node scripts/check-versions.mjs",
     "verify:clients": "node scripts/check-client-versions.mjs",
@@ -25,7 +25,9 @@
     "docs:check": "node scripts/check-seo-artifacts.mjs && node scripts/check-forbidden-claims.mjs",
     "docs:build": "node scripts/generate-llms-full.mjs && node scripts/build-docs-site.mjs && node scripts/check-seo-artifacts.mjs && node scripts/check-forbidden-claims.mjs",
     "docs:dev": "vitepress dev docs-site",
-    "docs:preview": "vitepress preview docs-site"
+    "docs:preview": "vitepress preview docs-site",
+    "probe:native-metrics": "node scripts/probe-native-metrics.mjs",
+    "docs:summary": "node scripts/generate-release-summary.mjs"
   },
   "engines": {
     "node": "24.21.0",

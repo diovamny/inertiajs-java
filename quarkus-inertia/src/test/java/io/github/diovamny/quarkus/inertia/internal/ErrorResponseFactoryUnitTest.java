@@ -43,6 +43,8 @@ class ErrorResponseFactoryUnitTest {
             @Override public boolean serverHead() { return false; }
             @Override public String metaTitleTemplate() { return "%s"; }
             @Override public boolean camelizeProps() { return false; }
+            @Override public boolean flashMirrorProps() { return false; }
+            @Override public java.util.Optional<String> serverOrigin() { return java.util.Optional.empty(); }
             @Override public java.util.Optional<Boolean> csrfEnabled() { return java.util.Optional.empty(); }
             @Override public java.util.Optional<String> rootView() { return java.util.Optional.empty(); }
             @Override public java.util.Optional<java.util.List<String>> flashKeys() { return java.util.Optional.empty(); }

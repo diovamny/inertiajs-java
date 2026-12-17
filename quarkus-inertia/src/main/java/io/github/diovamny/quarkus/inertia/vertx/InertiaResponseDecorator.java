@@ -285,7 +285,8 @@ public class InertiaResponseDecorator {
                     restored.put(key, entry.getValue());
                 }
             }
-            flashStore.putAll(restored);
+            // H03: merge without clobbering flash written by a later visit.
+            flashStore.restore(restored);
         }
     }
 

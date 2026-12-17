@@ -18,13 +18,13 @@ Artifacts are published to Maven Central under the group
 <dependency>
   <groupId>io.github.diovamny.spring.inertia</groupId>
   <artifactId>spring-inertia</artifactId>
-  <version>0.0.7</version>
+  <version>0.0.8</version>
 </dependency>
 
 <dependency>
   <groupId>io.github.diovamny.quarkus.inertia</groupId>
   <artifactId>quarkus-inertia</artifactId>
-  <version>0.0.7</version>
+  <version>0.0.8</version>
 </dependency>
 ```
 
@@ -211,7 +211,7 @@ new adapter, change the `inertia-adapter.version` property:
 
 ```xml
 <properties>
-  <inertia-adapter.version>0.0.7</inertia-adapter.version>
+  <inertia-adapter.version>0.0.8</inertia-adapter.version>
 </properties>
 ```
 
@@ -228,9 +228,9 @@ mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.3.1:generate \
   -DarchetypeCatalog=local \
   -DarchetypeGroupId=io.github.diovamny \
   -DarchetypeArtifactId=inertia-spring-react-archetype \
-  -DarchetypeVersion=0.0.7 \
+  -DarchetypeVersion=0.0.8 \
   -DgroupId=com.acme -DartifactId=hello-inertia -Dpackage=com.acme.hello \
-  -DappName="Hello Inertia" -DinertiaAdapterVersion=0.0.7 \
+  -DappName="Hello Inertia" -DinertiaAdapterVersion=0.0.8 \
   -DjavaVersion=21 -DframeworkVersion=4.1.1
 ```
 

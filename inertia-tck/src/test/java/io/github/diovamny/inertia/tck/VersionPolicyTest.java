@@ -51,7 +51,9 @@ class VersionPolicyTest {
         assertThat(VersionPolicy.isStale("GET", "same", "same", false)).isFalse();
         assertThat(VersionPolicy.isStale("GET", null, "server", false)).isFalse();
         assertThat(VersionPolicy.isStale("GET", "client", null, false)).isFalse();
-        assertThat(VersionPolicy.isStale("GET", "old", "new", true)).isFalse();
+        // H06: a stale prefetch/GET now answers 409 (compare parameter moved
+        // from prefetch to requireClientHeader).
+        assertThat(VersionPolicy.isStale("GET", "old", "new", false)).isTrue();
         assertThat(VersionPolicy.isStale("POST", "old", "new", false)).isFalse();
     }
 }

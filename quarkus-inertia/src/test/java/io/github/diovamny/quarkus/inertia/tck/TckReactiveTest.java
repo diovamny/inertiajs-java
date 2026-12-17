@@ -15,11 +15,12 @@ import io.github.diovamny.inertia.tck.InertiaTckRunner;
 class TckReactiveTest {
 
     /**
-     * Full normative suite except {@code version-mismatch-is-409}: that case
-     * asserts the exact {@code X-Inertia-Location: /tck/versioned} path, which
-     * is a harness path-mapping artifact (reactive serves the same semantics
-     * at {@code /tck-reactive/versioned}, proven by
-     * {@link #staleVersionIs409WithReactivePath} below).
+     * Full normative suite except the version cases (H06): those assert an
+     * absolute {@code X-Inertia-Location} whose suffix carries the harness
+     * path, which the transport-specific path mapping rewrites only for the
+     * request. Reactive serves the same semantics at
+     * {@code /tck-reactive/versioned}, proven by
+     * {@link #staleVersionIs409WithReactivePath} below.
      */
     private static final List<String> REACTIVE_CASES = List.of(
         "inertia-visit-returns-json-page",
@@ -94,8 +95,15 @@ class TckReactiveTest {
             .build();
         var response = client.send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
         org.junit.jupiter.api.Assertions.assertEquals(409, response.statusCode());
-        org.junit.jupiter.api.Assertions.assertEquals("/tck-reactive/versioned",
-            response.headers().firstValue("X-Inertia-Location").orElse(null));
+        // H06: the conflict is a navigation directive, so X-Inertia-Location is
+        // absolute with the public origin of the test server.
+        var location = response.headers().firstValue("X-Inertia-Location").orElse(null);
+        org.junit.jupiter.api.Assertions.assertTrue(
+            location != null && location.endsWith("/tck-reactive/versioned"),
+            "X-Inertia-Location must end with /tck-reactive/versioned but was " + location);
+        org.junit.jupiter.api.Assertions.assertTrue(
+            location.startsWith("http://") || location.startsWith("https://"),
+            "X-Inertia-Location must be absolute but was " + location);
         org.junit.jupiter.api.Assertions.assertTrue(
             response.headers().firstValue("X-Inertia-Version").isPresent());
     }

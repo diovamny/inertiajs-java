@@ -1,0 +1,332 @@
+# E01 (entrega 0) — reproducible contracts for the release-0.0.8 correction plan.
+# Companion to specs/inertia-v3-compliance.yaml and specs/e2e-compliance.yaml.
+# Every plan case H01..H10, A01..A04, E01..E03 has one stable case id here and one
+# matching cross-reference row in inertia-v3-compliance.yaml (id E01-<case>).
+# Baseline: release-0.0.8 @ 2ec3c34d9d2c0071e6b967fd79887748b5071d0f.
+# Write-first rule: the fixes were already present as working-tree changes on
+# top of that SHA, so the regression test added/modified with each fix is the
+# evidence. `before_result` is the audited behavior; `after_result` is what the
+# named test now asserts. The corrections ship in the plan commit on top of
+# 2ec3c34, not in the audited SHA itself.
+# Closing rule: a JSON-inspecting test credits HTTP only. Navigation, persistence,
+# hydration or visual update additionally needs the listed browser observation.
+version: 1
+updated: 2026-12-15
+source_branch: "release-0.0.8"
+source_sha: "2ec3c34d9d2c0071e6b967fd79887748b5071d0f"
+head_check: "source_sha is the audit baseline on branch release-0.0.8 (git merge-base of the plan commit); the corrections are delivered by the plan commit on top of it; this file is never rewritten to claim a browser run that did not happen."
+plan: "C:/Users/DiovamnyGarciaPeña/Downloads/Plan-correcciones-Inertia-Java-release-0.0.8.md"
+plan_sha: "2ec3c34d9d2c0071e6b967fd79887748b5071d0f"
+protocol_reference: "https://inertiajs.com/docs/v3/core-concepts/the-protocol (protocol v3)"
+client_reference: "inertiajs/inertia v3.11.0 packages/core/src"
+upstream_adapters: "inertia-laravel v3.8.0; inertia-rails v3.24.0"
+transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+observables: ["HTTP status", "headers", "page JSON", "absent props", "null values", "provider counters", "subscriptions", "session state before/after"]
+classification_legend: "HTTP = protocol wire requirement; FRAMEWORK = adapter convention not fixed by the protocol; EXTENSION = Java product addition absent from Laravel/Rails."
+closing_rule: "JSON-inspecting test credits HTTP. Navigation / persistence / hydration / visual update requires an additional browser observation (linked E2E scenario or planned E01-BROWSER-CLOSURE assertion)."
+cases:
+  - id: H01
+    e01_id: E01-H01
+    title: "Spring transforms responses that are not Inertia responses"
+    plan_cases: "H01.1 conventional empty POST; H01.2 HEAD/OPTIONS/204/download/stream; H01.3 initial HTML + JSON and additive Vary; H01.4 PUT/PATCH/DELETE 302->303, 307/308 preserved; H01.5 fragment redirect 409 + X-Inertia-Redirect, prefetch stays ordinary"
+    linked_spec_entries: [E01-H01, PROTO-015, PROTO-016, PROTO-017, PROTO-018, PROTO-019, PROTO-043, PROTO-067]
+    linked_e2e_entries: [E2E-07-redirects, E2E-01-bootstrap, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.spring.inertia.mvc.InertiaFilterScopeUnitTest#conventionalEmptyPostKeeps200WithoutLocationOrVary; io.github.diovamny.spring.inertia.mvc.InertiaFilterScopeUnitTest#headAndOptionsEmpty200PassThroughEvenOnInertiaVisits; io.github.diovamny.spring.inertia.mvc.InertiaFilterScopeUnitTest#conventionalRedirectIsNotNormalized; io.github.diovamny.spring.inertia.mvc.InertiaFilterScopeUnitTest#inertiaStateChangingRedirectBecomesSeeOther; io.github.diovamny.spring.inertia.mvc.InertiaFilterScopeUnitTest#fragmentRedirectOnInertiaVisitIsConflictRedirect; io.github.diovamny.spring.inertia.mvc.InertiaFilterScopeUnitTest#prefetchFragmentRedirectKeepsOrdinaryRedirect; io.github.diovamny.spring.inertia.mvc.InertiaFilterScopeUnitTest#varyKeepsPriorValuesOnInertiaVisit; io.github.diovamny.spring.inertia.mvc.InertiaFilterEmpty200FlashRestoreIntegrationTest#empty200RestoresDrainedFlashForNextPage; io.github.diovamny.inertia.core.protocol.RedirectClassifierTest#fragmentTargetBecomesConflictRedirect; io.github.diovamny.inertia.core.protocol.RedirectClassifierTest#internalRedirectKeeps307And308; io.github.diovamny.quarkus.inertia.protocol.InertiaResponseFilterUnitTest#empty200NonGetWithRefererRestoresFlashAndRedirects"
+    classification: "HTTP+FRAMEWORK"
+    upstream: "protocol v3 redirects; client 3.11.0 response.ts; Laravel Middleware.php 308-325; Rails middleware.rb 177-181"
+    upstream_divergence: "Laravel and Rails normalize redirects in middleware only for Inertia visits; Spring applied a servlet filter to every response, including downloads and streaming endpoints."
+    java_decision: "Explicit Inertia/adapter-produced signal gates transformation; conventional empty 200, HEAD/OPTIONS, 204, downloads and streams pass through without buffering; Vary is additive (VaryHeadersTest)."
+    client_effect: "A conventional POST 200 stays 200 with empty body and no Location (no spurious client visit); an Inertia PUT/PATCH/DELETE/QUERY 302 becomes 303 so the client never replays the body; a fragment redirect on an internal visit arrives as 409 + X-Inertia-Redirect which the client resolves; a prefetch stays a normal 302."
+    test_data: "Same fixture on all three transports: POST /api/thing 200 empty body; HEAD and OPTIONS 200 empty; PUT 302 Location:/target with and without X-Inertia:true; GET 302 Location:/page#section with and without Purpose:prefetch; GET 200 with Vary:Accept-Encoding plus X-Inertia. Recorded: status, Location, X-Inertia-Redirect, Vary, body and session flash before/after. Quarkus twins: InertiaResponseFilterUnitTest and ReactiveRouteInertiaTest#hashRedirectReturns409WithXInertiaRedirect."
+    before_result: "The filter wrapped every response: an empty 200 could gain Location and become a redirect; non-Inertia 302/307 were normalized; Vary values could be replaced."
+    after_result: "conventionalEmptyPostKeeps200WithoutLocationOrVary asserts 200 + empty body + no Location + no Vary; conventionalRedirectIsNotNormalized asserts 302 kept; inertiaStateChangingRedirectBecomesSeeOther asserts 303; fragmentRedirectOnInertiaVisitIsConflictRedirect asserts 409 + X-Inertia-Redirect and no Location; prefetchFragmentRedirectKeepsOrdinaryRedirect asserts 302; varyKeepsPriorValuesOnInertiaVisit asserts Accept-Encoding and X-Inertia together."
+    browser_observation: "REQUIRED for H01.5 navigation: E2E-07-redirects on the nine client x transport cells; HTTP JSON assertions alone credit only the response."
+    closing: "HTTP + BROWSER"
+
+  - id: H02
+    e01_id: E01-H02
+    title: "Precedence of page-local data over shared data (including null)"
+    plan_cases: "H02.1 shared title General vs page title Pedidos; H02.2 shared user=null and local null stays present; H02.3 expensive shared supplier replaced locally is never invoked; H02.4 instant visit does not drag local-only data"
+    linked_spec_entries: [E01-H02, PROTO-046, PROTO-047, PROTO-057A, PROTO-057B]
+    linked_e2e_entries: [E2E-06-instant-visits, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.spring.inertia.integration.H02H03H08RegressionIntegrationTest#pageDeclarationWinsOverSharedValue; io.github.diovamny.quarkus.inertia.protocol.H02H05QuarkusRegressionTest#pageDeclarationWinsOverSharedValueOnFullVisit; io.github.diovamny.spring.inertia.protocol.P1LazyPropsSpringTest#sharedPropsIncludesSharedDataAndSharedProviders; io.github.diovamny.spring.inertia.protocol.ProvidesInertiaPropertiesUnitTest#failingProviderSubstitutesNullAndSharedProviderIsSkipped; io.github.diovamny.quarkus.inertia.internal.SharedPropsSeparationQuarkusTest#pageLocalMergePrependAlwaysDoNotRegisterSharedKeys; io.github.diovamny.inertia.core.protocol.CamelizePropsTest#keyCollisionFailsNeverSilentlyOverwrites"
+    classification: "FRAMEWORK"
+    upstream: "Laravel PropsResolver.php 178-187; Rails renderer.rb 124-135; client 3.11.0 instant-visits"
+    upstream_divergence: "Laravel resolves props by key presence; Rails merges shared and local maps with a different tie-break. Both treat an explicit null as a present value."
+    java_decision: "Collision is decided by key presence, not putIfAbsent or map order: an explicit page declaration wins over a shared declaration even when its value is null; a discarded shared supplier is never invoked; local merge/always/once keys are not registered as shared."
+    client_effect: "$.props.title is 'Pedidos' on all three transports instead of 'General'; an explicit null key remains present so the client can distinguish absence from null; an instant visit shows only shared/current placeholder data, never a page-local-only value; a skipped supplier contributes zero counter increments."
+    test_data: "Shared registry title='General', page props title='Pedidos'; shared user=null then page user=null; shared supplier with AtomicInteger replaced by a page value; GET with X-Inertia:true and X-Inertia-Version:test-version. Recorded: status 200, headers, page JSON props, absent vs null keys, supplier counter, session before/after. Identical fixture in Spring MockMvc and Quarkus PageObjectBuilder tests."
+    before_result: "putIfAbsent / accidental putAll order let the shared 'General' or a shared supplier win; a null local value could be dropped; local merge keys leaked into sharedProps."
+    after_result: "Spring pageDeclarationWinsOverSharedValue asserts $.props.title='Pedidos'; Quarkus pageDeclarationWinsOverSharedValueOnFullVisit asserts containsEntry(title,Pedidos); SharedPropsSeparationQuarkusTest asserts page-local merge/prepend/always do not register shared keys."
+    browser_observation: "REQUIRED for H02.4: E2E-06-instant-visits (feature-matrix 'instant visit renders placeholder props before the server responds') on all nine cells."
+    closing: "HTTP + BROWSER"
+
+  - id: H03
+    e01_id: E01-H03
+    title: "Separate flash messages, validation errors and persistent props"
+    plan_cases: "H03.1 save order, flash once, Back/Forward clean; H03.2 props.message='Permanente' + flash.message='Guardado'; H03.3 response without page between visits delivers flash once; H03.4 errors do not fire the flash event"
+    linked_spec_entries: [E01-H03, PROTO-038, PROTO-052]
+    linked_e2e_entries: [E2E-04-forms, E2E-01-bootstrap, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.inertia.core.protocol.FlashPolicyTest#messagesGoOnlyToPageFlashByDefault; io.github.diovamny.inertia.core.protocol.FlashPolicyTest#errorsAreSeparatedFromMessagesAndAlwaysExemptFromAllowlist; io.github.diovamny.inertia.core.protocol.FlashPolicyTest#legacyMirrorCopiesMessagesButNeverErrors; io.github.diovamny.inertia.core.protocol.FlashPolicyTest#restoreMergeDoesNotClobberValuesWrittenAfterSnapshot; io.github.diovamny.spring.inertia.integration.H02H03H08RegressionIntegrationTest#flashedMessageIsNotMirroredIntoPropsByDefault; io.github.diovamny.spring.inertia.integration.FlashIntegrationTest#flashIsOneTime; io.github.diovamny.spring.inertia.integration.FlashIntegrationTest#flashSurvivesVersionMismatchThenDocumentLoad; io.github.diovamny.quarkus.inertia.protocol.FlashDataUnitTest#shouldExcludeErrorsFromTopLevelFlash; io.github.diovamny.quarkus.inertia.render.RenderFlashQuarkusTest#renderFlashSurvivesIntoNextPage; io.github.diovamny.quarkus.inertia.protocol.InertiaRedirectQuarkusTest#backWithFlashesSuccessAfterRedirect"
+    classification: "HTTP+FRAMEWORK"
+    upstream: "client 3.11.0 page.ts 129-130 (clears page.flash from history); Laravel Response.php 260-275; Rails renderer.rb 184-185; Inertia flash-data contract"
+    upstream_divergence: "Laravel and Rails keep flash in a top-level flash section; the Java adapter additionally copied flash into page.props, which the client does not clear from history."
+    java_decision: "FlashPolicy projects flashed messages to page.flash only, errors to page.props.errors only; the flat props mirror is opt-in (legacyMirror) and off by default; read/consume/restore are separated so a chained redirect, 409, 304 or empty-200 conversion preserves the message exactly once."
+    client_effect: "$.flash.message='Saved' and $.props.message absent by default: the client clears flash on Back/Forward so the notice cannot reappear or overwrite a legitimate prop; persistent page.props.message='Permanente' survives alongside flash.message='Guardado'; errors never trigger a flash event."
+    test_data: "POST /submit with X-Inertia:true stores flash message='Saved' in session; follow-up GET /flash on the same session; also GET /flash with props.message='Permanente' and flash.message='Guardado'; GET /submit without page in between; session snapshot before/after. Recorded: status 303 then 200, headers, page JSON, flash vs props keys, absent props, session state. Identical fixture in Spring MockMvc and Quarkus flash/unit suites."
+    before_result: "A second flat copy in page.props could reappear from history or overwrite a legitimate prop; flash could be consumed twice or lost across a 409/304/empty-200 chain."
+    after_result: "Spring flashedMessageIsNotMirroredIntoPropsByDefault asserts 303, $.flash.message='Saved' and $.props.message.doesNotExist(); FlashPolicyTest asserts messages only in pageFlash, errors only in flashedErrors, empty mirroredProps by default; restoreMerge keeps values written after the snapshot."
+    browser_observation: "REQUIRED for H03.1 Back/Forward and H03.3 one-time delivery: E2E-04-forms (feature-matrix 'redirect back re-renders with server flash') on all nine cells."
+    closing: "HTTP + BROWSER"
+
+  - id: H04
+    e01_id: E01-H04
+    title: "Decide once whether a visit is a partial reload"
+    plan_cases: "H04.1 A requests stats, redirects to B which also declares stats deferred: zero calls in B, one announcement; H04.2 B then requests stats: one call, no repeated announcement; H04.3 same with a component-name transformer"
+    linked_spec_entries: [E01-H04, PROTO-020, PROTO-021, PROTO-022, PROTO-023, PROTO-024, PROTO-027]
+    linked_e2e_entries: [E2E-05-modern-props, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.spring.inertia.protocol.H04H05RegressionSpringTest#deferredRequestedForOtherComponentIsNotResolvedButIsAnnounced; io.github.diovamny.spring.inertia.protocol.H04H05RegressionSpringTest#deferredRequestedForSameComponentResolvesOnceWithoutAnnouncement; io.github.diovamny.inertia.core.protocol.PartialFilterTest#matchesComponentRequiresEquality; io.github.diovamny.spring.inertia.integration.DeferredPropsIntegrationTest#fullVisitExcludesDeferredValuesButSendsMetadata; io.github.diovamny.quarkus.inertia.protocol.ComponentHooksUnitTest#shouldTransformComponentViaHook"
+    classification: "FRAMEWORK"
+    upstream: "protocol v3 partial reloads; client 3.11.0 requestParams.ts"
+    upstream_divergence: "The protocol defines partial headers but not the server-side decision lifetime; Java previously compared the component header with itself and reused A's filters after a redirect to B."
+    java_decision: "Resolve component name once, pass that transformed name and one partial decision into deferred collection; ignore A's partial filters when the request ends in B; reuse the same decision for providers, remembered keys, deferred groups and metadata."
+    client_effect: "B announces stats in deferredProps but sends no value and makes zero queries; the client's later only=['stats'] request resolves it once with no duplicate announcement, so no double fetch or stale value."
+    test_data: "Request A with X-Inertia-Partial-Component:A, X-Inertia-Partial-Data:stats; render B with a deferred supplier 'stats' using AtomicInteger; then same-component request B/stats. Recorded: status 200, headers, page JSON, deferredProps metadata, absent props, supplier counter. Identical fixture in Spring H04H05RegressionSpringTest and TCK 03-deferred-once on both Quarkus paths."
+    before_result: "The partial decision was re-derived from the already-transformed name, so a redirected B inherited A's partial filters and either resolved stats too early or failed to announce it."
+    after_result: "deferredRequestedForOtherComponentIsNotResolvedButIsAnnounced asserts calls=0, no props.stats and deferredProps.default=['stats']; deferredRequestedForSameComponentResolvesOnceWithoutAnnouncement asserts calls=1 and deferredProps=null."
+    browser_observation: "REQUIRED for H04 client behavior: E2E-05-modern-props (feature-matrix 'deferred prop is excluded from the initial page' and 'deferred prop resolves on partial reload')."
+    closing: "HTTP + BROWSER"
+
+  - id: H05
+    e01_id: E01-H05
+    title: "Complete bidirectional snake_case <-> camelCase prop mapping"
+    plan_cases: "H05.1 sales_total announced/served as salesTotal with one query; H05.2 only/except/reset on lineItems.0.unitPrice; H05.3 custom once key and explicit collision; H05.4 option off keeps original names"
+    linked_spec_entries: [E01-H05, PROTO-021, PROTO-022, PROTO-023, PROTO-024, PROTO-056]
+    linked_e2e_entries: [E2E-03-partials, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.inertia.core.protocol.PropPathMapperTest#translatesDeclaredPathsSegmentWisePreservingNumericIndices; io.github.diovamny.inertia.core.protocol.PropPathMapperTest#collisionBetweenDeclarationsFailsEarlyWithBothPaths; io.github.diovamny.inertia.core.protocol.CamelizePropsTest#camelizesRecursively_props_flash_errors; io.github.diovamny.inertia.core.protocol.CamelizePropsTest#notAppliedTwice; io.github.diovamny.spring.inertia.protocol.H04H05RegressionSpringTest#camelCaseOnlyResolvesSnakeCaseSupplierExactlyOnce; io.github.diovamny.spring.inertia.protocol.H04H05RegressionSpringTest#camelCaseExceptSkipsSnakeCaseSupplier; io.github.diovamny.quarkus.inertia.protocol.H02H05QuarkusRegressionTest#camelCaseOnlyResolvesSnakeCaseSupplierExactlyOnce"
+    classification: "FRAMEWORK+EXTENSION"
+    upstream: "client 3.11.0 requestParams.ts 140-155; no equivalent in Laravel/Rails (Java opt-in camelizeProps extension)"
+    upstream_divergence: "Laravel/Rails do not rename prop keys; the Java adapter offers camelizeProps as a product extension and must translate client-supplied paths back to internal keys."
+    java_decision: "Build a per-request declared internal-key -> public-path map and translate selection/exclusion/reset paths segment-by-segment before providers run; preserve numeric indices, group names, custom once keys, channels and events; never reverse-guess an undeclared alias; fail early on known collisions."
+    client_effect: "only=['salesTotal'] resolves the sales_total supplier once and returns props.salesTotal=42 with no sales_total key; except=['salesTotal'] leaves the supplier at zero calls; with the option off the wire keeps sales_total unchanged."
+    test_data: "Declared sales_total supplier with AtomicInteger; X-Inertia-Partial-Data:salesTotal or X-Inertia-Partial-Except:salesTotal; nested lineItems.0.unitPrice selections; camelize on/off. Recorded: status 200, headers, page JSON, public vs internal keys, supplier counters, absent props. Identical in Spring and Quarkus regression tests plus core PropPathMapperTest/CamelizePropsTest."
+    before_result: "Reverse-camelizing a public path lost information; only/except could miss snake_case suppliers, resolve them twice, or emit both names; a second transformation could rename metadata twice."
+    after_result: "Spring and Quarkus camelCaseOnlyResolvesSnakeCaseSupplierExactlyOnce both assert calls=1, props.salesTotal=42 and no sales_total; camelCaseExceptSkipsSnakeCaseSupplier asserts calls=0; PropPathMapperTest proves segment-wise translation, collision detection and identity when disabled."
+    browser_observation: "E2E-03-partials credits HTTP filtering; if the camelCase client updates visible state, E2E-05-modern-props supplies the browser observation."
+    closing: "HTTP + BROWSER (client-visible selection)"
+
+  - id: H06
+    e01_id: E01-H06
+    title: "Asset version conflicts and absolute navigation target"
+    plan_cases: "H06.1 equal version 200 / different 409 + both headers; H06.2 origin, prefix, port, encoding, repeated query preserved; H06.3 no 409 for POST/PUT/PATCH/DELETE/QUERY; H06.4 stale prefetch keeps active page; H06.5 absent/empty header, strict vs compatible, unversioned server; H06.6 external Location vs internal fragment Redirect"
+    linked_spec_entries: [E01-H06, PROTO-010, PROTO-011, PROTO-012, PROTO-013, PROTO-014, PROTO-048]
+    linked_e2e_entries: [E2E-02-navigation-version, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.spring.inertia.integration.H06VersioningSpringIntegrationTest#staleVersionIs409WithAbsoluteLocationAndCurrentVersion; io.github.diovamny.spring.inertia.integration.H06VersioningSpringIntegrationTest#conflictLocationPreservesPathAndQuery; io.github.diovamny.spring.inertia.integration.H06VersioningSpringIntegrationTest#nonGetMethodsNever409OnVersionChange; io.github.diovamny.spring.inertia.integration.H06VersioningSpringIntegrationTest#absentHeaderToleratedInCompatibleMode; io.github.diovamny.spring.inertia.integration.H06VersioningSpringIntegrationTest#serverWithoutVersionTracksNothingAndDoesNotLoop; io.github.diovamny.spring.inertia.integration.H06VersioningSpringIntegrationTest#stalePrefetchGetsConflictAndKeepsHistoryClean; io.github.diovamny.spring.inertia.integration.H06VersioningSpringIntegrationTest#flashSurvivesVersionConflictIntoDocumentLoad; io.github.diovamny.quarkus.inertia.protocol.H06VersioningQuarkusUnitTest#staleVersionIs409WithAbsoluteLocationFromRequest; io.github.diovamny.quarkus.inertia.protocol.H06VersioningQuarkusUnitTest#configuredOriginWinsOverRequest; io.github.diovamny.inertia.core.protocol.PublicUrlTest#preservesDeploymentPrefixAndRepeatedParameters; io.github.diovamny.inertia.core.protocol.VersionPolicyTest#strictPolicyTreatsMissingOrBlankClientHeaderAsStale; io.github.diovamny.inertia.tck.VersionPolicyTest#protoVersionHistory01StaleGetYields409Payload"
+    classification: "HTTP+FRAMEWORK"
+    upstream: "protocol v3 asset versioning; client 3.11.0 response.ts; Laravel Middleware.php 308-325; Rails middleware.rb 177-181"
+    upstream_divergence: "Both upstream adapters return 409 with an absolute full-page target; Rails is less prescriptive about a missing client version. Java keeps a compatible mode for absent headers but proposes strict mode when the server version is non-empty."
+    java_decision: "Build one absolute public URL from configured/resolved origin + deployment prefix + original path/query (respect trusted proxies); resolve one server version per visit; GET mismatch -> 409 + absolute X-Inertia-Location + current X-Inertia-Version with flash preserved; remove the blanket prefetch exception from VersionPolicy; strict mode for missing/blank header when a server version exists, compatible mode retained, unversioned server is untracked."
+    client_effect: "A stale GET makes the official client perform a full navigation to an absolute URL with fresh assets (no relative-path bug, no loop); a background prefetch with a stale version gets 409 while the client keeps the active page; mutating visits are never turned into 409."
+    test_data: "GET /optional with X-Inertia:true and X-Inertia-Version:stale vs test-version; GET /optional?page=2&tag=x&tag=y; POST /submit with stale version then GET /flash; missing/blank header; Purpose:prefetch; unversioned /unversioned; flash stored in session. Recorded: 200/303/409, X-Inertia-Location (http://localhost:80 + path/query), X-Inertia-Version, Vary, page JSON, session flash before/after. Spring ORIGIN=http://localhost:80; Quarkus uses request origin or configured origin. Tests updated: inertia-tck/.../05-version.yaml and e2e/feature-matrix.spec.ts route expectations use the public test origin."
+    before_result: "X-Inertia-Location was a relative page.url; one server version could be resolved twice; 409 leaked to prefetches and mutating methods; flash could be lost on conflict."
+    after_result: "Spring staleVersionIs409WithAbsoluteLocationAndCurrentVersion asserts 409, X-Inertia-Location=http://localhost:80/optional and X-Inertia-Version=test-version; conflictLocationPreservesPathAndQuery asserts the full query; nonGetMethodsNever409OnVersionChange asserts 303 then 409 on the follow-up GET; flashSurvivesVersionConflictIntoDocumentLoad asserts flash delivered once after the conflict."
+    browser_observation: "REQUIRED for H06.4 and the full reload: E2E-02-navigation-version (feature-matrix 'stale asset version forces a full reload with 409') on all nine cells. JSON 409 assertions credit HTTP only."
+    closing: "HTTP + BROWSER"
+
+  - id: H07
+    e01_id: E01-H07
+    title: "Distinguish a valid null from a rescued failure"
+    plan_cases: "H07.1 null value present, no rescue; H07.2 rescued exception -> key absent + route in rescuedProps with one report; H07.3 unrescued failure reaches framework handler; H07.4 reactive cancellation has no second subscription"
+    linked_spec_entries: [E01-H07, PROTO-032]
+    linked_e2e_entries: [E2E-05-modern-props, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.spring.inertia.integration.FeatureMetadataIntegrationTest#rescuedDeferredFailureOmittedFromResponseAndMarked; io.github.diovamny.spring.inertia.integration.FeatureMetadataIntegrationTest#rescuedDeferredSuccessDeliveredAndNotMarked; io.github.diovamny.quarkus.inertia.protocol.PageObjectBuilderDotNotationUnitTest#shouldEmitOnlyActuallyRescuedProps; io.github.diovamny.quarkus.inertia.protocol.PageObjectBuilderDotNotationUnitTest#shouldNotEmitRescuedPropsWhenCandidatesSucceed; io.github.diovamny.quarkus.inertia.protocol.P1LazyPropsQuarkusTest#failurePropagation; io.github.diovamny.quarkus.inertia.protocol.P1LazyPropsQuarkusTest#cancellationPropagates; io.github.diovamny.spring.inertia.protocol.ProvidesInertiaPropertiesUnitTest#failingProviderSubstitutesNullAndSharedProviderIsSkipped"
+    classification: "HTTP+FRAMEWORK"
+    upstream: "Laravel PropsResolver.php 537-547; Rails props_resolver.rb 151-163; client 3.11.0 partial reloads"
+    upstream_divergence: "Laravel/Rails separate a null result from an exception and report failed deferred props; the Java adapters used null both as a valid value and as a rescue sentinel."
+    java_decision: "Model value / absence / failure explicitly: a null Uni result is a present null with no rescue; a declared rescuable exception is reported once to the framework error mechanism, the key is omitted and its public path added to rescuedProps; an unrescued failure propagates to the configured handler."
+    client_effect: "The client can render a genuine null; a failed key is absent (not a fake null) with its route in rescuedProps so only that prop is retried; no exception object leaks into page JSON; reactive cancellation does not emit a late value or a false rescue."
+    test_data: "Spring /deferred-rescue with inertia.rescue('flakyReport') and a supplier that throws; a supplier that returns null; Quarkus PageObjectBuilder with a failing and a null Uni; cancelled Uni subscription counter. Recorded: status 200, headers, page JSON, absent keys, null values, rescuedProps paths, provider/subscription counters, error-report count. Identical fixture in Spring FeatureMetadataIntegrationTest and Quarkus unit/P1LazyProps tests; TCK 03-deferred-once covers the wire on three transports."
+    before_result: "A valid null was marked as rescued; a rescued failure could be reported twice or serialized as null; a cancelled Uni could still publish a late value."
+    after_result: "rescuedDeferredSuccessDeliveredAndNotMarked and shouldNotEmitRescuedPropsWhenCandidatesSucceed assert no rescue marker for successes; rescuedDeferredFailureOmittedFromResponseAndMarked and shouldEmitOnlyActuallyRescuedProps assert the failed key is omitted and only its path is marked; failurePropagation and cancellationPropagates assert the framework handler sees the error and no second subscription occurs."
+    browser_observation: "The HTTP/JSON assertions credit HTTP. Client retry of a rescued prop is browser-visible: E2E-05-modern-props supplies the observation; a dedicated H07 browser case remains in E01-BROWSER-CLOSURE."
+    closing: "HTTP + BROWSER (rescue retry)"
+
+  - id: H08
+    e01_id: E01-H08
+    title: "Empty errors bags and validation bags on partial reloads"
+    plan_cases: "H08.1 invalid form then reload of another prop -> errors:{} and old error gone; H08.2 preserveErrors keeps client errors; H08.3 two forms, same field, different bags; H08.4 simple/multiple/Precognition on three transports"
+    linked_spec_entries: [E01-H08, PROTO-053A, PROTO-053B, PROTO-PRE-01, PROTO-PRE-03, PROTO-PRE-04, PROTO-PRE-05, PROTO-PRE-06]
+    linked_e2e_entries: [E2E-04-forms, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.spring.inertia.integration.H02H03H08RegressionIntegrationTest#emptyErrorsSurvivePartialReloadOfAnotherProp; io.github.diovamny.inertia.core.protocol.ErrorWireTest#blankBagKeepsWireUnchanged; io.github.diovamny.inertia.core.protocol.ErrorWireTest#namedBagNamespacesWire; io.github.diovamny.inertia.core.model.ValidationErrorsUnitTest#allErrorsWireEmitsOrderedArrays; io.github.diovamny.spring.inertia.integration.ValidationAllErrorsIntegrationTest#flashedErrorsAreArraysWhenAllErrorsEnabled; io.github.diovamny.quarkus.inertia.protocol.ValidationAllErrorsQuarkusTest#precognitionEmitsArraysWhenAllErrorsEnabled; io.github.diovamny.spring.inertia.integration.ValidationIntegrationTest#precognitionValidReturns204WithSuccessHeader; io.github.diovamny.spring.inertia.support.ErrorBagsTest#wrapWithExplicitBagName; io.github.diovamny.quarkus.inertia.support.ErrorBagsTest#wrapWithExplicitBagName"
+    classification: "HTTP"
+    upstream: "client 3.11.0 response.ts 535-539 (preserveErrors); Laravel validation docs; Rails error bags"
+    upstream_divergence: "The client keeps previous errors on a partial reload unless the server sends an empty errors object; Java's alwaysIncludeErrors option previously omitted an empty {} so stale errors survived."
+    java_decision: "When always-include-errors is active, treat errors as permanent even when empty and serialize {}; respect the disabled option and explicit page precedence; align session errors, named bags, nested keys and multiple-message mode; keep Precognition separate (204 valid / 422 invalid, no flash, no business write)."
+    client_effect: "A partial reload of another prop delivers errors:{} and the client clears the previous error; with preserveErrors the client keeps its errors; a named bag namespaces only its form; Precognition never flashes or performs the write."
+    test_data: "GET /h08 with X-Inertia-Partial-Component:H08Page, X-Inertia-Partial-Data:other; invalid form then valid Precognition (204 + Precognition-Success:true) and invalid (422); two forms with X-Inertia-Error-Bag. Recorded: status 200/204/422/303, headers, page JSON, errors shape ({} vs arrays), absent props, session flash before/after. Identical fixture in Spring ValidationIntegrationTest and Quarkus ValidationQuarkusTest + 07-validation.yaml TCK on three transports."
+    before_result: "An empty errors object was omitted, so a reload of another prop left the previous validation error visible; session and bag handling diverged between adapters."
+    after_result: "emptyErrorsSurvivePartialReloadOfAnotherProp asserts $.props.other='value' and $.props.errors equal to Map.of(); ErrorWireTest proves blank/named bag shape; allErrors tests prove ordered arrays with the option on; Precognition tests assert 204/422 without mutation."
+    browser_observation: "REQUIRED for H08.2 client preservation and cleared errors: E2E-04-forms (server validation errors render in the client; named error bag isolates the secondary form)."
+    closing: "HTTP + BROWSER"
+
+  - id: H09
+    e01_id: E01-H09
+    title: "Route-based selection for optional, deferred and metadata props"
+    plan_cases: "H09.1 only auth.user on a static map; H09.2 only/except auth root -> zero queries; H09.3 only auth.user on an optional/deferred root resolves once; H09.4 except auth.user keeps siblings and permanent props; H09.5 reset contacts keeps scrollProps.contacts.reset=true"
+    linked_spec_entries: [E01-H09, PROTO-021, PROTO-022, PROTO-023, PROTO-024, PROTO-025, PROTO-030, PROTO-031, PROTO-054A, PROTO-054B]
+    linked_e2e_entries: [E2E-05-modern-props, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.inertia.core.protocol.PartialFilterTest#dotNotationSelectsNestedPaths; io.github.diovamny.inertia.core.protocol.PartialFilterTest#exceptNestedLeafOnly; io.github.diovamny.inertia.core.protocol.PartialFilterTest#alwaysSurvivesExcept; io.github.diovamny.inertia.core.protocol.LivePropSelectionTest#onlyMatchesKeyDescendantOrAncestor; io.github.diovamny.inertia.core.protocol.LivePropMetadataFilterTest#matchingPartialOnlyChildSelectsParent; io.github.diovamny.inertia.core.protocol.MergeLabelsTest#pruneResetDropsKeysAndDottedDescendants; io.github.diovamny.quarkus.inertia.protocol.PartialReloadProcessorUnitTest#shouldKeepWholeSubtreeWhenParentRequested; io.github.diovamny.spring.inertia.integration.ScrollMergeParityIntegrationTest#resetDropsMergeLabelsAndFlagsTheScrollProp"
+    classification: "HTTP+FRAMEWORK"
+    upstream: "protocol v3 partial reloads; client 3.11.0 requestParams.ts; Laravel/Rails partial reload semantics"
+    upstream_divergence: "Upstream adapters filter nested paths uniformly and keep metadata for deferred/remembered props; Java had separate static-map and provider paths with inconsistent root resolution."
+    java_decision: "One root/descendant selection policy: apply exclusion before evaluating a fully discarded provider; respect always even when excepted; resolve a static root when a child path is requested, but distinguish an opaque provider value and document when the full value is returned; prune metadata to selected data and resets while keeping required deferred/once announcements."
+    client_effect: "only=['auth.user'] returns the chosen child without siblings; except=['auth'] on a provider root makes zero queries; except=['auth.user'] keeps eligible siblings and permanent keys; reset=['contacts'] replaces the list and the client sees scrollProps.contacts.reset=true with merge labels pruned."
+    test_data: "Static map auth={user,role}; optional/deferred provider auth with AtomicInteger; list contacts with scroll and merge labels; only/except/reset headers with dotted paths. Recorded: status 200, headers, page JSON, absent props, provider counters, metadata (deferredProps/onceProps/scrollProps/merge labels), session before/after. Core PartialFilterTest plus Spring/Quarkus partial suites and TCK 02/08/09."
+    before_result: "Nested selection resolved too much (extra queries) or too little (missing sibling/always keys); reset could leave stale merge labels or drop the scroll reset flag."
+    after_result: "PartialFilterTest and LivePropSelectionTest prove child/parent/except/always combinations; MergeLabelsTest.pruneResetDropsKeysAndDottedDescendants and ScrollMergeParityIntegrationTest.assert reset drops labels and flags scrollProps.contacts.reset=true."
+    browser_observation: "Client list replacement and scroll identity are visual: E2E-05-modern-props (merge matchOn id, scroll depth on history back)."
+    closing: "HTTP + BROWSER"
+
+  - id: H10
+    e01_id: E01-H10
+    title: "Once props and expensive suppliers resolve only once"
+    plan_cases: "H10.1 initial value delivered once; H10.2 zero queries for a remembered key on a full visit; H10.3 selected key in a partial resolves exactly once; H10.4 expiry/refresh with a controllable clock; H10.5 another user/session does not inherit the value"
+    linked_spec_entries: [E01-H10, PROTO-028, PROTO-029, PROTO-056]
+    linked_e2e_entries: [E2E-05-modern-props, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.spring.inertia.integration.OncePropsIntegrationTest#oncePropIsDeliveredThenOmitted; io.github.diovamny.spring.inertia.integration.OncePropsIntegrationTest#explicitPartialDataOverridesExceptOnce; io.github.diovamny.spring.inertia.integration.OncePropsIntegrationTest#oncePropIsDeliveredInDifferentSessions; io.github.diovamny.spring.inertia.protocol.P1LazyPropsSpringTest#exceptOnce_matchingPartialOnlySelectingKey_resolvesEvenWhenKeyInHeader; io.github.diovamny.spring.inertia.protocol.P1LazyPropsSpringTest#exceptOnce_matchingPartialOnlySelectingOtherKey_doesNotResolve; io.github.diovamny.quarkus.inertia.protocol.OncePropRegistryUnitTest#drainSkipsKeysPresentOnClientButKeepsMetadata; io.github.diovamny.quarkus.inertia.protocol.OncePropRegistryAdditionalUnitTest#lazyResolverAndExpiryAreSupported; io.github.diovamny.quarkus.inertia.protocol.OnceLazyShareOnceUnitTest#shouldResolveLazyOnceWithCustomKeyAndExpiry"
+    classification: "HTTP+FRAMEWORK"
+    upstream: "protocol v3 X-Inertia-Except-Once-Props; Laravel once-props docs; Rails once props"
+    upstream_divergence: "Both upstream adapters suppress a once supplier using the client header but re-resolve it when the client explicitly selects it in a partial reload; Java must also align Quarkus requests that only use except."
+    java_decision: "Consult X-Inertia-Except-Once-Props before invoking a Supplier/Uni; ignore the suppression for an explicitly selected key; let except win when a key is in both lists; use a controllable clock for expiry, support custom keys/refresh/shareOnce/user change and defer+merge composition; an expression evaluated by the application before calling the adapter already incurred its cost."
+    client_effect: "A full visit omits the remembered key with zero queries but keeps onceProps metadata; the selected partial resolves it once; a second user or new session does not inherit the value; expiry forces a fresh value without a client loop."
+    test_data: "once key with customKey and Duration expiry; header X-Inertia-Except-Once-Props:notice; partial X-Inertia-Partial-Data:notice; two users/sessions; AtomicInteger on the supplier. Recorded: status 200, headers, page JSON, onceProps metadata, absent props, supplier counter, session/user identity. Spring OncePropsIntegrationTest/P1LazyPropsSpringTest and Quarkus once suites; TCK 03-deferred-once on three transports."
+    before_result: "A remembered key could be re-resolved on a full visit; a partial selection could still be suppressed; Quarkus only-except requests did not align; expiry/ownership were not covered by a controllable clock."
+    after_result: "explicitPartialDataOverridesExceptOnce and exceptOnce_matchingPartialOnlySelectingKey_resolvesEvenWhenKeyInHeader assert one resolution; drainSkipsKeysPresentOnClientButKeepsMetadata and lazyResolverAndExpiryAreSupported assert zero queries with metadata kept and expiry support; oncePropIsDeliveredInDifferentSessions asserts no cross-session inheritance."
+    browser_observation: "Client retention across except reloads is visual: E2E-05-modern-props (feature-matrix 'once prop is tracked by the client across except reloads')."
+    closing: "HTTP + BROWSER"
+
+  - id: A01
+    e01_id: E01-A01
+    title: "Live Props with real server-published event delivery"
+    plan_cases: "A01.1 backend publishes, authorized browser updates without a test-driven router call; A01.2 second unauthorized user unchanged; A01.3 disconnect/reconnect produces one update per eligible event; simulation and real delivery reported separately"
+    linked_spec_entries: [E01-A01, PROTO-063, PROTO-064, PROTO-065, PROTO-066, PROTO-068, PROTO-070]
+    linked_e2e_entries: [E2E-11-live-props, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.inertia.core.model.LivePropEvent; io.github.diovamny.inertia.core.spi.LivePropPublisher; io.github.diovamny.inertia.core.spi.LivePropSubscriber; io.github.diovamny.inertia.core.spi.LivePropAuthorizer; io.github.diovamny.inertia.core.spi.local.LocalLivePropPublisherTest#reconnectingTransportGetsExactlyOneDeliveryPerEvent; io.github.diovamny.inertia.core.spi.local.LocalLivePropPublisherTest#eventIsWithheldFromTheOriginatingConnection; io.github.diovamny.inertia.core.spi.local.LocalLivePropPublisherTest#unsubscribingOnUnmountRemovesTheListener; io.github.diovamny.spring.inertia.integration.LivePropsPublisherSpringIntegrationTest#serverPublishedEventReachesTheSubscribedTransport; io.github.diovamny.spring.inertia.integration.LivePropsPublisherSpringIntegrationTest#pageVisitStillAdvertisesTheLiveSubscription; io.github.diovamny.inertia.core.protocol.LivePropCompatibilityTest#liveAndMergeConflict"
+    classification: "EXTENSION+HTTP"
+    upstream: "client 3.11.0 live-props; Laravel/Rails first-party broadcasting; docs/release-gates.yml live-props-broker-real"
+    upstream_divergence: "Laravel/Rails ship a concrete broadcaster; Java must keep inertia-core dependency-free and provide a typed SPI plus an opt-in reference broker. The existing e2e/live-props-broker.spec.ts is explicitly a BroadcastChannel simulation and must not be presented as real delivery."
+    java_decision: "Add a typed LivePropEvent/channel/params/payload/exclude-origin SPI with a local reference publisher; core works without it; authorize per connection, track X-Socket-Id, throttle and prune listeners on unmount; declare real-broker coverage only with server-publish + broker + official-client evidence."
+    client_effect: "An authorized page updates live without the test invoking the router; an unauthorized second user keeps its state; one reconnect yields one update per event; no listener accumulation on unmount. Real-delivery browser evidence is still pending — the current spec is labelled SIMULATION."
+    test_data: "Server publisher emits a LivePropEvent on a public and an encrypted-private channel; two users with different authorization; forced disconnect/reconnect; X-Socket-Id header; throttle window; listener count before/after unmount. Recorded: status 200, headers, page JSON liveProps metadata, subscription registry, delivery count, session/user identity, browser DOM value. Quarkus live-props tests and TCK 11-live-props cover the wire on three transports."
+    before_result: "Only a locally simulated BroadcastChannel event existed; no server publisher or typed SPI, so real delivery could not be attributed to the application transport."
+    after_result: "LocalLivePropPublisherTest proves per-connection authorization, origin exclusion, one delivery after reconnect and listener cleanup; LivePropsPublisherSpringIntegrationTest proves the server-published event reaches the subscribed transport and the page still advertises the subscription. The browser-only real-delivery step remains pending (honest gap, not simulated as real)."
+    browser_observation: "REQUIRED: e2e/live-props-broker.spec.ts is SIMULATION only (LP-01..LP-04 plus E2E-11 prove wire/metadata and simulated refresh). Real delivery needs a planned browser assertion in E01-BROWSER-CLOSURE with a real broker."
+    closing: "HTTP + BROWSER (real delivery PENDING)"
+
+  - id: A02
+    e01_id: E01-A02
+    title: "BigInt exact digits, prop composition and scroll identity"
+    plan_cases: "A02.1 exact digits on each transport; A02.2 scroll order/identity without duplicates; A02.3 reset removes old items and restores server pagination"
+    linked_spec_entries: [E01-A02, PROTO-060, PROTO-061, PROTO-062, PROTO-054A, PROTO-054B, PROTO-055]
+    linked_e2e_entries: [E2E-05-modern-props, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.spring.inertia.integration.BigIntBoundariesIntegrationTest#jsonVisitCarriesExactDigitsAcrossTheBoundary; io.github.diovamny.spring.inertia.integration.BigIntBoundariesIntegrationTest#initialHtmlDocumentEmbedsTheSameBoundaryDigits; io.github.diovamny.spring.inertia.integration.BigIntBoundariesIntegrationTest#optionOffKeepsThePlainWireAndOmitsTheFlag; io.github.diovamny.quarkus.inertia.reactive.BigIntRestBoundaryTest#restBoundariesCarryExactDigitsOnJsonVisitAndBootstrap; io.github.diovamny.quarkus.inertia.reactive.BigIntReactiveRouteTest#boundariesCarryExactDigitsOnJsonVisitAndBootstrap; io.github.diovamny.inertia.core.model.BigIntSerializerTest#unsafeBigIntegersAreBeyondJavaScriptPrecision; io.github.diovamny.spring.inertia.integration.ScrollMergeParityIntegrationTest#nextScrollPageKeepsLabelsSoTheClientMergesByIdentity; io.github.diovamny.inertia.core.testing.PropPathsTest#containsDistinguishesNullFromMissing; io.github.diovamny.spring.inertia.testing.InertiaPageFromHtmlTest#absentNullAndBigIntAreDistinguished"
+    classification: "HTTP"
+    upstream: "Laravel preserveBigIntegers(); Rails preserve_big_integers; client 3.11.0 $bigint revival"
+    upstream_divergence: "Upstream wraps unsafe integers as a $bigint marker map; Java must apply identical encoding through Jackson 3 (Spring), Jackson 2 (Quarkus REST) and renderVertx (Reactive Routes) without an intermediate double conversion."
+    java_decision: "Unify Long/BigInteger handling in inertia-core (isUnsafe/encode/marker); keep safe integers as numbers, wrap beyond 2^53-1, and keep the opt-out plain; cover append/prepend/deepMerge/matchOn/reset across successive pages with metadata pruning."
+    client_effect: "The client recovers exactly 9007199254740993 in lists, maps, flash, SSR and the bootstrap; scroll pages merge by id without duplicates; reset replaces the list and pagination returns to the server state."
+    test_data: "2^53-1, 2^53, 2^53+1 and negatives, Long.MAX_VALUE and wide BigInteger, in lists/nested maps/flash/HTML bootstrap; append/prepend/deepMerge/matchOn/reset with repeated ids and nested paths. Recorded: status 200, headers, page JSON digit strings, $bigint markers, absent/null props, merge labels, session before/after. Identical fixture in Spring BigIntBoundariesIntegrationTest, Quarkus REST BigIntRestBoundaryTest and Quarkus Reactive BigIntReactiveRouteTest."
+    before_result: "Jackson variants could round an unsafe long through double, losing digits; the three transports were not checked with the same boundary fixture; scroll reset could keep stale merge labels."
+    after_result: "All three boundary tests assert exact digits on JSON and bootstrap with safe values plain and no rounded plain form of a wrapped value; optionOff/perResponseOptOut keep the plain wire and omit preserveBigIntegers; ScrollMergeParityIntegrationTest asserts identity-preserving merge and reset pruning."
+    browser_observation: "Browser needs the exact recovered digits, merge order and reset pagination: E2E-05-modern-props (feature-matrix merge matchOn id; infinite scroll append/depth)."
+    closing: "HTTP + BROWSER"
+
+  - id: A03
+    e01_id: E01-A03
+    title: "SSR parity, reactive integration and native compilation"
+    plan_cases: "A03.1 hydrate Vue/React/Svelte without duplication; A03.2 sidecar failure and recovery keep a usable page; A03.3 concurrent sessions do not mix data; A03.4 native image and latency/memory evidence"
+    linked_spec_entries: [E01-A03, PROTO-040, PROTO-042, PROTO-058, PROTO-059, PROTO-069]
+    linked_e2e_entries: [E2E-09-ssr, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.quarkus.inertia.renderer.SsrHandlerBreakerTest#consecutiveFailuresOpenTheQuarkusBreaker; io.github.diovamny.quarkus.inertia.renderer.SsrHandlerBreakerTest#breakerClosesAgainAfterASuccessfulCall; io.github.diovamny.inertia.core.ssr.SsrFailureClassifierTest#errorStatusCarriesTheCode; io.github.diovamny.inertia.core.ssr.SsrResilienceTest#breakerOpensAfterThreshold; io.github.diovamny.spring.inertia.renderer.SsrClientSidecarTest#errorStatusBodyIsNeverSurfaced; io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocalsTest#concurrentSessionsNeverContaminate; io.github.diovamny.quarkus.inertia.tck.ReactiveStressTest#reactiveTransportIsStableUnderConcurrency; io.github.diovamny.inertia.core.testing.HtmlBootstrapTest#extractsTheJsonFromTheV3ScriptTag"
+    classification: "HTTP+FRAMEWORK+EXTENSION"
+    upstream: "protocol v3 HTML bootstrap; client 3.11.0 hydration; Laravel/Rails SSR integration"
+    upstream_divergence: "Laravel/Rails rely on a Node sidecar with a single renderer; Java has two adapters and two Quarkus paths plus a native-image target, so renderer results and cache identity must be aligned explicitly."
+    java_decision: "Align both renderers for success/timeout/unavailable/invalid/recovery; keep one root and one page JSON, no duplicate head entries; preserve browserApi/sourceLocation diagnostics server-side; key the SSR cache so public/user/locale/version/flash responses are isolated; keep Reactive Routes non-blocking, context-isolated and cancellation-aware."
+    client_effect: "Vue/React/Svelte hydrate once without mismatch; a sidecar outage falls back to a usable CSR page and recovery resumes SSR; concurrent sessions never mix data; native builds keep the same wire contract."
+    test_data: "Slow/unreachable/5xx/invalid-body sidecar then recovery; two concurrent sessions with different users, locales and flash; SSR cache key variants; event-loop blocking and cancellation probes; JVM and native startup. Recorded: status, headers, single-root HTML + page JSON, absent props, duplicate head count, session identity, diagnostics, latency/memory. Spring SsrClientSidecarTest and Quarkus SsrHandlerBreakerTest/ReactiveStressTest use the same sidecar fixture."
+    before_result: "The Quarkus breaker never opened so an unavailable sidecar was called on every request; renderer results and cache identity could differ between adapters; duplicate head/root assembly risks hydration mismatch."
+    after_result: "consecutiveFailuresOpenTheQuarkusBreaker and breakerClosesAgainAfterASuccessfulCall assert open/fail-fast/close; errorStatusBodyIsNeverSurfaced asserts no sidecar body leak; errorStatusCarriesTheCode classifies 5xx as error-status; concurrentSessionsNeverContaminate and reactiveTransportIsStableUnderConcurrency assert isolation."
+    browser_observation: "REQUIRED: e2e/ssr-hydration.spec.ts (A03.1 one root/one script/no hydration mismatch; A03.2 usable page when sidecar is down) and E2E-09-ssr on the applicable cells."
+    closing: "HTTP + BROWSER"
+
+  - id: A04
+    e01_id: E01-A04
+    title: "Utility parity: forgetFlashed, fromHtml, bigint assertions, shared data"
+    plan_cases: "A04.1 forgetting one key leaves the others; A04.2 fromHtml equals JSON twin; A04.3 absent/null/bigint distinguished; A04.4 an older example migrates with the guide"
+    linked_spec_entries: [E01-A04, PROTO-059]
+    linked_e2e_entries: [E2E-01-bootstrap, E01-BROWSER-CLOSURE]
+    framework_tests: "io.github.diovamny.inertia.core.spi.FlashStoreForgetTest#forgettingOneKeyKeepsTheOthers; io.github.diovamny.inertia.core.testing.HtmlBootstrapTest#extractsTheJsonFromTheV3ScriptTag; io.github.diovamny.inertia.core.testing.PropPathsTest#containsDistinguishesNullFromMissing; io.github.diovamny.spring.inertia.integration.ForgetFlashedSpringIntegrationTest#forgettingOneKeyKeepsTheOtherMessages; io.github.diovamny.quarkus.inertia.flash.ForgetFlashedQuarkusTest#forgettingOneKeyKeepsTheOthers; io.github.diovamny.spring.inertia.testing.InertiaPageFromHtmlTest#fromHtmlParsesTheSameObjectAsTheJsonTwin; io.github.diovamny.quarkus.inertia.testing.InertiaPageFromHtmlTest#absentNullAndBigIntAreDistinguished; io.github.diovamny.inertia.core.protocol.PublicUrlTest#buildsAbsoluteUrlFromRequestOrigin"
+    classification: "EXTENSION"
+    upstream: "Laravel forgetFlashed(); Rails equivalents; docs/NOT_SUPPORTED.md and migration guides"
+    upstream_divergence: "Upstream testing utilities parse the v3 bootstrap and prepare shared data; Java lacked fromHtml, $bigint assertions and forgetFlashed, and initialDeferredProps client retention was conflated with server metadata emission."
+    java_decision: "Add forgetFlashed (one or several keys) to both adapters without emptying other flashes or touching validation errors; add InertiaPage.fromHtml, PropPaths and $bigint assertions with withSharedData; separate client-side initialDeferredProps retention from server emission; update starters/examples/guides."
+    client_effect: "A reader gets the same object from the initial HTML and the JSON page; absent, null and unsafe-bigint values are visibly distinct; an older example can migrate without changing public API signatures."
+    test_data: "Multiple flashed keys, one forget call; v3 script HTML vs equivalent JSON; missing key, explicit null, 2^53+1 marker; shared-data setup; six starters (Spring/Quarkus x Vue/React/Svelte). Recorded: status, headers, page JSON/HTML, absent props, null values, bigint markers, flash/session before and after. Both adapters use the same fixture in ForgetFlashed* and InertiaPageFromHtmlTest."
+    before_result: "No forgetFlashed, no fromHtml or $bigint-aware assertions; initialDeferredProps retention was attributed to server metadata; example APIs were out of sync."
+    after_result: "FlashStoreForgetTest and both ForgetFlashed* suites assert one/several keys removed while the rest and validation errors remain; InertiaPageFromHtmlTest asserts HTML/JSON object equality and distinct absent/null/bigint outcomes; HtmlBootstrapTest rejects the legacy v1/v2 root."
+    browser_observation: "Parsing HTML/JSON and flash state credits HTTP. A04.4 example migration and any visible starter change need E2E-01-bootstrap observation on the affected cells."
+    closing: "HTTP + BROWSER (starter/example cells)"
+
+  - id: E01
+    e01_id: E01-E01
+    title: "Prepare reproducible contracts and evidence baseline"
+    plan_cases: "Confirm release-0.0.8 @ 2ec3c34; link every case; prepare identical three-transport data; write-first evidence; protocol comparison; closing rule"
+    linked_spec_entries: [E01-E01]
+    linked_e2e_entries: [E01-BROWSER-CLOSURE]
+    framework_tests: "none (contract/tooling task: git log and specs; no Java test class is added by E01 itself)"
+    classification: "FRAMEWORK"
+    upstream: "plan entrega 0; protocol v3; client 3.11.0"
+    upstream_divergence: "The audit started at a fixed SHA and the fixes were already staged in the working tree, so E01 records the regression tests that guard them instead of a red-first run."
+    java_decision: "One stable id per case in this file and in inertia-v3-compliance.yaml (E01-<case>), keeping existing PROTO/E2E ids; identical observable fixture across the three transports; explicit HTTP vs browser closure."
+    client_effect: "No runtime effect; a consumer can trace each correction to a test and to the exact wire observation that proves it."
+    test_data: "git log/branch/rev-parse recorded above; spec ids E01-H01..E01-E03, E01-A01..E01-A04, E01-E01..E01-E03."
+    before_result: "No per-case stable id, no three-transport data contract and no explicit HTTP/browser separation."
+    after_result: "This file plus the cross-reference rows in the two compliance YAMLs and the E01 rows in docs/protocol-compatibility.md provide the traceability."
+    browser_observation: "The closing rule is recorded here and in E01-BROWSER-CLOSURE; no browser run is claimed at 2ec3c34."
+    closing: "CONTRACT"
+
+  - id: E02
+    e01_id: E01-E02
+    title: "Correct how conformance coverage is counted"
+    plan_cases: "Associate obligations to module/class/method/variant/transport; require browser scenario+case+client+transport+route+version; fail closed on missing references; bind reports to SHA/run/attempt; generator negative tests"
+    linked_spec_entries: [E01-E02]
+    linked_e2e_entries: [E01-BROWSER-CLOSURE]
+    framework_tests: "none (tooling task: scripts/generate-conformance-evidence.mjs and scripts/lib/compliance.mjs; this pass must not modify scripts)"
+    classification: "FRAMEWORK"
+    upstream: "plan entrega 6 E02; COMPATIBILITY_POLICY.md"
+    upstream_divergence: "No upstream equivalent; this is a Java project evidence-quality task."
+    java_decision: "The E01 ids and simple test_ref class names in inertia-v3-compliance.yaml are consumable by readProtocolSpecs/splitTestRefs; FQCN#method is recorded here. E02 will tighten the generator; E01 only supplies the stable ids and references."
+    client_effect: "No runtime effect. Later manifests will attribute each obligation to the exact method, variant and transport, and a JSON-only test will no longer be counted as navigation/hydration proof."
+    test_data: "Generator contract: --sha/--run-id/--run-attempt required; JUnit simple class names; E2E cells client/transport; na_tests fail-closed."
+    before_result: "Grouping by simple class name and contract E2E cells could over-credit coverage."
+    after_result: "Stable ids added; generator changes deferred to E02 (not performed here)."
+    browser_observation: "E01-BROWSER-CLOSURE records the required browser fields for the eventual generator gate."
+    closing: "CONTRACT"
+
+  - id: E03
+    e01_id: E01-E03
+    title: "Migration and rollback documentation"
+    plan_cases: "Flat flash copy, shared/null keys, prop names, strict version mode, provider failures, optional integrations; update guides and evidence summary; consumer review and rollback rehearsal"
+    linked_spec_entries: [E01-E03]
+    linked_e2e_entries: [E01-BROWSER-CLOSURE]
+    framework_tests: "none (documentation/tooling task: README, CHANGELOG, migration, NOT_SUPPORTED, COMPATIBILITY_POLICY, protocol-compatibility, release-0.0.8-evidence)"
+    classification: "FRAMEWORK"
+    upstream: "plan entrega 6 E03"
+    upstream_divergence: "No upstream equivalent; Java consumer migration and rollback are local responsibilities."
+    java_decision: "E01 adds only the E01 cross-reference rows to docs/protocol-compatibility.md and keeps the historical C100/I100 text untouched; the full migration/rollback rewrite belongs to E03."
+    client_effect: "A consumer can see which changes are HTTP-contract changes and which are opt-in compatibility switches before upgrading."
+    test_data: "Migration table rows of the plan; no runtime fixture."
+    before_result: "No explicit E01 cross-reference and no per-change rollback note in the compatibility matrix."
+    after_result: "E01 cross-reference rows appended to docs/protocol-compatibility.md; remaining docs deferred to E03."
+    browser_observation: "Not required for a documentation task; any visual example migration is covered by E2E-01-bootstrap."
+    closing: "CONTRACT"

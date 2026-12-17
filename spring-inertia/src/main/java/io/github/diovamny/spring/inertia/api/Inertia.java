@@ -189,6 +189,15 @@ public interface Inertia {
     void flash(String key, Object value);
 
     /**
+     * Remove one or several pending flash values without consuming the others
+     * and without touching validation errors, which live in
+     * {@code page.props.errors} rather than in the flash store.
+     *
+     * @param keys the flash keys to remove
+     */
+    void forgetFlashed(String... keys);
+
+    /**
      * Set a shared prop: injected into every page of the visit.
      *
      * @param key   the prop key
@@ -483,6 +492,16 @@ public interface Inertia {
      * @param version the version string
      */
     void setVersion(String version);
+
+    /**
+     * Disable asset-version tracking for the current visit: the page reports
+     * no version and the client is never answered with a {@code 409}.
+     *
+     * <p>Use this mode when the deployment cannot compute a stable version.
+     * It is off by default because it silently disables the stale-client
+     * reload that a version otherwise provides.</p>
+     */
+    void clearVersion();
 
     /**
      * Enable history-state encryption for the current visit.

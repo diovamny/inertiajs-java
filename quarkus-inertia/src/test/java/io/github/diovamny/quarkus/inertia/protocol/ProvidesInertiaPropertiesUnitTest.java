@@ -1,6 +1,7 @@
 package io.github.diovamny.quarkus.inertia.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -237,15 +238,29 @@ class ProvidesInertiaPropertiesUnitTest {
     }
 
     @Test
-    void failingProviderSubstitutesNullAndSharedProviderIsSkipped() {
+    void failingProviderPropagatesUnlessRescued() {
         ProvidesInertiaProperties failing = ctx -> {
             throw new IllegalStateException("boom");
         };
-        sharedData.addSharedProvider(failing);
+
+        // H07.3: un proveedor que falla sin rescate declarado se propaga al
+        // manejador del framework en lugar de sustituirse por null.
+        assertThatThrownBy(() ->
+            builder.buildSync("Users/Index", Map.of("bad", failing)))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("boom");
+    }
+
+    @Test
+    void failingRescuedProviderIsOmittedAndMarked() {
+        ProvidesInertiaProperties failing = ctx -> {
+            throw new IllegalStateException("boom");
+        };
+        sharedData.addRescuedProp("bad");
 
         PageObject page = builder.buildSync("Users/Index", Map.of("bad", failing));
 
-        assertThat(page.props()).containsKey("bad");
-        assertThat(page.props().get("bad")).isNull();
+        assertThat(page.props()).doesNotContainKey("bad");
+        assertThat(page.rescuedProps()).contains("bad");
     }
 }

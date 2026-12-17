@@ -90,19 +90,42 @@ public class SsrClient {
         }
         metrics.recordSsrRequest();
         try {
-            var body = restClient.post()
+            // Read the raw body so sidecar diagnostics (browserApi /
+            // sourceLocation) can be parsed alongside head/body without
+            // depending on the JSON mapper's unknown-property policy.
+            var raw = restClient.post()
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .body(jsonProvider.toJson(page))
                 .retrieve()
-                .body(SsrResult.class);
+                .body(String.class);
+            var map = jsonProvider.fromJson(raw, java.util.Map.class);
+            var result = toResult(map);
+            logDiagnostics(result.diagnostics(), "success");
             breaker.recordSuccess();
-            return Optional.ofNullable(body);
+            return Optional.ofNullable(result);
         } catch (Exception e) {
             // Structured server-side classification (H13); details never reach
-            // the client, the renderer falls back to CSR.
-            var classified =
-                io.github.diovamny.inertia.core.ssr.SsrFailureClassifier.classify(e);
+            // the client, the renderer falls back to CSR. A non-2xx sidecar
+            // status is carried on the exception so it classifies as
+            // error-status, matching the Quarkus adapter (A03).
+            var classified = (e instanceof org.springframework.web.client.HttpClientErrorException clientError)
+                    ? io.github.diovamny.inertia.core.ssr.SsrFailureClassifier.classifyHttpStatus(
+                        clientError.getStatusCode().value())
+                    : (e instanceof org.springframework.web.client.HttpServerErrorException serverError)
+                    ? io.github.diovamny.inertia.core.ssr.SsrFailureClassifier.classifyHttpStatus(
+                        serverError.getStatusCode().value())
+                    : io.github.diovamny.inertia.core.ssr.SsrFailureClassifier.classify(e);
+            // A failing sidecar may still report diagnostics in its error body.
+            // Preserve them in the server-side log only (never in the page).
+            if (e instanceof org.springframework.web.client.HttpStatusCodeException statusError) {
+                try {
+                    var errorMap = jsonProvider.fromJson(statusError.getResponseBodyAsString(), java.util.Map.class);
+                    logDiagnostics(diagnosticsFrom(errorMap), "error-status");
+                } catch (Exception ignored) {
+                    // The error body is not required to be JSON.
+                }
+            }
             org.slf4j.LoggerFactory.getLogger(SsrClient.class)
                 .warn("SSR fallback (type={}, hint={})", classified.type(), classified.hint());
             breaker.recordFailure();
@@ -118,13 +141,74 @@ public class SsrClient {
         return breaker;
     }
 
+    /** Build a typed result from the parsed sidecar JSON object. */
+    @SuppressWarnings("unchecked")
+    static SsrResult toResult(java.util.Map<String, Object> map) {
+        if (map == null) {
+            return new SsrResult(java.util.List.of(), "", io.github.diovamny.inertia.core.ssr.SsrDiagnostics.EMPTY);
+        }
+        var head = new java.util.ArrayList<String>();
+        var rawHead = map.get("head");
+        if (rawHead instanceof Iterable<?> items) {
+            for (var item : items) {
+                if (item != null) head.add(String.valueOf(item));
+            }
+        } else if (rawHead != null) {
+            head.add(String.valueOf(rawHead));
+        }
+        var body = map.get("body") != null ? String.valueOf(map.get("body")) : "";
+        return new SsrResult(head, body, diagnosticsFrom(map));
+    }
+
+    /**
+     * Extract optional {@code browserApi}/{@code sourceLocation} from either
+     * top level or a nested {@code diagnostics} object. Server-side only.
+     */
+    @SuppressWarnings("unchecked")
+    static io.github.diovamny.inertia.core.ssr.SsrDiagnostics diagnosticsFrom(
+            java.util.Map<String, Object> map) {
+        if (map == null) {
+            return io.github.diovamny.inertia.core.ssr.SsrDiagnostics.EMPTY;
+        }
+        var browserApi = map.get("browserApi");
+        var sourceLocation = map.get("sourceLocation");
+        Object diagnostics = map.get("diagnostics");
+        if (diagnostics instanceof java.util.Map<?, ?> nested) {
+            @SuppressWarnings("unchecked")
+            var nestedMap = (java.util.Map<String, Object>) nested;
+            if (browserApi == null) browserApi = nestedMap.get("browserApi");
+            if (sourceLocation == null) sourceLocation = nestedMap.get("sourceLocation");
+        }
+        return io.github.diovamny.inertia.core.ssr.SsrDiagnostics.of(
+            browserApi != null ? String.valueOf(browserApi) : null,
+            sourceLocation != null ? String.valueOf(sourceLocation) : null);
+    }
+
+    private static void logDiagnostics(io.github.diovamny.inertia.core.ssr.SsrDiagnostics details, String phase) {
+        if (details.present()) {
+            // Diagnostic details stay on the server; they are never appended
+            // to the rendered HTML or the data-page payload (A03.5).
+            org.slf4j.LoggerFactory.getLogger(SsrClient.class)
+                .info("SSR sidecar diagnostics ({}): {}", phase, details);
+        }
+    }
+
     /**
      * Payload returned by the SSR server.
      *
-     * @param head HTML fragments for the document head
-     * @param body HTML fragments for the app element
+     * @param head        HTML fragments for the document head
+     * @param body        HTML fragments for the app element
+     * @param diagnostics optional sidecar diagnostic details (server-side only)
      */
-    public record SsrResult(List<String> head, String body) {
+    public record SsrResult(List<String> head, String body,
+                            io.github.diovamny.inertia.core.ssr.SsrDiagnostics diagnostics) {
+
+        /**
+         * Convenience constructor without diagnostics (public entry).
+         */
+        public SsrResult(List<String> head, String body) {
+            this(head, body, io.github.diovamny.inertia.core.ssr.SsrDiagnostics.EMPTY);
+        }
 
         /**
          * The head fragments joined into one HTML snippet.
@@ -136,13 +220,11 @@ public class SsrClient {
         }
 
         /**
-         * Full constructor tolerating a {@code null} body.
-         *
-         * @param head the head fragments
-         * @param body the body fragments
+         * Full constructor tolerating a {@code null} body / diagnostics.
          */
         public SsrResult {
             if (body == null) body = "";
+            if (diagnostics == null) diagnostics = io.github.diovamny.inertia.core.ssr.SsrDiagnostics.EMPTY;
         }
     }
 }

@@ -86,6 +86,11 @@ public class VertxSessionFlashStore implements FlashStore {
         return raw instanceof Map && !((Map<?, ?>) raw).isEmpty();
     }
 
+    @Override
+    public Map<String, Object> peek() {
+        return new HashMap<>(getFlashData());
+    }
+
     private io.vertx.ext.web.Session getSession() {
         try {
             var rc = routingContext.get();

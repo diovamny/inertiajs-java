@@ -55,6 +55,8 @@ const ALLOWED_FILES = new Set([
   'ROADMAP.md', // previous-release sections are handled below
   'scripts/check-current-version-refs.mjs', // defines the previous version itself
   'docs/migration.md',
+  // E03: the rollback rehearsal's whole subject is going back to 0.0.7.
+  'docs/rollback-drill.md',
   'docs/demo-certification.md',
   'docs/archetype-certification.md',
   'docs-site/reference/migration.md',

@@ -23,9 +23,15 @@
   baseline + `initialDeferredProps`, `rescuedProps`, SSR setup, version=""
   tested notes, PIT conflict. Final verification re-run in this session;
   PIT numeric reconciliation remains a documented conflict.
-- Branch `release-0.0.8` pushed to `origin`; no `v0.0.8` tag, no merge to
-  `main`, no publishing, no official/certified status. The new CI run on the
-  final evidence-fix SHA is the source of the release manifest.
+- The correction plan (H01–H10, A01–A04, E01–E03) is delivered as a **local
+  commit** on top of `2ec3c34` on `release-0.0.8`; it is not pushed, tagged or
+  published from this checkout. No `v0.0.8` tag, no merge to `main`, no
+  publishing, no official/certified status. The CI run on the pushed SHA is
+  the source of the release manifest.
+- Local Maven caveat recorded honestly: `TckSpringTest` failed once against a
+  stale locally installed `inertia-tck-0.0.8.jar` (pre-H06 expectations).
+  After reinstalling the reactor TCK it passes (49/49 protocol cases); the
+  failure was an artifact-ordering issue, not a code regression.
 
 ## Verified in this session
 
@@ -41,6 +47,27 @@
 | **Deps** | Root docs-tooling audit 6 -> 0 via `vite@6.4.6` + `katex@0.19.1` overrides | `npm install`, `npm audit`, `docs:build`, Playwright Mermaid smoke, 38/38 page crawl |
 | **Evidence wiring** | `evidence:generate`, `verify:conformance-evidence`, `verify:e2e-matrix`, `verify:pit-floors`, `E2E-10` spec + 9 CI cells, always-uploaded Playwright artifacts, `Conformance evidence` job | local: floor check OK; checkers fail closed without `target/conformance-evidence.json`; real CI run pending |
 | **Evidence fixes** | C100 per-transport `test_ref` closure via new reactive HTTP tests, SSR error-body proofs, `specs/java-test-transports.json` transport scopes; CI: unused-import fix, PIT skipped only on the Java 25 leg (class-file major 69), reactive Playwright probes for Quarkus React/Svelte, SSR `/ssr-rx` fixture for reactive cells, per-artifact (no `merge-multiple`) downloads | checkstyle 0 violations on the three modules with `includeTestSourceDirectory=true`; `verify:metadata`, `verify:e2e-matrix`, structural E2E (99 cells/0 gaps), matrix regeneration (79 rows, 334 refs), synthetic manifest C100 79/79 + E2E 11/11; `ReactiveRouteInertiaTest` 17/17 and the modified Spring/Quarkus suites pass locally |
+| **E01 contracts** | Every plan case (H01–H10, A01–A04, E01–E03) linked to `specs/h-findings-contracts.yaml` with module + FQCN + method; identical fixtures recorded for the three transports; HEAD verified as `release-0.0.8` @ `2ec3c34` | `verify:compliance` (78/78 C100, 12 rows added to the manifest notes); `check-conformance-matrix` resolves 413 test references across 247 unique class names |
+| **E02 generator** | Obligations keyed by module + fully-qualified class + method + variant + transport; core tests never credit an HTTP visit alone; browser credit needs a linked assertion with scenario/case/client/transport/route/version; SHA/run/attempt/environment/artifact provenance, cross-commit rejection | `scripts/evidence-generator.test.mjs`: 6 cases green — **baseline** synthetic bundle passes, and each of the 5 sabotages (missing mandatory method, REST/Reactive swap, duplicate class name, omitted browser assertion, changed SHA) blocks success |
+| **E02 scripts** | `test:scripts` now includes the evidence-generator negative tests; the native-metrics probe is also gated | `npm run test:scripts`: **31/31 green** (25 previous + 6 evidence negatives) |
+| **A03.3 cache identity** | SSR cache key is (page JSON, identity context) on **both** adapters; `NO_CACHE` bypasses it entirely; session id is hashed, never raw | `SsrResponseCacheIdentityTest` (core, 5 cases); `SsrCacheIdentitySpringTest` (4 cases, proves 2 sidecar calls for 2 sessions); `HtmlRendererUnitTest` `noCacheSentinelBypassesTheCache` + `identityContextChangesTheCacheKey` |
+| **A03.5 diagnostics** | `browserApi`/`sourceLocation` from the sidecar are kept server-side only, never in HTML or `data-page` | `SsrDiagnostics` (core) + `SsrDiagnosticsTest` (4 cases); Spring `SsrClient` parses nested/top-level, Quarkus `SsrHandler` logs them at INFO |
+| **A03.4 native gate** | `scripts/probe-native-metrics.mjs`: identical-load p50/p95/p99 + peak RSS + binary size, JSON artifact attached by CI | `scripts/lib/native-metrics.test.mjs`: 6 cases green, fail-closed on missing `--url`, non-positive `--requests`, unreachable warm-up and any non-2xx |
+| **A03 SSR evidence** | Proven vs. wired vs. not-run-by-design documented per check | `docs/ssr-runtime-evidence.md` (new) |
+| **A04 examples** | 6 missing READMEs created with real POM/package.json data; 4 broken relative links in 3 pre-existing READMEs fixed | all 9 example READMEs resolve their relative links; `check-current-version-refs` and `check-forbidden-claims` green |
+| **E03 public summary** | Release summary re-derived from the specs and fails closed when the manifest on disk disagrees | `docs/release-summary.md` (generated): 78/78 C100, 11/12 scenarios, 99/108 I100 cells |
+| **E03 rollback drill** | Per-behaviour revert table, additive opt-in switches, four re-run gates, and an explicit "not run here" statement | `docs/rollback-drill.md` (new) |
+| **H07 rescue semantics** | A valid `null` is emitted; only a failure is rescued, reported once (server log only) and listed in `rescuedProps`; without a rescue declaration the failure propagates to the framework error handler | `ProvidesInertiaPropertiesUnitTest` (11), `P1LazyPropsQuarkusTest` (25), `FeatureMetadataIntegrationTest` (7), `OncePropsIntegrationTest` (5) |
+| **H10 zero invocations** | `X-Inertia-Except-Once-Props` is read **before** any provider runs; a matching partial overrides it; tracking metadata is still emitted | `OncePropsIntegrationTest` (5, includes a supplier counter proving zero invocations), `P1LazyPropsSpringTest` (25), `OncePropRegistryUnitTest` / `OncePropRegistryAdditionalUnitTest` / `OnceLazyShareOnceUnitTest` |
+
+### Java suites in this session
+
+| Module | Result |
+| --- | --- |
+| `spring-inertia` (full, final run incl. TCK) | **381/381 green**, 0 failures, 0 errors, 0 skipped |
+| `quarkus-inertia` (15 affected classes incl. SSR, once, lazy, cache identity, providers) | **551/551 green**, 0 failures, 0 errors, 0 skipped |
+| `inertia-core` (SSR, camelize, policy) | green |
+| `inertia-tck` | green |
 
 ## Commands used (local Windows + CI-shaped equivalents)
 
@@ -132,7 +159,7 @@ JUnit report, so the map changes attribution, never pass/fail status.
 |---|---|
 | P0 + P1 Must-only `0.0.8` | **P1-1..P1-8 + A-08a etc. implemented pieces; P1-8 final verification pending** |
 | `A-07` | **Excluded**; not implemented; honestly documented; complete deferral to `0.0.9` only if not included with required tests per plan |
-| `P2` | **Excluded**; `forgetFlashed`, `InertiaPage.fromHtml`, `$bigint` testing DSL, `withSharedData`, `version=""` *new semantic*, toolchain upgrades documented |
+| `P2` | **Partially delivered**: `forgetFlashed(String...)`, `InertiaPage.fromHtml(...)`, `assertBigIntProp` / `assertPropIsNull` implemented on both adapters with tests. Still open: `withSharedData` and the `version=""` *new semantic* (only the currently tested behavior is documented) |
 | DevTools (`A-09` / ADR 007) | **Excluded**; no implementation/claims |
 | `live_props_broker_e2e_claim` | **`false`**; no real broker E2E claim; application-owned broker/publisher |
 | Official readiness | **Internal assessment only**; no official approval/certification; [`OFFICIAL_READINESS.md`](OFFICIAL_READINESS.md) |

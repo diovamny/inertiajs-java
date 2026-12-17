@@ -19,6 +19,9 @@ class InertiaFilterQueryUnitTest {
         var filter = new InertiaFilter(new InertiaProperties(), mock(FlashStore.class));
         var request = new MockHttpServletRequest();
         request.setMethod("QUERY");
+        // H01: redirect normalization is Inertia-only; non-Inertia routes
+        // must keep their original 302.
+        request.addHeader("X-Inertia", "true");
         var response = new MockHttpServletResponse();
         var chain = new MockFilterChain(new jakarta.servlet.GenericServlet() {
             @Override

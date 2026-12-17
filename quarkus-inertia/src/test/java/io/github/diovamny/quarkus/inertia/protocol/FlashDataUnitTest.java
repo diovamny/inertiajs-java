@@ -66,9 +66,10 @@ class FlashDataUnitTest {
 
         var page = builder.build("Home", Map.of(), false).await().indefinitely();
 
+        // H03: no flat copy in props by default.
         assertThat(page.props())
-            .containsEntry("success", "creado")
-            .containsEntry("warning", "cuidado");
+            .doesNotContainKey("success")
+            .doesNotContainKey("warning");
         assertThat(page.flash())
             .containsEntry("success", "creado")
             .containsEntry("warning", "cuidado");
@@ -83,7 +84,7 @@ class FlashDataUnitTest {
         var page = builder.build("Home", Map.of(), false).await().indefinitely();
 
         assertThat(page.props())
-            .containsEntry("success", "creado")
+            .doesNotContainKey("success")
             .doesNotContainKey("warning");
         assertThat(page.flash())
             .containsExactlyEntriesOf(Map.of("success", "creado"));

@@ -24,6 +24,8 @@ class RenderFlashQuarkusTest {
             .when().get("/render-flash-test/show")
             .then()
                 .statusCode(200)
-                .body("props.message", equalTo("Chained"));
+                // H03: flashed messages live in page.flash, not page.props.
+                .body("flash.message", equalTo("Chained"))
+                .body("props.message", org.hamcrest.Matchers.nullValue());
     }
 }

@@ -211,4 +211,37 @@ class CamelizePropsTest {
         assertThat(CamelizeProps.transformPath("items[0].item_name")).isEqualTo("items[0].itemName");
         assertThat(CamelizeProps.transformPath("user_id")).isEqualTo("userId");
     }
+
+    @Test
+    void initialDeferredProps_areTransformedOnTheServerWithoutForcedEmissionOrDoubleTransform() throws Exception {
+        // The server metadata field is distinct from the client-preserved
+        // deferredProps snapshot: both are `group -> [paths]`, only the server
+        // field is set here (A04 initialDeferredProps separation).
+        var props = Map.<String, Object>of("user_id", 1, "address", Map.of("city_name", "x"));
+        var initial = Map.of("initial_group", List.of("user_id", "address.city_name"));
+        var input = new PageObject("Users/Index", props, "/users", "v1",
+            null, null, null, null, null, null, null, null, null, null,
+            Map.of(), null, null, null, null, Map.of(), initial);
+
+        var out = CamelizeProps.apply(input);
+
+        assertThat(out.initialDeferredProps()).containsOnlyKeys("initial_group");
+        assertThat(out.initialDeferredProps().get("initial_group"))
+            .containsExactly("userId", "address.cityName");
+        assertThat(out.deferredProps()).isNull();   // not the client-preserved snapshot
+        assertThat(out.props()).containsKeys("userId", "address").doesNotContainKey("user_id");
+
+        // No emission forced on every response: a page without the snapshot
+        // keeps it null, and @JsonInclude(NON_NULL) omits the key from the wire.
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var bare = CamelizeProps.apply(new PageObject("Bare", Map.of(), "/bare", "v1"));
+        assertThat(bare.initialDeferredProps()).isNull();
+        assertThat(mapper.writeValueAsString(bare)).doesNotContain("initialDeferredProps");
+
+        var json = mapper.writeValueAsString(out);
+        assertThat(json).contains("initialDeferredProps").contains("address.cityName");
+
+        // Applying the transformation twice must be a no-op (no double transform).
+        assertThat(CamelizeProps.apply(out)).isEqualTo(out);
+    }
 }

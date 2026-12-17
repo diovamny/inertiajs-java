@@ -6,7 +6,7 @@ production security setup.
 
 ## Requirements
 
-- JDK 21, Maven 3.9+, Node 22+
+- JDK 21, Maven 3.9+, Node 24.21+ (the Maven build pins Node v24.21.0)
 
 ## Develop (two terminals)
 
@@ -79,9 +79,10 @@ Open `http://localhost:8080/`.
 |-----------|---------|
 | Java | 21 |
 | Spring Boot | 4.1.1 |
+| Inertia Java adapter / inertia-core | 0.0.8 |
 | Inertia.js | 3.11.0 |
 | TypeScript | 6.0.3 |
-| Node | 24.21+ |
+| Node | 24.21+ (build pins v24.21.0) |
 
 ## Native image + Docker
 

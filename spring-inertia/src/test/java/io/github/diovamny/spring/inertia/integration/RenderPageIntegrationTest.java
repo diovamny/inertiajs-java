@@ -56,12 +56,14 @@ class RenderPageIntegrationTest {
     }
 
     @Test
-    void responds409OnVersionMismatch() throws Exception {
+    void responds409OnVersionMismatchWithAbsoluteLocation() throws Exception {
         mockMvc.perform(get("/dashboard")
                 .header("X-Inertia", "true")
                 .header("X-Inertia-Version", "stale"))
             .andExpect(status().isConflict())
-            .andExpect(header().string("X-Inertia-Location", "/dashboard"))
+            // H06: the conflict is a navigation directive, so X-Inertia-Location
+            // is absolute (public origin + path).
+            .andExpect(header().string("X-Inertia-Location", "http://localhost:80/dashboard"))
             .andExpect(header().string("X-Inertia-Version", "test-version"));
     }
 

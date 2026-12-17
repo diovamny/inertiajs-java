@@ -149,12 +149,28 @@ java.time.Duration.ofSeconds(10);
     }
 
     private String cachedSsrHtml(PageObject page, String json, Long ttlMillis) {
-        if (ttlMillis == null) {
+        if (ttlMillis == null || isCacheExcluded(ssrIdentityContext())) {
             return null;
         }
-        return ssrCache.get(json)
+        return ssrCache.get(json, ssrIdentityContext())
             .map(entry -> renderTemplate(page, json, entry.body(), joinHead(entry.head())))
             .orElse(null);
+    }
+
+    /**
+     * A03.3: whether this render's SSR response must not be cached because it
+     * cannot be isolated (the app declared {@code NO_CACHE}).
+     */
+    private static boolean isCacheExcluded(String identity) {
+        return SsrCachePolicy.NO_CACHE.equals(identity);
+    }
+
+    /**
+     * Identity dimension for the SSR cache key: the hashed session id and the
+     * accepted language of the current request. Never {@code null}.
+     */
+    private String ssrIdentityContext() {
+        return ssrCachePolicy != null ? ssrCachePolicy.identityContext() : "";
     }
 
     private static String joinHead(java.util.List<String> fragments) {
@@ -168,8 +184,10 @@ java.time.Duration.ofSeconds(10);
 
     private void storeSsrCache(String json, String body, java.util.List<String> head,
             Long ttlMillis) {
-        if (ttlMillis != null && body != null) {
-            ssrCache.put(json, body, head, ttlMillis, java.util.concurrent.TimeUnit.MILLISECONDS);
+        var identity = ssrIdentityContext();
+        if (ttlMillis != null && body != null && !isCacheExcluded(identity)) {
+            ssrCache.put(json, body, head, identity, ttlMillis,
+                java.util.concurrent.TimeUnit.MILLISECONDS);
         }
     }
 

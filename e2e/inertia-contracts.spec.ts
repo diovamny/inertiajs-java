@@ -74,7 +74,11 @@ test.describe('Inertia v3 contracts (/login)', () => {
       headers: { 'X-Inertia': 'true', 'X-Inertia-Version': 'stale-version-for-e2e' },
     });
     expect(response.status()).toBe(409);
-    expect(response.headers()['x-inertia-location']).toBe('/login');
+    // H06: the conflict is a navigation directive, so X-Inertia-Location is
+    // absolute (origin + original path), not the relative page url.
+    const location = response.headers()['x-inertia-location'] ?? '';
+    expect(location).toMatch(/^https?:\/\/[^/]+/);
+    expect(new URL(location, 'http://placeholder.invalid').pathname).toBe('/login');
   });
 
   async function collectBrowserErrors(page: import('@playwright/test').Page): string[] {

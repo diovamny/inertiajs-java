@@ -1,7 +1,8 @@
 # Spring Boot Kitchen Sink Demo
 
-Port 1:1 del showcase [Quarkus `kitchen-sink`](../quarkus/kitchen-sink/) construido
-con **Spring Boot 4.1 + [spring-inertia](../../../spring-inertia/)**. Frontend
+Port 1:1 del showcase [Quarkus `kitchen-sink`](../../quarkus/kitchen-sink/) construido
+con **Spring Boot 4.1.1 + [spring-inertia](../../../spring-inertia/) 0.0.8**
+(`inertia-core` 0.0.8). Frontend
 Vue 3 igual al de Quarkus (misma fuente `src/main/webui`), con build real de
 Vite + Tailwind 4.
 
@@ -66,10 +67,12 @@ en el build de Maven; el bundle compilado queda commiteado en
 
 ## CSRF
 
-Deshabilitado (`inertia.csrf-enabled=false`), igual que los demás demos: el
-cliente de fetch de Inertia v3 no envía `X-XSRF-TOKEN` automáticamente. Ver el
-[README de spring-inertia](../../../spring-inertia/README.md) para el soporte
-CSRF por cookie del adaptador.
+Propiedad del framework (`inertia.security.mode=framework`): Spring Security
+valida CSRF con la misma cookie `XSRF-TOKEN` que el cliente oficial de Inertia
+v3 devuelve como cabecera `X-XSRF-TOKEN`. El alias heredado
+`inertia.csrf-enabled=false` está obsoleto en 0.0.8; no usarlo en código nuevo.
+Ver el [README de spring-inertia](../../../README.md) para el
+soporte CSRF por cookie del adaptador.
 
 ## Tests
 

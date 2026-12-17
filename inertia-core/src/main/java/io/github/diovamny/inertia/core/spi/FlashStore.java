@@ -59,4 +59,48 @@ public interface FlashStore {
      * @return {@code true} when at least one value is stored
      */
     boolean hasData();
+
+    /**
+     * Read all stored values without consuming them. Implementations backed
+     * by a session should override this to return a copy of the session map.
+     *
+     * @return all stored values; never {@code null}
+     */
+    default Map<String, Object> peek() {
+        return Map.of();
+    }
+
+    /**
+     * Restore a snapshot taken before a bodyless response (304 or an
+     * empty-200 conversion) without overwriting values written afterwards.
+     * The default implementation merges {@code snapshot} into the current
+     * values, giving precedence to values already present.
+     *
+     * @param snapshot values captured when the page was built
+     */
+    default void restore(Map<String, Object> snapshot) {
+        var merged = io.github.diovamny.inertia.core.protocol.FlashPolicy.restoreMerge(peek(), snapshot);
+        if (!merged.isEmpty()) {
+            drain();
+            putAll(merged);
+        }
+    }
+
+    /**
+     * Remove one or more flash values without touching the others and
+     * without touching validation errors stored outside this store.
+     *
+     * @param keys the keys to forget
+     */
+    default void forget(String... keys) {
+        if (keys == null || keys.length == 0) {
+            return;
+        }
+        var remaining = new java.util.LinkedHashMap<>(peek());
+        for (var key : keys) {
+            remaining.remove(key);
+        }
+        drain();
+        putAll(remaining);
+    }
 }

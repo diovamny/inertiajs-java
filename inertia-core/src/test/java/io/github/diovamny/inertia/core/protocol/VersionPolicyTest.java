@@ -30,8 +30,10 @@ class VersionPolicyTest {
     }
 
     @Test
-    void prefetchNeverStale() {
-        assertThat(VersionPolicy.isStale("GET", "old", "new", true)).isFalse();
+    void prefetchWithStaleVersionIsStale() {
+        // H06: a stale prefetch also answers 409; the client decides what to
+        // do with a background response.
+        assertThat(VersionPolicy.isStale("GET", "old", "new", false)).isTrue();
     }
 
     @Test
@@ -46,27 +48,25 @@ class VersionPolicyTest {
 
     @Test
     void versionEmptyStringCurrentlyTestedNotPromisedSemantic() {
-        // P1-8 documents currently tested behavior; no new `version=""` promise.
         // Client version `""` on a versioned server is treated like absent:
         // not stale by default; `requireClientHeader=true` makes it stale.
         assertThat(VersionPolicy.isStale("GET", "", "test-version", false)).isFalse();
-        assertThat(VersionPolicy.isStale("GET", "", "test-version", false, true)).isTrue();
+        assertThat(VersionPolicy.isStale("GET", "", "test-version", true)).isTrue();
         // Client `""` + server `""` + no strict policy => no mismatch.
         assertThat(VersionPolicy.isStale("GET", "", "", false)).isFalse();
     }
 
     @Test
     void strictPolicyTreatsMissingOrBlankClientHeaderAsStale() {
-        assertThat(VersionPolicy.isStale("GET", null, "new", false, true)).isTrue();
-        assertThat(VersionPolicy.isStale("GET", "", "new", false, true)).isTrue();
-        assertThat(VersionPolicy.isStale("GET", "  ", "new", false, true)).isTrue();
-        assertThat(VersionPolicy.isStale("GET", "new", "new", false, true)).isFalse();
-        assertThat(VersionPolicy.isStale("GET", "old", "new", false, true)).isTrue();
+        assertThat(VersionPolicy.isStale("GET", null, "new", true)).isTrue();
+        assertThat(VersionPolicy.isStale("GET", "", "new", true)).isTrue();
+        assertThat(VersionPolicy.isStale("GET", "  ", "new", true)).isTrue();
+        assertThat(VersionPolicy.isStale("GET", "new", "new", true)).isFalse();
+        assertThat(VersionPolicy.isStale("GET", "old", "new", true)).isTrue();
         // No server version -> untracked even in strict mode.
-        assertThat(VersionPolicy.isStale("GET", null, null, false, true)).isFalse();
-        // Prefetch and non-GET still never stale.
-        assertThat(VersionPolicy.isStale("GET", null, "new", true, true)).isFalse();
-        assertThat(VersionPolicy.isStale("POST", null, "new", false, true)).isFalse();
+        assertThat(VersionPolicy.isStale("GET", null, null, true)).isFalse();
+        // Non-GET still never stale.
+        assertThat(VersionPolicy.isStale("POST", null, "new", true)).isFalse();
     }
 
     @Test

@@ -112,3 +112,15 @@ scenarios:
     verified_cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
     status: E2E_VERIFICADO
     notes: "LP-01..LP-04 plus the browser simulate/re-render proof run unmodified on all 9 client x transport cells: Vue kitchen-sink (Spring MVC, Quarkus REST, Quarkus Reactive @Route) and public live-props probes in the React/Svelte demos (JAX-RS + Reactive Routes)."
+  # E01 (entrega 0) closure cross-reference. One pending scenario that records
+  # which plan cases need a BROWSER observation beyond their JSON/HTTP proof.
+  # `spec` is intentionally a planned file not present at 2ec3c34 so this row
+  # cannot borrow green reports from the existing scenarios below; the concrete
+  # existing scenarios/specs for each case are listed in `notes`.
+  - id: E01-BROWSER-CLOSURE
+    description: "E01 closing rule: JSON inspection credits HTTP only; navigation, persistence, hydration and visual update need a browser observation per plan case"
+    spec: "e2e/e01-closure-observations.spec.ts (planned; not present at audited SHA 2ec3c34)"
+    cells: [vue/spring-mvc, vue/quarkus-rest, vue/quarkus-reactive, react/spring-mvc, react/quarkus-rest, react/quarkus-reactive, svelte/spring-mvc, svelte/quarkus-rest, svelte/quarkus-reactive]
+    verified_cells: []
+    status: NO_EVALUADO
+    notes: "Contract specs/h-findings-contracts.yaml (field `browser_observation`). Required per case: H01 redirect navigation -> E2E-07-redirects; H02 instant visit -> E2E-06-instant-visits; H03 flash once + Back/Forward -> E2E-04-forms; H04 deferred partial -> E2E-05-modern-props; H05 client-visible selection -> E2E-03-partials / E2E-05; H06 stale-version full reload -> E2E-02-navigation-version; H07 rescued-prop retry -> E2E-05; H08 client error preservation -> E2E-04-forms; H09 merge/reset/scroll identity -> E2E-05; H10 once retention across except reloads -> E2E-05; A01 REAL server event delivery -> PENDING (e2e/live-props-broker.spec.ts is labelled SIMULATION; E2E-11 proves wire/simulated refresh only); A02 exact digits + scroll identity -> E2E-05; A03 SSR hydration/fallback -> e2e/ssr-hydration.spec.ts + E2E-09-ssr; A04 starter/example migration -> E2E-01-bootstrap. E01/E02/E03 are contract/tooling tasks with no browser claim. No browser run is claimed at the audited SHA."

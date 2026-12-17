@@ -524,6 +524,14 @@ public class InertiaImpl implements Inertia {
     }
 
     @Override
+    public void forgetFlashed(String... keys) {
+        if (keys == null || keys.length == 0) {
+            return;
+        }
+        flashStore.forget(keys);
+    }
+
+    @Override
     public void deferred(String group, String name, Supplier<Uni<Object>> resolver) {
         cachedDeferred(group, name, resolver, null, null);
     }

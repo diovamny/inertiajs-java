@@ -265,6 +265,7 @@ class ReactiveRouteInertiaTest {
             .when().get("/reactive/hello")
             .then()
                 .statusCode(200)
-                .body("props.success", equalTo("backed"));
+                .body("flash.success", equalTo("backed"))
+                .body("props.success", org.hamcrest.Matchers.nullValue());
     }
 }

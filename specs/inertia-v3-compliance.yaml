@@ -651,3 +651,178 @@ entries:
     status: TESTED
     test_ref: "LiveChannelTest, V3_11ProtocolTckTest"
     notes: "encrypted-private channel type and {placeholder} resolution are available in inertia-core wire model"
+  # E01 (entrega 0) cross-reference rows. Stable case ids for the correction
+  # plan; full per-case data contract in specs/h-findings-contracts.yaml.
+  # Existing PROTO/E2E ids above are left untouched. Status is the contract
+  # status at the audited SHA (2ec3c34); the evidence script computes its own
+  # status from test_ref + JUnit artifacts. Do not present these as green.
+  - id: E01-H01
+    section: "E01-plan/H01"
+    description: "H01 Spring response scoping: conventional empty 200, HEAD/OPTIONS, 302->303 on Inertia writes, 409 fragment redirect, additive Vary"
+    reference: "PROTO-015, PROTO-016, PROTO-017, PROTO-018, PROTO-019, PROTO-043, PROTO-067"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "H01"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "InertiaFilterScopeUnitTest, InertiaFilterEmpty200FlashRestoreIntegrationTest, RedirectClassifierTest, StateChangingMethodsTest, InertiaResponseFilterUnitTest, ReactiveRouteInertiaTest"
+    notes: "Contract specs/h-findings-contracts.yaml#H01. FQCN#methods: io.github.diovamny.spring.inertia.mvc.InertiaFilterScopeUnitTest#conventionalEmptyPostKeeps200WithoutLocationOrVary, #headAndOptionsEmpty200PassThroughEvenOnInertiaVisits, #conventionalRedirectIsNotNormalized, #inertiaStateChangingRedirectBecomesSeeOther, #fragmentRedirectOnInertiaVisitIsConflictRedirect, #prefetchFragmentRedirectKeepsOrdinaryRedirect, #varyKeepsPriorValuesOnInertiaVisit; io.github.diovamny.spring.inertia.mvc.InertiaFilterEmpty200FlashRestoreIntegrationTest#empty200RestoresDrainedFlashForNextPage; io.github.diovamny.inertia.core.protocol.RedirectClassifierTest#fragmentTargetBecomesConflictRedirect; io.github.diovamny.quarkus.inertia.protocol.InertiaResponseFilterUnitTest#empty200NonGetWithRefererRestoresFlashAndRedirects. Before: filter wrapped all responses. After: explicit Inertia/adapter signal, additive Vary. Browser: E2E-07-redirects."
+  - id: E01-H02
+    section: "E01-plan/H02"
+    description: "H02 page-local declaration wins over shared data by key presence, including null; discarded shared supplier is never invoked"
+    reference: "PROTO-046, PROTO-047, PROTO-057A, PROTO-057B"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "H02"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "H02H03H08RegressionIntegrationTest, H02H05QuarkusRegressionTest, SharedPropsSeparationQuarkusTest, CamelizePropsTest"
+    notes: "Contract specs/h-findings-contracts.yaml#H02. FQCN#methods: io.github.diovamny.spring.inertia.integration.H02H03H08RegressionIntegrationTest#pageDeclarationWinsOverSharedValue; io.github.diovamny.quarkus.inertia.protocol.H02H05QuarkusRegressionTest#pageDeclarationWinsOverSharedValueOnFullVisit; io.github.diovamny.quarkus.inertia.internal.SharedPropsSeparationQuarkusTest#pageLocalMergePrependAlwaysDoNotRegisterSharedKeys. Fixture: shared title='General', page title='Pedidos' -> $.props.title='Pedidos'. Before: putIfAbsent/order let shared win. After: presence-based precedence, local keys not shared. Browser: E2E-06-instant-visits."
+  - id: E01-H03
+    section: "E01-plan/H03"
+    description: "H03 flash messages only in page.flash, errors only in props.errors, no default flat mirror, preservation across redirect/409/304/empty-200"
+    reference: "PROTO-038, PROTO-052"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "H03"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "FlashPolicyTest, FlashStoreForgetTest, FlashIntegrationTest, FlashDataUnitTest, ForgetFlashedQuarkusTest, RenderFlashQuarkusTest, InertiaRedirectQuarkusTest"
+    notes: "Contract specs/h-findings-contracts.yaml#H03. FQCN#methods: io.github.diovamny.inertia.core.protocol.FlashPolicyTest#messagesGoOnlyToPageFlashByDefault, #errorsAreSeparatedFromMessagesAndAlwaysExemptFromAllowlist, #legacyMirrorCopiesMessagesButNeverErrors, #restoreMergeDoesNotClobberValuesWrittenAfterSnapshot; io.github.diovamny.spring.inertia.integration.H02H03H08RegressionIntegrationTest#flashedMessageIsNotMirroredIntoPropsByDefault; io.github.diovamny.spring.inertia.integration.FlashIntegrationTest#flashIsOneTime; io.github.diovamny.quarkus.inertia.protocol.FlashDataUnitTest#shouldExcludeErrorsFromTopLevelFlash. Fixture: POST /submit flash message='Saved' -> GET /flash $.flash.message='Saved', $.props.message absent. Before: flat copy reappeared from history. After: flash-only projection. Browser: E2E-04-forms."
+  - id: E01-H04
+    section: "E01-plan/H04"
+    description: "H04 decide partial reload once with transformed component; redirected request ignores A's filters and re-announces deferred props"
+    reference: "PROTO-020, PROTO-021, PROTO-022, PROTO-023, PROTO-027"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "H04"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "H04H05RegressionSpringTest, PartialReloadProcessorTest, DeferredPropsIntegrationTest, ComponentHooksUnitTest"
+    notes: "Contract specs/h-findings-contracts.yaml#H04. FQCN#methods: io.github.diovamny.spring.inertia.protocol.H04H05RegressionSpringTest#deferredRequestedForOtherComponentIsNotResolvedButIsAnnounced, #deferredRequestedForSameComponentResolvesOnceWithoutAnnouncement; io.github.diovamny.inertia.core.protocol.PartialFilterTest#matchesComponentRequiresEquality. Fixture: A/Partial-Data:stats -> render B -> 0 calls, deferredProps.default=['stats']; B/stats -> 1 call, no announcement. Before: re-derived decision reused A filters. After: one shared decision. Browser: E2E-05-modern-props."
+  - id: E01-H05
+    section: "E01-plan/H05"
+    description: "H05 per-request internal-to-public prop path map; translate only/except/reset/camelize metadata segment-wise before providers; early collision detection"
+    reference: "PROTO-021, PROTO-022, PROTO-023, PROTO-024, PROTO-056"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "H05"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "PropPathMapperTest, CamelizePropsTest, H04H05RegressionSpringTest, H02H05QuarkusRegressionTest"
+    notes: "Contract specs/h-findings-contracts.yaml#H05. FQCN#methods: io.github.diovamny.inertia.core.protocol.PropPathMapperTest#translatesDeclaredPathsSegmentWisePreservingNumericIndices, #collisionBetweenDeclarationsFailsEarlyWithBothPaths; io.github.diovamny.spring.inertia.protocol.H04H05RegressionSpringTest#camelCaseOnlyResolvesSnakeCaseSupplierExactlyOnce, #camelCaseExceptSkipsSnakeCaseSupplier; io.github.diovamny.quarkus.inertia.protocol.H02H05QuarkusRegressionTest#camelCaseOnlyResolvesSnakeCaseSupplierExactlyOnce. Fixture: sales_total supplier, only salesTotal -> 1 call, props.salesTotal=42, no sales_total; except salesTotal -> 0 calls. Before: reverse-guess lost keys. After: declared map. Option off keeps snake_case."
+  - id: E01-H06
+    section: "E01-plan/H06"
+    description: "H06 one server version per GET visit; 409 with absolute public X-Inertia-Location and current X-Inertia-Version; flash preserved; strict/compatible missing-header modes"
+    reference: "PROTO-010, PROTO-011, PROTO-012, PROTO-013, PROTO-014, PROTO-048"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "H06"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "H06VersioningSpringIntegrationTest, H06VersioningQuarkusUnitTest, VersionRequireClientHeaderSpringIntegrationTest, VersionPolicyTest, PublicUrlTest, ResponseProcessorCoverageUnitTest"
+    notes: "Contract specs/h-findings-contracts.yaml#H06. FQCN#methods: io.github.diovamny.spring.inertia.integration.H06VersioningSpringIntegrationTest#staleVersionIs409WithAbsoluteLocationAndCurrentVersion, #conflictLocationPreservesPathAndQuery, #nonGetMethodsNever409OnVersionChange, #absentHeaderToleratedInCompatibleMode, #serverWithoutVersionTracksNothingAndDoesNotLoop, #stalePrefetchGetsConflictAndKeepsHistoryClean, #flashSurvivesVersionConflictIntoDocumentLoad; io.github.diovamny.quarkus.inertia.protocol.H06VersioningQuarkusUnitTest#staleVersionIs409WithAbsoluteLocationFromRequest; io.github.diovamny.inertia.core.protocol.PublicUrlTest#preservesDeploymentPrefixAndRepeatedParameters. ORIGIN=http://localhost:80. Tests updated: inertia-tck/.../05-version.yaml and e2e/feature-matrix.spec.ts. Browser: E2E-02-navigation-version."
+  - id: E01-H07
+    section: "E01-plan/H07"
+    description: "H07 valid null stays present; rescued failure omitted with public path in rescuedProps; unrescued failure reaches framework handler; no late reactive publication"
+    reference: "PROTO-032"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "H07"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "FeatureMetadataIntegrationTest, PageObjectBuilderDotNotationUnitTest, P1LazyPropsQuarkusTest, ProvidesInertiaPropertiesUnitTest"
+    notes: "Contract specs/h-findings-contracts.yaml#H07. FQCN#methods: io.github.diovamny.spring.inertia.integration.FeatureMetadataIntegrationTest#rescuedDeferredFailureOmittedFromResponseAndMarked, #rescuedDeferredSuccessDeliveredAndNotMarked; io.github.diovamny.spring.inertia.protocol.ProvidesInertiaPropertiesUnitTest#failingProviderPropagatesUnlessRescued, #failingRescuedProviderIsOmittedAndMarked; io.github.diovamny.quarkus.inertia.protocol.PageObjectBuilderDotNotationUnitTest#shouldEmitOnlyActuallyRescuedProps, #shouldNotEmitRescuedPropsWhenCandidatesSucceed; io.github.diovamny.quarkus.inertia.protocol.P1LazyPropsQuarkusTest#failurePropagation, #cancellationPropagates; io.github.diovamny.quarkus.inertia.protocol.ProvidesInertiaPropertiesUnitTest#failingProviderPropagatesUnlessRescued, #failingRescuedProviderIsOmittedAndMarked. Before: null used as a rescue sentinel (a valid null was reported as rescued), and a failing provider silently substituted null. After: value/absence/failure separated; a rescue is reported once to the server log and recorded in rescuedProps; no rescue declared means the framework error handler takes over. Browser: rescue retry via E2E-05-modern-props."
+  - id: E01-H08
+    section: "E01-plan/H08"
+    description: "H08 permanent empty errors object on partial reload, named bags, multiple messages and Precognition separated from normal validation"
+    reference: "PROTO-053A, PROTO-053B, PROTO-PRE-01, PROTO-PRE-03, PROTO-PRE-04, PROTO-PRE-05, PROTO-PRE-06"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "H08"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "H02H03H08RegressionIntegrationTest, ValidationAllErrorsIntegrationTest, ValidationAllErrorsQuarkusTest, ValidationIntegrationTest, ErrorWireTest, ValidationErrorsUnitTest, ErrorBagsTest"
+    notes: "Contract specs/h-findings-contracts.yaml#H08. FQCN#methods: io.github.diovamny.spring.inertia.integration.H02H03H08RegressionIntegrationTest#emptyErrorsSurvivePartialReloadOfAnotherProp; io.github.diovamny.inertia.core.protocol.ErrorWireTest#blankBagKeepsWireUnchanged, #namedBagNamespacesWire; io.github.diovamny.spring.inertia.integration.ValidationAllErrorsIntegrationTest#flashedErrorsAreArraysWhenAllErrorsEnabled; io.github.diovamny.spring.inertia.integration.ValidationIntegrationTest#precognitionValidReturns204WithSuccessHeader. Fixture: Partial-Data:other -> $.props.errors = {}. Before: empty errors omitted so stale error survived. After: {} emitted; Precognition 204/422 without mutation. Browser: E2E-04-forms."
+  - id: E01-H09
+    section: "E01-plan/H09"
+    description: "H09 one route-selection policy for roots/descendants, exclusion before provider evaluation, metadata pruned to selected data and resets"
+    reference: "PROTO-021, PROTO-022, PROTO-023, PROTO-024, PROTO-025, PROTO-030, PROTO-031, PROTO-054A, PROTO-054B"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "H09"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "PartialFilterTest, LivePropSelectionTest, LivePropMetadataFilterTest, MergeLabelsTest, ScrollMergeParityIntegrationTest, PageObjectBuilderDotNotationUnitTest"
+    notes: "Contract specs/h-findings-contracts.yaml#H09. FQCN#methods: io.github.diovamny.inertia.core.protocol.PartialFilterTest#dotNotationSelectsNestedPaths, #exceptNestedLeafOnly, #alwaysSurvivesExcept; io.github.diovamny.inertia.core.protocol.LivePropSelectionTest#onlyMatchesKeyDescendantOrAncestor; io.github.diovamny.inertia.core.protocol.MergeLabelsTest#pruneResetDropsKeysAndDottedDescendants; io.github.diovamny.spring.inertia.integration.ScrollMergeParityIntegrationTest#resetDropsMergeLabelsAndFlagsTheScrollProp. Cases H09.1-H09.5: child selection, zero-query root exclusion, optional root resolution, sibling retention, scrollProps.contacts.reset=true. Browser: E2E-05-modern-props."
+  - id: E01-H10
+    section: "E01-plan/H10"
+    description: "H10 once props resolve once: Except-Once consulted before Supplier/Uni, explicit partial selection wins, controllable expiry, per-user/session isolation"
+    reference: "PROTO-028, PROTO-029, PROTO-056"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "H10"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "OncePropRegistryTest, OncePropRegistryAdditionalUnitTest, OnceLazyShareOnceUnitTest, OncePropsIntegrationTest, P1LazyPropsSpringTest, P1LazyPropsQuarkusTest"
+    notes: "Contract specs/h-findings-contracts.yaml#H10. FQCN#methods: io.github.diovamny.spring.inertia.integration.OncePropsIntegrationTest#oncePropIsDeliveredThenOmitted, #explicitPartialDataOverridesExceptOnce, #oncePropIsDeliveredInDifferentSessions, #exceptOnceOnFullVisitNeverInvokesTheSupplier (counter proves zero provider invocations), #exceptOnceSupplierRunsOnceOnFirstVisitAndOncePerExplicitPartial; io.github.diovamny.spring.inertia.protocol.P1LazyPropsSpringTest#exceptOnce_matchingPartialOnlySelectingKey_resolvesEvenWhenKeyInHeader; io.github.diovamny.quarkus.inertia.protocol.OncePropRegistryUnitTest#drainSkipsKeysPresentOnClientButKeepsMetadata; io.github.diovamny.quarkus.inertia.protocol.OncePropRegistryAdditionalUnitTest#lazyResolverAndExpiryAreSupported. Before: an already-seen once prop still invoked its Supplier before being dropped. After: X-Inertia-Except-Once-Props is read before any provider runs (zero invocations), except wins on a partial, tracking metadata kept. Browser: E2E-05-modern-props."
+  - id: E01-A01
+    section: "E01-plan/A01"
+    description: "A01 typed LivePropEvent/channel/params/authorizer/publisher SPI with local reference broker; real server event delivery separated from BroadcastChannel simulation"
+    reference: "PROTO-063, PROTO-064, PROTO-065, PROTO-066, PROTO-068, PROTO-070"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "A01"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "LocalLivePropPublisherTest, LivePropsPublisherSpringIntegrationTest, LiveChannelTest, LivePropCompatibilityTest, LivePropMetadataFilterTest"
+    notes: "Contract specs/h-findings-contracts.yaml#A01. FQCN#methods: io.github.diovamny.inertia.core.spi.local.LocalLivePropPublisherTest#reconnectingTransportGetsExactlyOneDeliveryPerEvent, #eventIsWithheldFromTheOriginatingConnection, #unsubscribingOnUnmountRemovesTheListener; io.github.diovamny.spring.inertia.integration.LivePropsPublisherSpringIntegrationTest#serverPublishedEventReachesTheSubscribedTransport, #pageVisitStillAdvertisesTheLiveSubscription. Real-delivery browser proof PENDING: e2e/live-props-broker.spec.ts is labelled SIMULATION (BroadcastChannel); do not present as real. Server side and wire via E2E-11-live-props."
+  - id: E01-A02
+    section: "E01-plan/A02"
+    description: "A02 exact BigInt digits at 2^53 boundaries in JSON, HTML and flash on three transports; append/prepend/deepMerge/matchOn/reset identity and scroll state"
+    reference: "PROTO-060, PROTO-061, PROTO-062, PROTO-054A, PROTO-054B, PROTO-055"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "A02"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "BigIntBoundariesIntegrationTest, BigIntRestBoundaryTest, BigIntReactiveRouteTest, BigIntSerializerTest, ScrollMergeParityIntegrationTest, PropPathsTest, InertiaPageFromHtmlTest"
+    notes: "Contract specs/h-findings-contracts.yaml#A02. FQCN#methods: io.github.diovamny.spring.inertia.integration.BigIntBoundariesIntegrationTest#jsonVisitCarriesExactDigitsAcrossTheBoundary, #initialHtmlDocumentEmbedsTheSameBoundaryDigits; io.github.diovamny.quarkus.inertia.reactive.BigIntRestBoundaryTest#restBoundariesCarryExactDigitsOnJsonVisitAndBootstrap; io.github.diovamny.quarkus.inertia.reactive.BigIntReactiveRouteTest#boundariesCarryExactDigitsOnJsonVisitAndBootstrap; io.github.diovamny.spring.inertia.integration.ScrollMergeParityIntegrationTest#nextScrollPageKeepsLabelsSoTheClientMergesByIdentity. Identical boundary fixture on Spring MVC, Quarkus REST and Reactive Routes. Browser: E2E-05-modern-props."
+  - id: E01-A03
+    section: "E01-plan/A03"
+    description: "A03 SSR renderer parity, breaker open/close with recovery, single root/page JSON, cache identity, reactive non-blocking isolation and native image"
+    reference: "PROTO-040, PROTO-042, PROTO-058, PROTO-059, PROTO-069"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "A03"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "SsrHandlerBreakerTest, SsrFailureClassifierTest, SsrResilienceTest, SsrClientSidecarTest, ReactiveStressTest, HtmlBootstrapTest"
+    notes: "Contract specs/h-findings-contracts.yaml#A03. FQCN#methods: io.github.diovamny.quarkus.inertia.renderer.SsrHandlerBreakerTest#consecutiveFailuresOpenTheQuarkusBreaker, #breakerClosesAgainAfterASuccessfulCall; io.github.diovamny.inertia.core.ssr.SsrFailureClassifierTest#errorStatusCarriesTheCode; io.github.diovamny.spring.inertia.renderer.SsrClientSidecarTest#errorStatusBodyIsNeverSurfaced; io.github.diovamny.quarkus.inertia.protocol.InertiaContextLocalsTest#concurrentSessionsNeverContaminate; io.github.diovamny.quarkus.inertia.tck.ReactiveStressTest#reactiveTransportIsStableUnderConcurrency. Browser: e2e/ssr-hydration.spec.ts A03.1/A03.2 and E2E-09-ssr. Native/latency evidence still pending."
+  - id: E01-A04
+    section: "E01-plan/A04"
+    description: "A04 forgetFlashed parity, InertiaPage.fromHtml, bigint/absent/null assertions, withSharedData and initialDeferredProps separation"
+    reference: "PROTO-059"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "A04"
+    evidence_kind: "HTTP+BROWSER"
+    test_ref: "HtmlBootstrapTest, PropPathsTest, FlashStoreForgetTest, InertiaPageFromHtmlTest, ForgetFlashedSpringIntegrationTest, ForgetFlashedQuarkusTest, PublicUrlTest"
+    notes: "Contract specs/h-findings-contracts.yaml#A04. FQCN#methods: io.github.diovamny.inertia.core.spi.FlashStoreForgetTest#forgettingOneKeyKeepsTheOthers; io.github.diovamny.spring.inertia.integration.ForgetFlashedSpringIntegrationTest#forgettingOneKeyKeepsTheOtherMessages; io.github.diovamny.quarkus.inertia.flash.ForgetFlashedQuarkusTest#forgettingOneKeyKeepsTheOthers; io.github.diovamny.spring.inertia.testing.InertiaPageFromHtmlTest#fromHtmlParsesTheSameObjectAsTheJsonTwin; io.github.diovamny.quarkus.inertia.testing.InertiaPageFromHtmlTest#absentNullAndBigIntAreDistinguished; io.github.diovamny.inertia.core.testing.HtmlBootstrapTest#extractsTheJsonFromTheV3ScriptTag. Starter/example updates are a documentation task. Browser: E2E-01-bootstrap for affected starter cells."
+  - id: E01-E01
+    section: "E01-plan/E01"
+    description: "E01 contract baseline: fixed SHA, one stable id per plan case, identical three-transport fixture, write-first evidence and closing rule"
+    reference: "specs/h-findings-contracts.yaml; protocol v3; client 3.11.0"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "E01"
+    evidence_kind: "CONTRACT"
+    test_ref: ""
+    notes: "Audit baseline verified as release-0.0.8 @ 2ec3c34d9d2c0071e6b967fd79887748b5071d0f via git log/branch/rev-parse; the corrections ship in the plan commit on top of it. No Java test added by E01 itself. Full contracts in specs/h-findings-contracts.yaml."
+  - id: E01-E02
+    section: "E01-plan/E02"
+    description: "E02 evidence-counting contract: module/class/method/variant/transport attribution and browser scenario fields; stable ids supplied here, generator changes deferred"
+    reference: "scripts/generate-conformance-evidence.mjs; scripts/lib/compliance.mjs; docs/COMPATIBILITY_POLICY.md"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "E02"
+    evidence_kind: "CONTRACT"
+    test_ref: ""
+    notes: "E01 supplies consumable ids (E01-*) and simple test_ref names for splitTestRefs; FQCN#method lives in specs/h-findings-contracts.yaml. This pass does not modify scripts. E02 will add negative generator tests."
+  - id: E01-E03
+    section: "E01-plan/E03"
+    description: "E03 migration/rollback contract: E01 cross-reference rows added to docs/protocol-compatibility.md; remaining docs and rollback rehearsal deferred"
+    reference: "docs/protocol-compatibility.md; docs/NOT_SUPPORTED.md; docs/COMPATIBILITY_POLICY.md"
+    transports: [spring-mvc, quarkus-rest, quarkus-reactive]
+    status: NO_EVALUADO
+    case_ref: "E03"
+    evidence_kind: "CONTRACT"
+    test_ref: ""
+    notes: "Only E01 cross-reference rows appended to the generated compatibility doc; historical C100/I100 text untouched. Full migration/rollback rewrite belongs to entrega 6 (E03)."

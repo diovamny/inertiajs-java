@@ -4,6 +4,7 @@ import java.lang.reflect.Array;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -188,6 +189,17 @@ public class PageObjectBuilder {
             Map<String, Object> preDrainedFlash) {
         var state = new Assembly();
         state.resolvedComponent = resolveComponent(component);
+        // H05/H09: translate client paths from declarations before any
+        // supplier/provider is evaluated.
+        var declarations = collectPropDeclarations(props);
+        var mapper = io.github.diovamny.inertia.core.protocol.PropPathMapper.fromDeclarations(
+            declarations, config.camelizeProps());
+        var currentCtx = Vertx.currentContext();
+        if (currentCtx != null) {
+            InertiaContextLocals.put(currentCtx, "inertia-prop-path-mapper", mapper);
+        } else {
+            unitTestMapper = mapper;   // unit tests without a Vert.x context
+        }
         state.partialContext = buildPartialReloadContext();
         var renderContext = createRenderContext(state.resolvedComponent, isPartial, state.partialContext);
 
@@ -197,7 +209,11 @@ public class PageObjectBuilder {
         } else {
             allProps.putAll(instanceProps());
         }
-        allProps.putAll(sharedData.getAll());
+        // H02.1/H02.2: an explicit page declaration wins by key presence,
+        // even when its value is null. Shared values must never overwrite it.
+        for (var entry : sharedData.getAll().entrySet()) {
+            allProps.putIfAbsent(entry.getKey(), entry.getValue());
+        }
         injectSharedProviders(allProps, renderContext);
         allProps = new HashMap<>(resolvePropertyProviders(allProps, renderContext));
         state.allProps = allProps;
@@ -206,16 +222,25 @@ public class PageObjectBuilder {
         state.flashOut = resolveFlashData(allProps, preDrainedFlash);
 
         state.onceMetadata = oncePropRegistry.metadata();
-        var exceptOnceKeys = exceptOncePropKeys();
-        if (isPartial && state.partialContext != null && state.partialContext.hasData()) {
-            var onlyData = state.partialContext.data();
-            var filtered = new java.util.HashSet<>(exceptOnceKeys);
+        var exceptOnceKeys = new java.util.HashSet<>(exceptOncePropKeys());
+        if (isPartial) {
+            // H10: on a matching partial reload, only/except govern selection.
+            // A once prop selected by the partial must resolve even when the
+            // client already saw its tracking key. `except` wins. When neither
+            // filter is present, every eligible prop is selected.
+            var onlyData = state.partialContext == null ? java.util.Set.<String>of()
+                : translatePaths(state.partialContext.hasData() ? state.partialContext.data() : java.util.Set.of());
+            var exceptData = state.partialContext == null ? java.util.Set.<String>of()
+                : translatePaths(state.partialContext.hasExcept() ? state.partialContext.except() : java.util.Set.of());
             for (var entry : state.onceMetadata.entrySet()) {
-                if (onlyData.contains(entry.getValue().prop())) {
-                    filtered.remove(entry.getKey());
+                var prop = entry.getValue().prop();
+                boolean selected = (state.partialContext == null || !state.partialContext.hasData()
+                    || io.github.diovamny.inertia.core.protocol.PartialFilter.isSelected(prop, onlyData))
+                    && !io.github.diovamny.inertia.core.protocol.PartialFilter.isSelected(prop, exceptData);
+                if (selected) {
+                    exceptOnceKeys.remove(entry.getKey());
                 }
             }
-            exceptOnceKeys = filtered;
         }
         if (oncePropRegistry.hasProps()) {
             var onceValues = oncePropRegistry.drain(exceptOnceKeys);
@@ -276,7 +301,9 @@ public class PageObjectBuilder {
             for (var entry : sharedData.getOptionalProps().entrySet()) {
                 boolean selected;
                 if (state.partialContext.hasData()) {
-                    selected = state.partialContext.data().contains(entry.getKey());
+                    // H09.3: a nested path selects the optional root.
+                    selected = io.github.diovamny.inertia.core.protocol.PartialFilter.isSelected(
+                        entry.getKey(), state.partialContext.data());
                 } else if (state.partialContext.hasExcept()) {
                     selected = !state.partialContext.except().contains(entry.getKey());
                 } else {
@@ -513,7 +540,9 @@ public class PageObjectBuilder {
     private static boolean isChainedDeferredSelected(
             String key, PartialReloadProcessor.PartialReloadContext partialContext) {
         if (partialContext.hasData()) {
-            return partialContext.data().contains(key);
+            // H09.3: a nested path (`auth.user`) selects the deferred root.
+            return io.github.diovamny.inertia.core.protocol.PartialFilter.isSelected(
+                key, partialContext.data());
         }
         if (partialContext.hasExcept()) {
             return !partialContext.except().contains(key);
@@ -552,21 +581,19 @@ public class PageObjectBuilder {
         if (flashed.isEmpty()) {
             return null;
         }
-        var allowed = config.flashKeys().orElse(null);
-        var target = flashed;
-        if (allowed != null) {
-            var filtered = new HashMap<String, Object>();
-            for (var key : allowed) {
-                if (flashed.containsKey(key)) {
-                    filtered.put(key, flashed.get(key));
-                }
-            }
-            target = filtered;
+        var allowed = config.flashKeys()
+            .map(java.util.LinkedHashSet::new)
+            .orElseGet(java.util.LinkedHashSet::new);
+        var projection = io.github.diovamny.inertia.core.protocol.FlashPolicy.project(
+            flashed, allowed, config.flashMirrorProps());
+        if (projection.flashedErrors() != null && !allProps.containsKey("errors")) {
+            allProps.put("errors", AlwaysProp.of(projection.flashedErrors()));
         }
-        mergeFlashed(allProps, target);
-        var flashData = new HashMap<>(target);
-        flashData.remove("errors");
-        return flashData.isEmpty() ? null : Map.copyOf(flashData);
+        for (var entry : projection.mirroredProps().entrySet()) {
+            allProps.putIfAbsent(entry.getKey(),
+                "errors".equals(entry.getKey()) ? AlwaysProp.of(entry.getValue()) : entry.getValue());
+        }
+        return projection.pageFlash();
     }
 
     /**
@@ -605,6 +632,31 @@ public class PageObjectBuilder {
             && fields != null;
     }
 
+    /** Sentinel for a legitimate null item (Mutiny skips listeners for null). */
+    private static final Object NULL_ITEM = new Object() {
+        @Override public String toString() { return "null"; }
+    };
+
+    /** Sentinel for a rescued failure: the prop must be omitted, not nulled. */
+    private static final Object RESCUED_ITEM = new Object() {
+        @Override public String toString() { return "rescued"; }
+    };
+
+    /**
+     * H07.4: cancellation/timeouts are not provider failures. They must not
+     * produce a value, a rescue record, or a second subscription.
+     */
+    private static boolean isCancellation(Throwable failure) {
+        for (Throwable t = failure; t != null; t = t.getCause()) {
+            if (t instanceof java.util.concurrent.CancellationException
+                    || t instanceof java.util.concurrent.TimeoutException
+                    || t.getClass().getName().contains("TimeoutException")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @SuppressWarnings("unchecked")
     private Uni<Map<String, Object>> resolveSupplierProps(Map<String, Object> props,
             PartialReloadProcessor.PartialReloadContext partialContext, RenderContext renderContext) {
@@ -614,6 +666,7 @@ public class PageObjectBuilder {
         boolean matchingPartial = renderContext.isPartial();
         var onlyKeys = renderContext.partialData() == null ? Set.<String>of() : renderContext.partialData();
         var exceptKeys = renderContext.partialExcept() == null ? Set.<String>of() : renderContext.partialExcept();
+        var reported = java.util.concurrent.ConcurrentHashMap.<String>newKeySet();
         for (var entry : props.entrySet()) {
             if (!(entry.getValue() instanceof Supplier)) {
                 continue;
@@ -626,11 +679,9 @@ public class PageObjectBuilder {
                 result = result.map(map -> { map.remove(key); return map; });
                 continue;
             }
-            // Full page visit (no partial context): resolve all suppliers.
-            // Matching partial reload: resolve suppliers selected via only/except,
-            // evaluate eligible props when no only/except filters are present,
-            // resolve root keys for nested dot-paths (`auth.user` => `auth`),
-            // never leave Supplier instances in PageObject.props.
+            // Each `chain` closure subscribes exactly once to the supplier's
+            // Uni. recoverWithUni handles a rescue candidate; a legitimate
+            // null is kept as a null value instead of being reported as a rescue.
             result = result.chain(map -> {
                 Uni<Object> uni;
                 try {
@@ -639,26 +690,37 @@ public class PageObjectBuilder {
                     uni = Uni.createFrom().failure(e);
                 }
                 if (uni == null) {
-                    uni = Uni.createFrom().nullItem();
+                    uni = Uni.createFrom().item(NULL_ITEM);
                 }
                 return uni
                     .onFailure().recoverWithUni(failure -> {
-                        if (sharedData.getRescuedProps().contains(key)) {
-                            map.remove(key);
-                            sharedData.markActuallyRescued(key);
-                            return Uni.createFrom().nullItem();
+                        if (isCancellation(failure)) {
+                            // H07.4: never turn a cancellation into a rescue.
+                            return Uni.createFrom().failure(failure);
                         }
+                        if (sharedData.getRescuedProps().contains(key)) {
+                            if (reported.add(key)) {
+                                LOG.errorf(failure, "Inertia rescued prop <%s> failed; omitting it from the page", key);
+                            }
+                            sharedData.markActuallyRescued(key);
+                            return Uni.createFrom().item(RESCUED_ITEM);
+                        }
+                        // H07.3: no rescue declared -> propagate to the framework.
                         return Uni.createFrom().failure(failure);
                     })
-                    .map(resolved -> {
-                        if (resolved == null && sharedData.getRescuedProps().contains(key)) {
+                    .onItem().ifNull().continueWith(NULL_ITEM)
+                    .onItem().invoke(resolved -> {
+                        if (resolved == RESCUED_ITEM) {
                             map.remove(key);
-                            sharedData.markActuallyRescued(key);
+                        } else if (resolved == NULL_ITEM) {
+                            // H07.1: a valid null is an emitted value; only a
+                            // rescued failure removes the key.
+                            map.put(key, null);
                         } else {
                             map.put(key, resolveValue(resolved, renderContext, new IdentityHashMap<>(), 0));
                         }
-                        return map;
-                    });
+                    })
+                    .replaceWith(map);
             });
         }
         return result;
@@ -759,7 +821,7 @@ public class PageObjectBuilder {
         if (ctx == null) return java.util.Set.of();
         var raw = (String) InertiaContextLocals.get(ctx, "inertia-reset");
         // CSV parsing lives in inertia-core (MergeLabels).
-        return io.github.diovamny.inertia.core.protocol.MergeLabels.resetSet(raw);
+        return translatePaths(io.github.diovamny.inertia.core.protocol.MergeLabels.resetSet(raw));
     }
 
     private void wrapScrollPropValues(Map<String, Object> allProps) {
@@ -808,12 +870,11 @@ public class PageObjectBuilder {
         if (!InertiaContextLocals.isTrue(ctx, "inertia-request")) return false;
         var method = (String) InertiaContextLocals.get(ctx, "request-method");
         var clientVersion = (String) InertiaContextLocals.get(ctx, "inertia-version");
-        // Staleness decided in inertia-core (VersionPolicy); prefetch is a
-        // first-class input here so a stale prefetch keeps its flash (no 409
-        // is ever emitted for prefetches).
+        // Staleness decided in inertia-core (VersionPolicy); prefetches now
+        // also get 409 when stale, and the client decides what to do with a
+        // background response.
         return io.github.diovamny.inertia.core.protocol.VersionPolicy.isStale(
             method, clientVersion, versionProvider.getVersion(),
-            InertiaContextLocals.isTrue(ctx, "inertia-prefetch"),
             config.versionRequireClientHeader());
     }
 
@@ -822,7 +883,7 @@ public class PageObjectBuilder {
         if (ctx == null) return java.util.Set.of();
         var raw = (String) InertiaContextLocals.get(ctx, "inertia-except-once-props");
         // CSV parsing lives in inertia-core (MergeLabels).
-        return io.github.diovamny.inertia.core.protocol.MergeLabels.resetSet(raw);
+        return translatePaths(io.github.diovamny.inertia.core.protocol.MergeLabels.resetSet(raw));
     }
 
     private void mergeFlashed(Map<String, Object> target, Map<String, Object> flashed) {
@@ -919,19 +980,84 @@ public class PageObjectBuilder {
             var exceptStr = (String) InertiaContextLocals.get(ctx, "inertia-partial-except");
             var resetStr = (String) InertiaContextLocals.get(ctx, "inertia-reset");
 
-            Set<String> data = splitToSet(dataStr);
-            Set<String> except = splitToSet(exceptStr);
-            Set<String> reset = splitToSet(resetStr);
-
             return new PartialReloadProcessor.PartialReloadContext(
                 component,
-                data.isEmpty() ? Set.of() : data,
-                except.isEmpty() ? Set.of() : except,
-                reset.isEmpty() ? Set.of() : reset
+                translatePaths(splitToSet(dataStr)),
+                translatePaths(splitToSet(exceptStr)),
+                translatePaths(splitToSet(resetStr))
             );
         }
 
         return buildPartialReloadFromRequest(resolveRequest());
+    }
+
+    /** Fallback for unit tests that run without a Vert.x context. Production
+     *  always has a context and reads the mapper from its locals. */
+    private io.github.diovamny.inertia.core.protocol.PropPathMapper unitTestMapper;
+
+    /** Translate public selection paths into internal paths (H05). */
+    private Set<String> translatePaths(Set<String> paths) {
+        if (paths.isEmpty()) {
+            return paths;
+        }
+        var ctx = Vertx.currentContext();
+        Object mapper = ctx == null ? unitTestMapper
+            : InertiaContextLocals.get(ctx, "inertia-prop-path-mapper");
+        if (mapper instanceof io.github.diovamny.inertia.core.protocol.PropPathMapper pathMapper) {
+            return pathMapper.toInternal(paths);
+        }
+        return paths;
+    }
+
+    /** All declared paths for this request, including unresolved suppliers. */
+    private java.util.Set<String> collectPropDeclarations(Map<String, Object> props) {
+        var declared = new LinkedHashSet<String>();
+        if (props != null) {
+            collectMapPaths(props, "", declared, 0);
+        }
+        declared.addAll(sharedData.getMergePropKeys());
+        declared.addAll(sharedData.getPrependPropKeys());
+        declared.addAll(sharedData.getDeepMergePropKeys());
+        declared.addAll(sharedData.getMatchPropKeys());
+        declared.addAll(sharedData.getSharedKeys());
+        declared.addAll(sharedData.getRescuedProps());
+        declared.addAll(sharedData.getScrollSpecs().keySet());
+        declared.addAll(DeferredPropRegistry.entries().keySet());
+        for (var names : sharedData.getDeferredPropGroups().values()) {
+            declared.addAll(names);
+        }
+        for (var entry : sharedData.getOptionalProps().entrySet()) {
+            declared.add(entry.getKey());
+        }
+        for (var entry : oncePropRegistry.metadata().entrySet()) {
+            declared.add(entry.getKey());
+            if (entry.getValue().prop() != null) {
+                declared.add(entry.getValue().prop());
+            }
+        }
+        declared.addAll(LivePropRegistry.keys());
+        return declared;
+    }
+
+    private void collectMapPaths(Map<String, Object> map, String prefix, java.util.Set<String> out, int depth) {
+        if (depth > 4) {
+            return;
+        }
+        for (var entry : map.entrySet()) {
+            var key = entry.getKey();
+            out.add(key);
+            var path = prefix.isEmpty() ? key : prefix + "." + key;
+            if (entry.getValue() instanceof Map<?, ?> nested) {
+                for (var child : nested.keySet()) {
+                    out.add(path + "." + child);
+                }
+                if (depth < 2) {
+                    @SuppressWarnings("unchecked")
+                    var cast = (Map<String, Object>) nested;
+                    collectMapPaths(cast, path, out, depth + 1);
+                }
+            }
+        }
     }
 
     /**
@@ -959,15 +1085,11 @@ public class PageObjectBuilder {
         var exceptStr = request.getHeader("X-Inertia-Partial-Except");
         var resetStr = request.getHeader("X-Inertia-Reset");
 
-        Set<String> data = splitToSet(dataStr);
-        Set<String> except = splitToSet(exceptStr);
-        Set<String> reset = splitToSet(resetStr);
-
         return new PartialReloadProcessor.PartialReloadContext(
             component,
-            data.isEmpty() ? Set.of() : data,
-            except.isEmpty() ? Set.of() : except,
-            reset.isEmpty() ? Set.of() : reset
+            translatePaths(splitToSet(dataStr)),
+            translatePaths(splitToSet(exceptStr)),
+            translatePaths(splitToSet(resetStr))
         );
     }
 
@@ -1141,15 +1263,25 @@ public class PageObjectBuilder {
 
     private void injectSharedProviders(Map<String, Object> props, RenderContext renderContext) {
         for (var provider : sharedData.getSharedProviders()) {
+            // H02.3: skip keyed providers whose keys are all already declared.
+            if (provider instanceof io.github.diovamny.inertia.core.spi.KeyedSharedProvider keyed
+                    && keyed.declaredKeys() != null
+                    && !keyed.declaredKeys().isEmpty()
+                    && keyed.declaredKeys().stream().allMatch(props::containsKey)) {
+                continue;
+            }
             try {
                 var provided = provider.toInertiaProperties(renderContext);
                 if (provided != null) {
-                    sharedData.addSharedKeys(provided.keySet());   // shared providers register shared keys
+                    var contributed = new java.util.ArrayList<String>();
                     provided.forEach((k, v) -> {
                         if (!props.containsKey(k)) {
                             props.put(k, v);
+                            contributed.add(k);
                         }
                     });
+                    // H02.4: only keys actually contributed are public shared roots.
+                    sharedData.addSharedKeys(contributed);
                 }
             } catch (Exception e) {
                 LOG.warn("Inertia shared provider failed; skipping its props", e);
@@ -1166,6 +1298,26 @@ public class PageObjectBuilder {
         return resolveMap(props, renderContext, new IdentityHashMap<>(), 0);
     }
 
+    /**
+     * H07.2: report a rescued failure once to the server log (never to the
+     * page payload) so it is diagnosed without leaking internals.
+     */
+    private void reportRescuedFailure(String key, RuntimeException failure) {
+        var ctxKey = "inertia-rescued-reported";
+        var ctx = Vertx.currentContext();
+        var stored = InertiaContextLocals.get(ctx, ctxKey);
+        java.util.Set<String> reported;
+        if (stored instanceof java.util.Set<?> existing) {
+            reported = (java.util.Set<String>) existing;
+        } else {
+            reported = new java.util.LinkedHashSet<>();
+            InertiaContextLocals.put(ctx, ctxKey, reported);
+        }
+        if (reported.add(key)) {
+            LOG.errorf(failure, "Inertia rescued prop <%s> failed; omitting it from the page", key);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private Map<String, Object> resolveMap(Map<String, Object> props, RenderContext renderContext,
             IdentityHashMap<Object, Boolean> visiting, int depth) {
@@ -1175,7 +1327,19 @@ public class PageObjectBuilder {
         }
         try {
             for (var entry : props.entrySet()) {
-                resolved.put(entry.getKey(), resolveValue(entry.getValue(), renderContext, visiting, depth + 1));
+                var key = entry.getKey();
+                try {
+                    resolved.put(key, resolveValue(entry.getValue(), renderContext, visiting, depth + 1));
+                } catch (RuntimeException failure) {
+                    // H07.2: un proveedor rescatado se omite y se registra; sin
+                    // rescate, el fallo se propaga al manejador del framework.
+                    if (sharedData.getRescuedProps().contains(key)) {
+                        reportRescuedFailure(key, failure);
+                        sharedData.markActuallyRescued(key);
+                    } else {
+                        throw failure;
+                    }
+                }
             }
         } finally {
             visiting.remove(props);
@@ -1198,13 +1362,8 @@ public class PageObjectBuilder {
                 return null;
             }
             try {
-                Map<String, Object> provided;
-                try {
-                    provided = provider.toInertiaProperties(renderContext);
-                } catch (Exception e) {
-                    LOG.warn("Inertia provider failed; substituting null for its props", e);
-                    return null;
-                }
+                // H07.3: a failure without rescue propagates to the framework.
+                Map<String, Object> provided = provider.toInertiaProperties(renderContext);
                 return provided == null ? null : resolveMap(provided, renderContext, visiting, depth + 1);
             } finally {
                 visiting.remove(provider);

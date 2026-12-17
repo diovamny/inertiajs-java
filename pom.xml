@@ -330,6 +330,7 @@
               <excludedTestClasses>
                 <param>io.github.diovamny.*QuarkusTest</param>
                 <param>io.github.diovamny.quarkus.inertia.reactive.BigIntReactiveRouteTest</param>
+                <param>io.github.diovamny.quarkus.inertia.reactive.BigIntRestBoundaryTest</param>
                  <param>io.github.diovamny.quarkus.inertia.reactive.BigIntReactiveGlobalEnabledRouteTest</param>
                  <param>io.github.diovamny.quarkus.inertia.reactive.ReactiveRouteInertiaTest</param>
                 <param>io.github.diovamny.quarkus.inertia.api.InertiaIspInjectionTest</param>

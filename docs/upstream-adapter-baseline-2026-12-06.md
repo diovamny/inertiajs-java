@@ -62,6 +62,6 @@ treat this cell as **No evaluado** for that checkout.
 | WebFlux | `Excluido`. only Spring MVC + Quarkus REST + Quarkus Reactive | `docs/NOT_SUPPORTED.md` |
 | Inertia DevTools Server Protocol (`A-09` / ADR 007) | `Excluido`. no implementation/claims | `docs/adr/007-devtools-exclusion.md`, `docs/NOT_SUPPORTED.md` |
 | A-07 typed broadcast API | `Excluido`. no `InertiaBroadcastEvent`, `Live.on`, `LiveEnvelope`, `BroadcastProps`, broker E2E in `0.0.8`; claim `false`. Deferred to `0.0.9` only if not complete per plan | plan track A-07; `docs/OFFICIAL_READINESS.md` |
-| P2 optional DX/API | `Excluido`. `forgetFlashed`, `InertiaPage.fromHtml`, `$bigint` DSL, `withSharedData`, docs toolchain, `version=""` expansion | plan block P2; honest docs |
+| P2 optional DX/API | `forgetFlashed`, `InertiaPage.fromHtml`, `$bigint` DSL (`assertBigIntProp`, `assertPropIsNull`) **implementados y probados**; pendientes `withSharedData` y la nueva semántica de `version=""` | per-transport tests |
 | Full Laravel / Rails / `@inertiajs/*` parity | `No evaluado`. not inferred; per-feature evidence only | this baseline; no official/certified claim |
 | Official upstream adapter listing | `No evaluado`. requires upstream approval; not claimed | `docs/OFFICIAL_READINESS.md` |

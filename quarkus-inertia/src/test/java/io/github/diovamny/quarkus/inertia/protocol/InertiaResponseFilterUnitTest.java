@@ -106,7 +106,7 @@ class InertiaResponseFilterUnitTest {
         method.invoke(filter, response, ctx, request);
 
         assertThat(headers.getFirst("Location")).isEqualTo("http://localhost/users");
-        verify(flashStore).putAll(Map.of("message", "Saved"));
+        verify(flashStore).restore(Map.of("message", "Saved"));
     }
 
     @Test
@@ -141,6 +141,6 @@ class InertiaResponseFilterUnitTest {
         method.invoke(filter, response, ctx, request);
 
         assertThat(headers.getFirst("Location")).isEqualTo("/");
-        verify(flashStore).putAll(Map.of("message", "Saved"));
+        verify(flashStore).restore(Map.of("message", "Saved"));
     }
 }

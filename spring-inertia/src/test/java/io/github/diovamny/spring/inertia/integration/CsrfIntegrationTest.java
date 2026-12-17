@@ -85,7 +85,8 @@ class CsrfIntegrationTest {
                 .header("X-Inertia", "true")
                 .header("X-Inertia-Version", "test-version"))
             .andExpect(status().isOk())
-            .andExpect(inertia().prop("error", "La página expiró. Vuelve a intentarlo."));
+            // H03: flashed messages are delivered in page.flash only.
+            .andExpect(inertia().flash("error", "La página expiró. Vuelve a intentarlo."));
     }
 
     @Test

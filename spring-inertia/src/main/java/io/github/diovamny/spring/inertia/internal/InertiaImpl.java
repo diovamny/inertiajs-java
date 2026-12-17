@@ -45,6 +45,13 @@ public class InertiaImpl implements Inertia {
 
     public static final String CONTEXT_VIEW_DATA = "inertia-view-data";
 
+    /**
+     * Request-context marker meaning "version tracking is disabled for this
+     * visit"; {@link io.github.diovamny.spring.inertia.protocol.PageObjectBuilder}
+     * maps it to a {@code null} page version.
+     */
+    public static final String UNTRACKED_VERSION = "__inertia_untracked_version__";
+
     private final InertiaProperties properties;
     private final SharedDataRegistry sharedDataRegistry;
     private final OncePropRegistry oncePropRegistry;
@@ -240,6 +247,14 @@ public class InertiaImpl implements Inertia {
     @Override
     public void flash(String key, Object value) {
         flashStore.put(key, value);
+    }
+
+    @Override
+    public void forgetFlashed(String... keys) {
+        if (keys == null || keys.length == 0) {
+            return;
+        }
+        flashStore.forget(keys);
     }
 
     @Override
@@ -441,7 +456,20 @@ public class InertiaImpl implements Inertia {
 
     @Override
     public void setVersion(String version) {
+        // A null/blank version disables tracking for the visit (H06.5), which
+        // is distinct from "no override" (resolve from the provider).
+        if (version == null || version.isBlank()) {
+            clearVersion();
+            return;
+        }
         InertiaRequestContext.set(PageObjectBuilder.CONTEXT_PAGE_VERSION, version);
+    }
+
+    @Override
+    public void clearVersion() {
+        // Explicit "untracked" marker; PageObjectBuilder maps it to no
+        // version so the client is never answered with a 409.
+        InertiaRequestContext.set(PageObjectBuilder.CONTEXT_PAGE_VERSION, UNTRACKED_VERSION);
     }
 
     @Override

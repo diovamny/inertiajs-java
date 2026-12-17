@@ -3,6 +3,15 @@ import { test, expect, type Page } from '@playwright/test';
 /**
  * Real-time Live Props: a broker event triggers an automatic partial reload
  * through the official Inertia client, with no manual router call in the test.
+ *
+ * SIMULATION, NOT REAL DELIVERY. This spec delivers the event with a
+ * `BroadcastChannel` the test itself opens, so the transport layer of the real
+ * application is not exercised and the `live-props-broker-real` release-gate
+ * claim stays off (docs/release-gates.yml). A real-delivery proof must
+ * publish from the server and observe the official client subscribing over
+ * the application's own transport; see
+ * spring-inertia LivePropsPublisherSpringIntegrationTest for the server side
+ * of that contract.
  */
 const LIVE_PATH = '/features/live-props';
 

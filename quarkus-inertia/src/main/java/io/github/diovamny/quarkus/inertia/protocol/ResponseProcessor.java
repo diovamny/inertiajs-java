@@ -108,10 +108,10 @@ public class ResponseProcessor {
         // version counts as untracked (never stale) instead of mismatched.
         if (io.github.diovamny.inertia.core.protocol.VersionPolicy.isStale(
                 isGetRequest() ? "GET" : "OTHER", getClientVersion(), page.version(),
-                isPrefetch(), config.versionRequireClientHeader())) {
+                config.versionRequireClientHeader())) {
             return reactiveWriter.write(
                 Response.status(Response.Status.CONFLICT)
-                    .header("X-Inertia-Location", page.url())
+                    .header("X-Inertia-Location", conflictLocation(page))
                     .header("X-Inertia-Version", versionProvider.getVersion())
                     .header("Vary", "X-Inertia, X-Inertia-Version")
                     .build()
@@ -181,9 +181,9 @@ public class ResponseProcessor {
         // version counts as untracked (never stale) instead of mismatched.
         if (io.github.diovamny.inertia.core.protocol.VersionPolicy.isStale(
                 isGetRequest() ? "GET" : "OTHER", getClientVersion(), page.version(),
-                isPrefetch(), config.versionRequireClientHeader())) {
+                config.versionRequireClientHeader())) {
             return Response.status(Response.Status.CONFLICT)
-                .header("X-Inertia-Location", page.url())
+                .header("X-Inertia-Location", conflictLocation(page))
                 .header("X-Inertia-Version", versionProvider.getVersion())
                 .header("Vary", "X-Inertia, X-Inertia-Version")
                 .build();
@@ -193,6 +193,37 @@ public class ResponseProcessor {
         int effectiveStatus = (status != null) ? status : 200;
 
         return jsonProcessor.writeSync(page, effectiveStatus);
+    }
+
+    /**
+     * H06: the conflict is a navigation directive, so {@code X-Inertia-Location}
+     * is absolute (origin + deployment prefix + original path/query) while
+     * {@code page.url} itself stays request-relative.
+     */
+    private String conflictLocation(io.github.diovamny.inertia.core.model.PageObject page) {
+        var request = resolveRequest();
+        if (request == null) {
+            return page.url();
+        }
+        // Mockito/unstubbed config may return null for an Optional-returning
+        // method; PublicUrl tolerates a blank/absent configured origin.
+        var origin = configuredOrigin();
+        var authority = request.authority() != null ? request.authority().toString() : null;
+        var uri = request.uri();
+        var query = request.query();
+        var requestUrl = (query != null && !query.isBlank())
+            ? uri + "?" + query : uri;
+        return io.github.diovamny.inertia.core.protocol.PublicUrl.conflict(
+            origin, request.scheme(), authority, requestUrl);
+    }
+
+    private String configuredOrigin() {
+        try {
+            var configured = config.serverOrigin();
+            return configured != null ? configured.orElse(null) : null;
+        } catch (RuntimeException absent) {
+            return null;   // unstubbed configuration: resolve from the request
+        }
     }
 
     private boolean isInertiaRequest() {

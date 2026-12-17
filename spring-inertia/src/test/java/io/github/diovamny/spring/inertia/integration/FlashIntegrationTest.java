@@ -38,7 +38,9 @@ class FlashIntegrationTest {
                 .header("X-Inertia", "true")
                 .header("X-Inertia-Version", "test-version"))
             .andExpect(status().isOk())
-            .andExpect(inertia().prop("message", equalTo("Saved")))
+            // H03: messages live only in page.flash; the legacy flat prop
+            // mirror is disabled by default.
+            .andExpect(inertia().prop("message", org.hamcrest.Matchers.nullValue()))
             .andExpect(inertia().flash("message", equalTo("Saved")));
     }
 
@@ -56,7 +58,7 @@ class FlashIntegrationTest {
                 .header("X-Inertia", "true")
                 .header("X-Inertia-Version", "test-version"))
             .andExpect(status().isOk())
-            .andExpect(inertia().prop("message", equalTo("Chained")))
+            .andExpect(inertia().prop("message", org.hamcrest.Matchers.nullValue()))
             .andExpect(inertia().flash("message", equalTo("Chained")));
     }
 
@@ -72,7 +74,9 @@ class FlashIntegrationTest {
                 .header("X-Inertia", "true")
                 .header("X-Inertia-Version", "stale"))
             .andExpect(status().isConflict())
-            .andExpect(header().string("X-Inertia-Location", "/flash"));
+            // H06: the conflict is a navigation directive, so X-Inertia-Location
+            // is absolute (public origin + path).
+            .andExpect(header().string("X-Inertia-Location", "http://localhost:80/flash"));
 
         // The browser retries with a document load (correct version).
         mockMvc.perform(get("/flash").session(session)
@@ -95,7 +99,7 @@ class FlashIntegrationTest {
             .andExpect(status().isSeeOther());
         mockMvc.perform(get("/flash").session(session)
                 .header("X-Inertia", "true").header("X-Inertia-Version", "test-version"))
-            .andExpect(inertia().prop("message", equalTo("Saved")))
+            .andExpect(inertia().prop("message", org.hamcrest.Matchers.nullValue()))
             .andExpect(inertia().flash("message", equalTo("Saved")));
         mockMvc.perform(get("/flash").session(session)
                 .header("X-Inertia", "true").header("X-Inertia-Version", "test-version"))
