@@ -19,7 +19,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import io.github.diovamny.inertia.core.model.LiveChannel;
 import io.github.diovamny.inertia.core.model.LivePropEvent;
 import io.github.diovamny.inertia.core.spi.LivePropPublisher;
-import io.github.diovamny.inertia.core.spi.LivePropSubscriber;
 import io.github.diovamny.inertia.core.spi.local.LocalLivePropPublisher;
 
 /**

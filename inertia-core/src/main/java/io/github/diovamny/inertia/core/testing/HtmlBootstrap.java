@@ -1,6 +1,5 @@
 package io.github.diovamny.inertia.core.testing;
 
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**

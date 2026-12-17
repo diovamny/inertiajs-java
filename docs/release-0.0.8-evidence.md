@@ -65,6 +65,36 @@ suites (`spring-inertia`, a `quarkus-inertia` subset) instead of the full
 reactor, which is why these two modules were missed. The full-reactor run is
 the only local check that matches the CI gate.
 
+### Second CI run — checkstyle, not tests
+
+The `quality-gates` step (`./mvnw verify -Pquality-gates`) failed at
+**checkstyle** on `inertia-core`: twelve files (8 main, 4 test) violated
+`NewlineAtEndOfFile` and one had an unused import. They were files the plan
+added or edited (`LivePropEvent`, `PublicUrl`, the `LivePropPublisher` SPI trio,
+`HtmlBootstrap`, its tests, and `VersionPolicy`). Because the reactor aborts on
+the first failing module, spring/quarkus/tck/security checkstyle never ran — so
+their own violations were hidden behind this one.
+
+Corrected:
+- Every tracked source file in the repository now ends with exactly one
+  newline (83 files were missing it across all modules, examples and scripts;
+  verified by scanning `git ls-files`, now 0 remaining). The `spring`/`quarkus`
+  modules carried several of their own, which would have failed next.
+- Unused imports removed: `Matcher` in `HtmlBootstrap`,
+  `LivePropSubscriber` in `LivePropsPublisherSpringIntegrationTest`,
+  `assertNull` in `ProvidesInertiaPropertiesUnitTest`.
+
+Re-verified after the change:
+- `checkstyle:check` with `-Pquality-gates` across **all six modules**: 0
+  violations (the command that failed in CI).
+- The four classes that lost an import: green (`HtmlBootstrapTest` 7,
+  `InertiaPageFromHtmlTest` 7, `LivePropsPublisherSpringIntegrationTest` 2,
+  `ProvidesInertiaPropertiesUnitTest` 11).
+- The generated artifacts stay byte-identical (`docs/protocol-compatibility.md`,
+  `docs-site/public/llms-full.txt`), so the regenerating CI gates hold.
+- `verify:metadata`, `test:scripts` (31/31), PIT exclusions and the
+  conformance matrix (413 refs) are green.
+
 ## Verified in this session
 
 | Phase | Change | Verification |
