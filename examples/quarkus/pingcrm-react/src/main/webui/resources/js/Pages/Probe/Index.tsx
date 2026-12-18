@@ -29,7 +29,7 @@ function probeBase(): string {
 }
 
 export default function ProbeIndex() {
-  const { props } = usePage<ProbePageProps>()
+  const { props, flash } = usePage<ProbePageProps>()
   const form = useForm({ name: '', email: '' })
   const secondary = useForm({ title: '', body: '' })
   const upload = useForm<{ photo: File | null }>({ photo: null })
@@ -62,9 +62,9 @@ export default function ProbeIndex() {
         {props.greeting}
       </p>
 
-      {props.success && (
+      {flash.success && (
         <p data-testid="probe-flash" className="mb-6 rounded bg-green-500 p-3 text-white">
-          {props.success}
+          {flash.success}
         </p>
       )}
 

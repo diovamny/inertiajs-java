@@ -11,7 +11,7 @@
   let notice = $derived(page.props?.notice ?? null)
   let slow = $derived(page.props?.slow ?? null)
   let entries = $derived(page.props?.entries ?? [])
-  let success = $derived(page.props?.success ?? null)
+  let success = $derived(page.flash?.success ?? null)
   let bagErrors = $derived(page.props?.errors?.probeSecondary ?? null)
 
   // Probe pages are served under a variant base (/e2e-probe on Spring/JAX-RS,

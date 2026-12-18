@@ -21,6 +21,7 @@ const REST_VISITS = '/features/rest-instant/visits';
 interface PageObject {
   component: string;
   props: Record<string, unknown>;
+  flash: Record<string, unknown>;
   url: string;
   version: string;
 }
@@ -193,7 +194,7 @@ test.describe('Reactive wire contracts (Vue @Route)', () => {
     const done = await page.request.get(valid.headers()['location']!, {
       headers: { 'X-Inertia': 'true' },
     });
-    expect(((await done.json()) as PageObject).props.success).toBe('Wire form submitted!');
+    expect(((await done.json()) as PageObject).flash.success).toBe('Wire form submitted!');
   });
 
   test('reactive named error bag namespaces errors (E2E-04)', async ({ page }) => {
@@ -238,7 +239,7 @@ test.describe('Reactive wire contracts (Vue @Route)', () => {
     const done = await page.request.get(uploaded.headers()['location']!, {
       headers: { 'X-Inertia': 'true' },
     });
-    expect(((await done.json()) as PageObject).props.success).toBe(
+    expect(((await done.json()) as PageObject).flash.success).toBe(
       'Uploaded 1 file(s) successfully!',
     );
   });
