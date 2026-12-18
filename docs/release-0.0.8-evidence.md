@@ -249,6 +249,19 @@ Verified: all 11 contract titles exist in the real spec files, the deferred
 marker is present, CI passes the contract flag, `verify:metadata` is green and
 the conformance matrix still resolves 410 references.
 
+**One more bug was caught by replaying a real CI artifact locally.** The
+generator derived `client`/`transport` from `specs/e2e-cells.json` but its
+`linked` flag tested the raw contract fields `linked.client` / `linked.transport`
+instead of the derived values. Since one test title is emitted by several
+demos, the contract cannot restate a single client/transport per title — so
+every assertion was `linked: false` again (99 `MISSING_BROWSER_LINK` errors) even
+though the contract was present. Fixed to test the derived, versioned fields.
+
+Replayed against a downloaded `e2e-spring-evidence` artifact:
+`E2E-01-bootstrap/vue/spring-mvc` now has `linked: true`, `route: /login`,
+`version: 3.11.0`, and `E01-BROWSER-CLOSURE` is `not_applicable` with its
+justification. E02 self-test remains 6/6 with all five sabotages blocking.
+
 ## Verified in this session
 
 | Phase | Change | Verification |

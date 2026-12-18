@@ -603,7 +603,13 @@ function browserAssertion(report, scenario, cell) {
     route: linked.route ?? report.route ?? null,
     version: linked.version ?? report.version ?? (contract.client_version || null),
     assertion: String(linked.assertion ?? report.title ?? ''),
-    linked: Boolean(linked.scenario && linked.case && linked.client && linked.transport
+    // client/transport are derived from specs/e2e-cells.json (which CI job
+    // produced the report) rather than restated per cell in the contract: the
+    // same test title is emitted by several demos. They are still explicit,
+    // versioned fields of the assertion below; the contract supplies the
+    // scenario, case, route, version and assertion text that a filename alone
+    // cannot prove.
+    linked: Boolean(linked.scenario && linked.case && client && transport
       && linked.route && linked.version && linked.assertion),
     status: STATUSES.includes(report.status) ? report.status : 'not_run',
     file: String(report.file ?? ''),
