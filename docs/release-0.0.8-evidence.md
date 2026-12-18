@@ -138,6 +138,39 @@ archetype job could not acquire the local Maven lock, and another could not
 resolve `quarkus-bom` because the Maven warm cache was cold. Neither reproduces
 locally against a warm repository.
 
+### Fourth CI run — one demo, the SSR fixture and the evidence gate
+
+Three distinct causes, only one of them code:
+
+1. **`Demo smoke tests`** (kitchen-sink, Spring) — one test,
+   `fileUploadsAcceptMultipleFiles`, still read `page.props().get("message")`
+   for a value the controller writes with `redirect()->with("message", ...)`,
+   i.e. into the `FlashStore` → `page.flash.message` under H03. Fixed to
+   `page.flash().get("message")`; the full suite is **28/28 green** locally.
+
+2. **`SSR E2E`** — the "Add reactive SSR fixture (Quarkus only)" step aborted
+   with `dependencies marker not found in generated pom.xml`. It searched for a
+   literal 4-space `</dependencies>` tag; the archetype plugin re-indents the
+   generated POM, so the marker was not there. The injection now matches the
+   closing tag together with whatever indentation the file actually uses and
+   injects before the last block. Verified locally by generating a starter,
+   injecting, and packaging it successfully.
+
+3. **`Conformance evidence (C100/I100)`** — failed closed with 111 validation
+   errors, and it was right to: the `e2e` job did not run in that attempt, so
+   108 browser cells had no Playwright report. That is the documented
+   fail-closed behaviour, not a defect. The same run exposed **three genuinely
+   invalid test references**: `specs/inertia-v3-compliance.yaml` listed
+   `BigIntReactiveRouteResource`, which is a JAX-RS resource under test, not a
+   test class, in PROTO-060/061/062. They were removed; `BigIntReactiveRouteTest`
+   and `BigIntReactiveGlobalEnabledRouteTest` already cover those cells. The
+   conformance matrix resolves 413 references and
+   `docs/protocol-compatibility.md` / `docs-site/public/llms-full.txt` were
+   regenerated.
+
+No browser cell can be credited from this checkout: `E2E-*` evidence still
+comes only from the CI runs.
+
 ## Verified in this session
 
 | Phase | Change | Verification |

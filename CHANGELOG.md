@@ -4,6 +4,16 @@
 
 ### Fixed
 
+- **SSR reactive fixture injection is indentation-independent.** The CI step
+  that adds `quarkus-reactive-routes` to the generated starter searched for a
+  literal 4-space `</dependencies>` tag; the archetype plugin re-indents the
+  generated POM, so the step aborted. It now matches the closing tag with its
+  actual indentation and injects before the last dependency block.
+- **Invalid conformance reference removed.** `specs/inertia-v3-compliance.yaml`
+  listed `BigIntReactiveRouteResource` (a JAX-RS resource under test, not a test
+  class) as a mandatory reference for PROTO-060/061/062, which the evidence
+  generator rightly rejects. Removed; the existing reactive test classes cover
+  those cells.
 - **Stale contract tests in the shipped starters and demos (found by the third
   CI run).** The archetype `ContactsControllerTest` /
   `ContactsResourceTest` and four example suites still asserted flash data and

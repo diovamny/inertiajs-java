@@ -336,7 +336,7 @@ class KitchenSinkSpringTest {
             .andExpect(status().isSeeOther());
 
         var page = inertiaGet("/features/forms/file-uploads", session);
-        assertThat(page.props().get("message")).isEqualTo("Uploaded 3 file(s) successfully!");
+        assertThat(page.flash().get("message")).isEqualTo("Uploaded 3 file(s) successfully!");
     }
 
     @Test
