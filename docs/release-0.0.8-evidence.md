@@ -171,6 +171,55 @@ Three distinct causes, only one of them code:
 No browser cell can be credited from this checkout: `E2E-*` evidence still
 comes only from the CI runs.
 
+### Fifth CI run (monitored) — one demo failure, everything else green
+
+Monitored the run triggered by `a270325` through the GitHub API (no `gh` on the
+machine; job-log download needs repo admin rights, so the analysis below is
+based on the failed-step names plus local reproduction).
+
+**Green:** both `Java 21/25 unit + quality` (the full reactor `./mvnw clean test
+-T 1C` **and** the `verify -Pquality-gates` leg), both `Clean checkout` jobs,
+`OWASP Dependency Check`, the Maven warm cache, and **all six archetypes**.
+
+**Failed — one real defect, fixed here:**
+`Demo smoke tests` → `Quarkus demo smoke` → `PrecognitionQuarkusTest
+.finalSubmitValidReturnsMessage`: it asserted `"props.message"` for a value the
+controller writes with `inertia.back().with("message", ...)`, which under H03
+belongs to `page.flash`. Changed to `"flash.message"`; the suite is **9/9 green**
+locally, and the other four modules of that job were already green
+(pingcrm 26/26, pingcrm-react 26/26, quarkus-pingcrm-svelte 26/26,
+demo-app 86/86).
+
+**Failed — not reproduced locally:**
+`SSR E2E (ssr-e2e-svelte-quarkus)` failed at `Package starter` (which then
+failed its two Playwright steps). Re-run of the exact CI procedure locally —
+generate the starter from the archetype, inject `quarkus-reactive-routes` with
+the (now indentation-independent) script, write the `/ssr-rx` fixture,
+`npm install` + `build` + `build:ssr`, `mvn package` — succeeded, and the
+Playwright specs of that job all pass against the running starter:
+
+| Step | Result |
+|---|---|
+| `ssr-hydration.spec.ts` on `/ssr-rx` (A03.1 ×2 + A03.2) | **3/3** |
+| `ssr-hydration.spec.ts` A03.2 with the sidecar **down** | **1/1** |
+| `ssr-contracts.spec.ts -g "server-rendered\|hydrates"` on `/ssr-rx` | **2/2** |
+
+This is also the **first real execution of `e2e/ssr-hydration.spec.ts`** (it had
+only been listed before): one root, one `data-page` script, one `<title>`, one
+`#app[data-server-rendered]`, no hydration console errors, and a usable CSR
+shell when the sidecar is unreachable. Its result is `passed` for the
+svelte + quarkus-reactive combination only; the other framework/transport cells
+still need their CI runs.
+
+`Conformance evidence` failed closed again because the `e2e`/`examples` jobs it
+depends on did not produce report artifacts in that attempt — the documented
+fail-closed behaviour.
+
+An earlier local reproduction attempt for these specs failed only because I
+generated the starter with `-DappName=HelloInertia` while the specs expect the
+archetype default `Hello Inertia`; regenerated with the correct name, both
+suites pass.
+
 ## Verified in this session
 
 | Phase | Change | Verification |

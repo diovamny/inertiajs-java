@@ -219,6 +219,6 @@ class PrecognitionQuarkusTest {
             .then()
                 .log().ifValidationFails()
                 .statusCode(200)
-                .body("props.message", equalTo("Account created for alice!"));
+                .body("flash.message", equalTo("Account created for alice!"));
     }
 }

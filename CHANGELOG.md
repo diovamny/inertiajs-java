@@ -4,6 +4,16 @@
 
 ### Fixed
 
+- **Kitchen-sink Quarkus flash assertion** (found by monitoring the CI run of
+  `a270325`): `PrecognitionQuarkusTest.finalSubmitValidReturnsMessage` read
+  `"props.message"` for a value `inertia.back().with("message", ...)` puts in
+  the flash store, i.e. `page.flash.message` under H03. Fixed; the module is
+  9/9 green.
+- **`ssr-hydration.spec.ts` executed for the first time** against a generated
+  starter on the reactive route: 3/3 with the sidecar up, 1/1 with it down
+  (usable CSR shell), and `ssr-contracts.spec.ts -g
+  "server-rendered|hydrates"` 2/2. Previously the spec had only been listed,
+  never run.
 - **SSR reactive fixture injection is indentation-independent.** The CI step
   that adds `quarkus-reactive-routes` to the generated starter searched for a
   literal 4-space `</dependencies>` tag; the archetype plugin re-indents the
