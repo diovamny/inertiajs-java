@@ -95,6 +95,49 @@ Re-verified after the change:
 - `verify:metadata`, `test:scripts` (31/31), PIT exclusions and the
   conformance matrix (413 refs) are green.
 
+### Third CI run — the archetypes and the demos
+
+All six archetype jobs failed on the generated starter's own tests, and
+`Demo smoke tests` failed on the Spring pingcrm demo. Same root cause as the
+first run, one layer further out: the code the plan ships to consumers still
+asserted the pre-H03 wire shape.
+
+The archetype controllers call `withFlash("success", ...)` and `withInput(...)`;
+both write to the `FlashStore`, so under H03 those values are delivered in
+`page.flash` (`flash.old` for Spring, `flash.input` for Quarkus) and are never
+mirrored into `page.props`. The example suites read
+`page.props().get("success")` / REST-assured `"props.success"`, which is `null`.
+
+- Archetypes (6 files): `jsonPath("$.props.success")` → `$.flash.success` and
+  `$.props.old.email` → `$.flash.old.email` (Spring); `"props.success"` →
+  `"flash.success"` and `"props.input.email"` → `"flash.input.email"` (Quarkus).
+  Validation errors stay in `page.props.errors` and are untouched.
+- Examples (4 suites): `props().get("success"/"error")` → `flash().get(...)`
+  and the REST-assured equivalents.
+
+Verified by running what CI runs, per archetype and per demo:
+
+| Suite | Result |
+|---|---|
+| Generated `inertia-spring-vue-archetype` starter | 8/8 (the 3 failing + 5) |
+| Generated `inertia-quarkus-vue-archetype` starter | 8/8 (the 3 failing + 5) |
+| `examples/spring/spring-pingcrm` | 29/29 (all 7 failures + 1 error) |
+| `examples/quarkus/pingcrm` | 26/26 |
+| `examples/quarkus/pingcrm-react` | 26/26 |
+| `examples/quarkus/demo-app` | 86/86 |
+
+Two artefacts of the local reproduction are recorded honestly: a generated
+starter lands in the working tree unless `-DoutputDirectory` is given (it was
+moved out; the repo tree is clean), and the root `pom.xml` had been re-indented
+and carried a stray `hello-inertia` module from an earlier command. The latter
+was reverted with `git checkout HEAD -- pom.xml` and the PIT exclusion for
+`BigIntRestBoundaryTest` re-applied and re-verified.
+
+The remaining failures in that run are **environmental**, not code: one Quarkus
+archetype job could not acquire the local Maven lock, and another could not
+resolve `quarkus-bom` because the Maven warm cache was cold. Neither reproduces
+locally against a warm repository.
+
 ## Verified in this session
 
 | Phase | Change | Verification |

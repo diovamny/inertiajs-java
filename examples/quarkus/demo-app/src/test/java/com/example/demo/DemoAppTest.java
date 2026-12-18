@@ -470,7 +470,7 @@ class DemoAppTest {
             .then()
                 .statusCode(200)
                 .body("component", equalTo("Persons/Index"))
-                .body("props.error", containsString("no encontrada"));
+                .body("flash.error", containsString("no encontrada"));
     }
 
     // ──────────────────────────────────────────────
@@ -783,7 +783,7 @@ class DemoAppTest {
             .then()
                 .statusCode(200)
                 .body("component", equalTo("Employees/Index"))
-                .body("props.error", containsString("no encontrado"));
+                .body("flash.error", containsString("no encontrado"));
     }
 
     // ──────────────────────────────────────────────
@@ -812,7 +812,7 @@ class DemoAppTest {
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("props.success", containsString("creada correctamente"));
+                .body("flash.success", containsString("creada correctamente"));
     }
 
     @Test @Order(81)
@@ -852,7 +852,7 @@ class DemoAppTest {
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("props.success", containsString("eliminada correctamente"));
+                .body("flash.success", containsString("eliminada correctamente"));
     }
 
     @Test @Order(82)
@@ -885,7 +885,7 @@ class DemoAppTest {
             .when().get("/persons")
             .then()
                 .statusCode(200)
-                .body("props.success", containsString("creada correctamente"));
+                .body("flash.success", containsString("creada correctamente"));
     }
 
     // ──────────────────────────────────────────────

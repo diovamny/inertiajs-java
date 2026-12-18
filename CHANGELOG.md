@@ -4,6 +4,16 @@
 
 ### Fixed
 
+- **Stale contract tests in the shipped starters and demos (found by the third
+  CI run).** The archetype `ContactsControllerTest` /
+  `ContactsResourceTest` and four example suites still asserted flash data and
+  old input under `page.props` (`$.props.success`, `$.props.old.email`,
+  `"props.success"`, `"props.input.email"`), which H03 moved to `page.flash`.
+  They now assert the flash section; validation errors remain in
+  `page.props.errors`. Verified by generating the starters from the archetypes
+  and running them (8/8 each) and by running the affected example suites
+  (spring-pingcrm 29/29, quarkus pingcrm and pingcrm-react 26/26, demo-app
+  86/86).
 - **Stale contract tests for H03/H06 (found by the first CI run of this
   plan).** Six pre-existing tests still asserted the pre-change behaviour and
   failed the `unit-and-quality` leg on both JDK legs: the two security adapters

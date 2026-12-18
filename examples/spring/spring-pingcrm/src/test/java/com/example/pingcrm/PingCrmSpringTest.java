@@ -206,7 +206,7 @@ class PingCrmSpringTest {
             .andExpect(header().string("Location", "/organizations"));
 
         var page = inertiaGet("/organizations?search=Inertia", session);
-        assertThat(page.props().get("success")).isEqualTo("Organization created.");
+        assertThat(page.flash().get("success")).isEqualTo("Organization created.");
         assertThat(nav(page, "organizations.data[0].name")).isEqualTo("Inertia Test Org");
         organizationId = (long) (int) nav(page, "organizations.data[0].id");
     }
@@ -247,7 +247,7 @@ class PingCrmSpringTest {
             .andExpect(header().string("Location", BASE + "/organizations/" + organizationId + "/edit"));
 
         var page = inertiaGet("/organizations/" + organizationId + "/edit", session);
-        assertThat(page.props().get("success")).isEqualTo("Organization updated.");
+        assertThat(page.flash().get("success")).isEqualTo("Organization updated.");
         assertThat(nav(page, "organization.name")).isEqualTo("Inertia Test Org Renamed");
         assertThat(nav(page, "organization.city")).isEqualTo("Toronto");
     }
@@ -327,7 +327,7 @@ class PingCrmSpringTest {
             .andExpect(header().string("Location", "/contacts"));
 
         var page = inertiaGet("/contacts?search=Doe", session);
-        assertThat(page.props().get("success")).isEqualTo("Contact created.");
+        assertThat(page.flash().get("success")).isEqualTo("Contact created.");
         assertThat(nav(page, "contacts.data[0].name")).isEqualTo("Jane Doe");
         assertThat(nav(page, "contacts.data[0].organization.name")).isEqualTo("Inertia Test Org Renamed");
         contactId = (long) (int) nav(page, "contacts.data[0].id");
@@ -431,7 +431,7 @@ class PingCrmSpringTest {
             .andExpect(header().string("Location", "/users"));
 
         var page = inertiaGet("/users", session);
-        assertThat(page.props().get("success")).isEqualTo("User created.");
+        assertThat(page.flash().get("success")).isEqualTo("User created.");
         assertThat(list(page, "users")).hasSize(2);
         var jane = findByEmail(list(page, "users"), "jane.roe@example.com");
         assertThat(jane).isNotNull();
@@ -484,7 +484,7 @@ class PingCrmSpringTest {
             .andExpect(status().isSeeOther());
 
         var edit = inertiaGet("/users/" + demoId + "/edit", session);
-        assertThat(edit.props().get("error"))
+        assertThat(edit.flash().get("error"))
             .isEqualTo("Updating the demo user is not allowed.");
         assertThat(nav(edit, "user.first_name")).isEqualTo("John");
 
@@ -497,7 +497,7 @@ class PingCrmSpringTest {
             .andExpect(status().isSeeOther());
 
         var edit2 = inertiaGet("/users/" + demoId + "/edit", session);
-        assertThat(edit2.props().get("error"))
+        assertThat(edit2.flash().get("error"))
             .isEqualTo("Deleting the demo user is not allowed.");
     }
 

@@ -218,7 +218,7 @@ class PingCrmTest {
 
         var page = authedInertia().when().get("/organizations?search=Inertia")
             .then().statusCode(200)
-            .and().body("props.success", equalTo("Organization created."))
+            .and().body("flash.success", equalTo("Organization created."))
             .and().body("props.organizations.data[0].name",
                 equalTo("Inertia Test Org"))
             .extract().jsonPath();
@@ -255,7 +255,7 @@ class PingCrmTest {
 
         authedInertia().when().get("/organizations/" + organizationId + "/edit")
             .then().statusCode(200)
-            .and().body("props.success", equalTo("Organization updated."))
+            .and().body("flash.success", equalTo("Organization updated."))
             .and().body("props.organization.name", equalTo("Inertia Test Org Renamed"))
             .and().body("props.organization.city", equalTo("Toronto"));
     }
@@ -330,7 +330,7 @@ class PingCrmTest {
 
         var page = authedInertia().when().get("/contacts?search=Doe")
             .then().statusCode(200)
-            .and().body("props.success", equalTo("Contact created."))
+            .and().body("flash.success", equalTo("Contact created."))
             .and().body("props.contacts.data[0].name", equalTo("Jane Doe"))
             .and().body("props.contacts.data[0].organization.name",
                 equalTo("Inertia Test Org Renamed"))
@@ -428,7 +428,7 @@ class PingCrmTest {
 
         var page = authedInertia().when().get("/users")
             .then().statusCode(200)
-            .and().body("props.success", equalTo("User created."))
+            .and().body("flash.success", equalTo("User created."))
             .and().body("props.users.size()", equalTo(2))
             .and().body("props.users.find { it.email == 'jane.roe@example.com' }.photo",
                 notNullValue())
@@ -478,7 +478,7 @@ class PingCrmTest {
 
         authedInertia().when().get("/users/" + demoId + "/edit")
             .then().statusCode(200)
-            .and().body("props.error",
+            .and().body("flash.error",
                 equalTo("Updating the demo user is not allowed."))
             .and().body("props.user.first_name", equalTo("John"));
 
@@ -489,7 +489,7 @@ class PingCrmTest {
 
         authedInertia().when().get("/users/" + demoId + "/edit")
             .then().statusCode(200)
-            .and().body("props.error",
+            .and().body("flash.error",
                 equalTo("Deleting the demo user is not allowed."));
     }
 

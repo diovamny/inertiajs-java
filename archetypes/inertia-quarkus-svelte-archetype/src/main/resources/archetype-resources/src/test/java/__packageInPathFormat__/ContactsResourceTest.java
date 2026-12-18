@@ -77,7 +77,7 @@ class ContactsResourceTest {
             .then()
                 .statusCode(200)
                 .body(containsString("linus@example.com"))
-                .body("props.success", equalTo("Contacto creado con éxito"));
+                .body("flash.success", equalTo("Contacto creado con éxito"));
     }
 
     @Test
@@ -107,7 +107,7 @@ class ContactsResourceTest {
                 .body("props.errors.name", equalTo("El nombre es obligatorio"))
                 .body("props.errors.email", equalTo("El email no es válido"))
                 .body("props.errors.phone", equalTo("El teléfono no puede superar los 20 caracteres"))
-                .body("props.input.email", equalTo("not-an-email"));
+                .body("flash.input.email", equalTo("not-an-email"));
     }
 
     @Test
@@ -155,7 +155,7 @@ class ContactsResourceTest {
             .then()
                 .statusCode(200)
                 .body(containsString("Grace Fielding"))
-                .body("props.success", equalTo("Contacto actualizado con éxito"));
+                .body("flash.success", equalTo("Contacto actualizado con éxito"));
 
         given()
             .cookies(session.cookies())
@@ -174,7 +174,7 @@ class ContactsResourceTest {
             .then()
                 .statusCode(200)
                 .body(not(containsString("Grace Fielding")))
-                .body("props.success", equalTo("Contacto eliminado con éxito"));
+                .body("flash.success", equalTo("Contacto eliminado con éxito"));
     }
 
     private record Session(Map<String, String> cookies, String token) {

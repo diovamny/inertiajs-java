@@ -75,7 +75,7 @@ class ContactsControllerTest {
         mockMvc.perform(get("/contacts").session(session).header("X-Inertia", "true"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("linus@example.com")))
-            .andExpect(jsonPath("$.props.success").value("Contacto creado con éxito"));
+            .andExpect(jsonPath("$.flash.success").value("Contacto creado con éxito"));
     }
 
     @Test
@@ -97,7 +97,7 @@ class ContactsControllerTest {
             .andExpect(jsonPath("$.props.errors.email").value("El email no es válido"))
             .andExpect(jsonPath("$.props.errors.phone")
                 .value("El teléfono no puede superar los 20 caracteres"))
-            .andExpect(jsonPath("$.props.old.email").value("not-an-email"));
+            .andExpect(jsonPath("$.flash.old.email").value("not-an-email"));
     }
 
     @Test
@@ -125,7 +125,7 @@ class ContactsControllerTest {
         mockMvc.perform(get("/contacts").session(session).header("X-Inertia", "true"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Grace Fielding")))
-            .andExpect(jsonPath("$.props.success").value("Contacto actualizado con éxito"));
+            .andExpect(jsonPath("$.flash.success").value("Contacto actualizado con éxito"));
 
         mockMvc.perform(delete("/contacts/" + id)
                 .session(session)
@@ -136,7 +136,7 @@ class ContactsControllerTest {
         mockMvc.perform(get("/contacts").session(session).header("X-Inertia", "true"))
             .andExpect(status().isOk())
             .andExpect(content().string(not(containsString("Grace Fielding"))))
-            .andExpect(jsonPath("$.props.success").value("Contacto eliminado con éxito"));
+            .andExpect(jsonPath("$.flash.success").value("Contacto eliminado con éxito"));
     }
 
     private long idOf(MockHttpSession session, String email) throws Exception {
