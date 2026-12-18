@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "description": "Real browser-assertion links for the release-0.0.8 evidence gate. Each key is an actual Playwright spec title from e2e/*.spec.ts; each value states the scenario, case, route and pinned client version it credits. Client and transport come from the artifact-to-cell map in specs/e2e-cells.json, which is derived from the CI job that produced the report. This file is reviewed with the specs, never generated from results.",
+  "environment": "github-actions",
+  "client_version": "3.11.0",
+  "provenance": {},
+  "browser": {
+    "initial visit returns the HTML shell with the page object": {
+      "scenario": "E2E-01-bootstrap",
+      "case": "initial visit returns the HTML shell with the page object",
+      "route": "/login",
+      "version": "3.11.0",
+      "assertion": "initial visit returns the HTML shell with the page object"
+    },
+    "stale asset version forces a full reload with 409": {
+      "scenario": "E2E-02-navigation-version",
+      "case": "stale asset version forces a full reload with 409",
+      "route": "/e2e-probe",
+      "version": "3.11.0",
+      "assertion": "stale asset version forces a full reload with 409"
+    },
+    "partial reload returns only the requested props": {
+      "scenario": "E2E-03-partials",
+      "case": "partial reload returns only the requested props",
+      "route": "/e2e-probe",
+      "version": "3.11.0",
+      "assertion": "partial reload returns only the requested props"
+    },
+    "server validation errors render in the client": {
+      "scenario": "E2E-04-forms",
+      "case": "server validation errors render in the client",
+      "route": "/login",
+      "version": "3.11.0",
+      "assertion": "server validation errors render in the client"
+    },
+    "deferred prop is excluded from the initial page with metadata": {
+      "scenario": "E2E-05-modern-props",
+      "case": "deferred prop is excluded from the initial page with metadata",
+      "route": "/e2e-probe",
+      "version": "3.11.0",
+      "assertion": "deferred prop is excluded from the initial page with metadata"
+    },
+    "instant visit renders shared and current props before the server responds (PROTO-057B proof)": {
+      "scenario": "E2E-06-instant-visits",
+      "case": "instant visit renders shared and current props before the server responds (PROTO-057B proof)",
+      "route": "/e2e-probe",
+      "version": "3.11.0",
+      "assertion": "instant visit renders shared and current props before the server responds (PROTO-057B proof)"
+    },
+    "redirect back re-renders with server flash": {
+      "scenario": "E2E-07-redirects",
+      "case": "redirect back re-renders with server flash",
+      "route": "/e2e-probe",
+      "version": "3.11.0",
+      "assertion": "redirect back re-renders with server flash"
+    },
+    "multipart upload round-trips through the client": {
+      "scenario": "E2E-08-upload",
+      "case": "multipart upload round-trips through the client",
+      "route": "/e2e-probe",
+      "version": "3.11.0",
+      "assertion": "multipart upload round-trips through the client"
+    },
+    "sidecar HTML is server-rendered (visible without JS)": {
+      "scenario": "E2E-09-ssr",
+      "case": "sidecar HTML is server-rendered (visible without JS)",
+      "route": "/ssr-rx",
+      "version": "3.11.0",
+      "assertion": "sidecar HTML is server-rendered (visible without JS)"
+    },
+    "embedded page JSON cannot break out of the script tag (E2E-10)": {
+      "scenario": "E2E-10-security",
+      "case": "embedded page JSON cannot break out of the script tag (E2E-10)",
+      "route": "/e2e-probe",
+      "version": "3.11.0",
+      "assertion": "embedded page JSON cannot break out of the script tag (E2E-10)"
+    },
+    "LP-01: initial page emits liveProps.stockCount on the inventory channel": {
+      "scenario": "E2E-11-live-props",
+      "case": "LP-01: initial page emits liveProps.stockCount on the inventory channel",
+      "route": "/features/live-props",
+      "version": "3.11.0",
+      "assertion": "LP-01: initial page emits liveProps.stockCount on the inventory channel"
+    }
+  },
+  "obligations": {},
+  "exemptions": {},
+  "transport_overrides": {}
+}

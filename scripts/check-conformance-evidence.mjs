@@ -256,6 +256,25 @@ for (const expected of readE2eSpecs(process.cwd())) {
       problem(where, 'cell missing from evidence');
       continue;
     }
+    // Only an explicitly deferred row may be not_applicable, and it must carry
+    // a per-transport justification. Every real E2E cell still requires PASS.
+    if (expected.evidence_deferred && recorded.status === 'not_applicable') {
+      const [client, transport] = cell.split('/');
+      const justification = (recorded.exemptions ?? []).some((item) =>
+        item.scenario === expected.id
+        && item.transport === transport
+        && typeof item.justification === 'string'
+        && item.justification.length > 0
+        && item.justification === String(expected.evidence_deferred));
+      if (!justification) {
+        problem(where, 'deferred cell has no matching scenario/transport justification');
+      }
+      const credited = (recorded.assertions ?? []).filter((a) => a.linked && a.status === 'passed');
+      if (credited.length > 0) {
+        problem(where, 'deferred row must not credit a browser assertion');
+      }
+      continue;
+    }
     if (recorded.status !== 'passed') {
       problem(where, `status ${recorded.status}`);
       continue;

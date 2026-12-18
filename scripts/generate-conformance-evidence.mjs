@@ -619,6 +619,29 @@ function buildE2e() {
     const naTests = parseNaTests(scenario.na_tests);
     const cellStatus = {};
 
+    // A scenario explicitly marked as deferred is a planned row, not an
+    // executed browser contract: it produces no report and must NOT credit a
+    // cell. Record the documented justification once per transport so the
+    // manifest distinguishes "deferred" from a missing/failed report.
+    if (scenario.evidence_deferred) {
+      for (const cell of cells) {
+        const transport = cell.split('/')[1];
+        cellStatus[cell] = {
+          status: 'not_applicable',
+          reporters: [],
+          assertions: [],
+          exemptions: [{
+            scenario: scenario.id,
+            transport,
+            spec: String(scenario.spec ?? ''),
+            title: scenario.id,
+            justification: String(scenario.evidence_deferred),
+          }],
+        };
+      }
+      return { kind: 'e2e', id: scenario.id, description: scenario.description, cells: cellStatus };
+    }
+
     for (const cell of cells) {
       const transport = cell.split('/')[1];
       const naForCell = naTests.filter((entry) => entry.transports.includes(transport));

@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- **Evidence gate wiring.** CI now passes `specs/evidence-contract.json` to the
+  conformance generator: 11 real Playwright test titles are explicitly linked to
+  scenario/case/route/version, while client/transport still come from the
+  artifact-to-cell map. Without it the gate reported 108 `MISSING_BROWSER_LINK`
+  errors despite every browser suite passing. The single planned row
+  `E01-BROWSER-CLOSURE` is explicitly deferred (`not_applicable` with a
+  per-transport justification); real E2E cells still require PASS plus a linked
+  assertion, and all five E02 negative tests still block success.
 - **Kitchen-sink Quarkus flash assertion** (found by monitoring the CI run of
   `a270325`): `PrecognitionQuarkusTest.finalSubmitValidReturnsMessage` read
   `"props.message"` for a value `inertia.back().with("message", ...)` puts in

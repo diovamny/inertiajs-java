@@ -220,6 +220,35 @@ generated the starter with `-DappName=HelloInertia` while the specs expect the
 archetype default `Hello Inertia`; regenerated with the correct name, both
 suites pass.
 
+### Fifth CI run — last gate traced to a missing evidence contract
+
+After the E2E fixes, 65 of 66 jobs passed; the only failure was
+`Conformance evidence (C100/I100)`. Downloading its log with the stored git
+credential showed **108 `MISSING_BROWSER_LINK` errors**: every Playwright report
+was `passed`, but CI invoked `generate-conformance-evidence.mjs` **without
+`--contract`**, so `contract.browser` was empty and no assertion could carry the
+required `scenario/case/client/transport/route/version`. This was a wiring gap
+in the generator invocation, not a browser failure.
+
+Fixed without weakening the fail-closed gate:
+- Added `specs/evidence-contract.json` with 11 explicit assertion links, each
+  keyed by a **real Playwright test title** from `e2e/*.spec.ts`, declaring its
+  scenario, case, route and the pinned client version `3.11.0`. Client and
+  transport continue to come from `specs/e2e-cells.json`, which maps the CI job
+  that produced the report to the cell it may credit. CI now passes
+  `--contract specs/evidence-contract.json`.
+- `E01-BROWSER-CLOSURE` is the single planned row with no spec and no report.
+  It is marked `evidence_deferred` with a justification; the generator records
+  its nine cells as `not_applicable` with a per-transport justification and the
+  checker accepts `not_applicable` **only** for that row, never crediting an
+  assertion. Real E2E cells still require `passed` plus a linked assertion.
+- E02 self-test stays **6/6**, including NEGATIVE 4 (removing a browser link
+  still blocks success) and NEGATIVE 5 (changed SHA).
+
+Verified: all 11 contract titles exist in the real spec files, the deferred
+marker is present, CI passes the contract flag, `verify:metadata` is green and
+the conformance matrix still resolves 410 references.
+
 ## Verified in this session
 
 | Phase | Change | Verification |

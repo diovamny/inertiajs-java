@@ -1544,6 +1544,7 @@ jobs:
           node scripts/generate-conformance-evidence.mjs \
             --junit-dir artifacts/java \
             --e2e-dir artifacts/e2e \
+            --contract specs/evidence-contract.json \
             --sha "${GITHUB_SHA}" \
             --run-id "${GITHUB_RUN_ID}" \
             --run-attempt "${GITHUB_RUN_ATTEMPT}" \
