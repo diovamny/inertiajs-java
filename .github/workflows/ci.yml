@@ -464,14 +464,20 @@ jobs:
         # resolve relative to CWD, and same-named DBs must not mix (Fase C).
         # Retry loop: same flaky-Node-download class as the examples job.
         run: |
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
+            # A failed resolution leaves *.lastUpdated markers that make every
+            # later attempt answer "absent" without contacting Central again.
+            find ~/.m2/repository -name "*.lastUpdated" -delete 2>/dev/null || true
             if ./mvnw -B -q -DskipTests package -pl ${{ matrix.module }} -Pexamples -am; then
               exit 0
             fi
-            echo "Attempt $attempt failed, retrying in 15s..."
-            sleep 15
+            # Central throttles by burst: a flat 15s does not outlast the window.
+            backoff=$((60 * attempt))
+            echo "Attempt $attempt failed, retrying in ${backoff}s..."
+            sleep "$backoff"
           done
+          echo "All attempts exhausted; failing closed"
           exit 1
 
       - name: Boot and certify visit (Fase C)
@@ -1047,14 +1053,20 @@ jobs:
       - name: Package demo
         # Retry loop: same flaky-Node-download class as the examples job.
         run: |
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             rm -rf ~/.m2/repository/com/github/eirslett/node ~/.m2/repository/com/github/eirslett/npm
+            # A failed resolution leaves *.lastUpdated markers that make every
+            # later attempt answer "absent" without contacting Central again.
+            find ~/.m2/repository -name "*.lastUpdated" -delete 2>/dev/null || true
             if ./mvnw -B -q -DskipTests package -pl ${{ matrix.module }} -Pexamples -am; then
               exit 0
             fi
-            echo "Attempt $attempt failed, retrying in 15s..."
-            sleep 15
+            # Central throttles by burst: a flat 15s does not outlast the window.
+            backoff=$((60 * attempt))
+            echo "Attempt $attempt failed, retrying in ${backoff}s..."
+            sleep "$backoff"
           done
+          echo "All attempts exhausted; failing closed"
           exit 1
 
       - name: Start demo

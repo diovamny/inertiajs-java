@@ -262,6 +262,18 @@ Replayed against a downloaded `e2e-spring-evidence` artifact:
 `version: 3.11.0`, and `E01-BROWSER-CLOSURE` is `not_applicable` with its
 justification. E02 self-test remains 6/6 with all five sabotages blocking.
 
+The following run confirmed it in CI: the evidence gate went from 108 → 99 →
+**5** validation errors, and those five were only `BROWSER_NOT_RUN` cells whose
+`matrix-spring-pingcrm-svelte` report was missing. That job's `Package demo`
+step had failed on all three attempts because Maven could not resolve
+`spring-boot-dependencies:4.1.0` (Central throttling / cold cache). Its retry
+loop used a flat 15s backoff and never purged `*.lastUpdated` markers, so every
+retry answered "absent" from the negative cache — the exact failure mode already
+documented for the `Install adapters` step. Both `Package demo` steps (in
+`demo-visit` and `e2e`) now use the same robust retry as `Install adapters`:
+purge the markers, 5 attempts and a 60s × attempt backoff. This is an
+infrastructure hardening only; no test expectation was relaxed.
+
 ## Verified in this session
 
 | Phase | Change | Verification |
