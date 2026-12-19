@@ -274,6 +274,14 @@ documented for the `Install adapters` step. Both `Package demo` steps (in
 purge the markers, 5 attempts and a 60s × attempt backoff. This is an
 infrastructure hardening only; no test expectation was relaxed.
 
+The next run had **zero validation errors** and 11/12 scenarios green, but the
+checker still failed on `duplicate obligation` entries: the same Surefire test
+is uploaded by several CI jobs (unit+quality, clean-checkout, demo builds), and
+the generator emitted one obligation per artifact. It now de-duplicates by
+(class, transport, method, variant), records every origin in `artifacts` and
+keeps a non-passing verdict if copies disagree, so no result is hidden. E02
+self-test remains 6/6.
+
 ## Verified in this session
 
 | Phase | Change | Verification |

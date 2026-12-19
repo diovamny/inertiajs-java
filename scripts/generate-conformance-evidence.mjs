@@ -423,7 +423,28 @@ function obligationsForRef(requirementId, ref, transport, isCore, enforceMethods
   }
 
   const required = requiredMethodsFor(requirementId, ref);
-  const obligations = eligible.map((report) => makeObligation(report, requirementId, ref, transport, isCore));
+  // The same Surefire report is uploaded by several CI jobs (unit+quality,
+  // clean-checkout, demo builds). A method tested once must be recorded once;
+  // keep every origin in `artifacts` and prefer a non-passing verdict so a
+  // conflicting artifact can never be hidden by a passing copy.
+  const obligations = [];
+  const byKey = new Map();
+  for (const report of eligible) {
+    const item = makeObligation(report, requirementId, ref, transport, isCore);
+    const key = `${item.className}/${item.transport}/${item.method}/${item.variant}`;
+    const previous = byKey.get(key);
+    if (!previous) {
+      byKey.set(key, item);
+      obligations.push(item);
+      continue;
+    }
+    const sources = [...(previous.artifacts ?? [previous.source]), ...(item.artifacts ?? [item.source])];
+    if (previous.status === 'passed' && item.status !== 'passed') {
+      Object.assign(previous, item, { artifacts: [...new Set(sources)] });
+    } else {
+      previous.artifacts = [...new Set(sources)];
+    }
+  }
   if (enforceMethods && required.length > 0) {
     const present = new Set(obligations.map((item) => item.method));
     const missing = required.filter((method) => !present.has(method));
