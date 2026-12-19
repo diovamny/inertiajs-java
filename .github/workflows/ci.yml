@@ -469,7 +469,7 @@ jobs:
             # A failed resolution leaves *.lastUpdated markers that make every
             # later attempt answer "absent" without contacting Central again.
             find ~/.m2/repository -name "*.lastUpdated" -delete 2>/dev/null || true
-            if ./mvnw -B -q -DskipTests package -pl ${{ matrix.module }} -Pexamples -am; then
+            if ./mvnw -B -q -DskipTests package -pl ${{ matrix.module }} -Pexamples; then
               exit 0
             fi
             # Central throttles by burst: a flat 15s does not outlast the window.
@@ -1058,7 +1058,7 @@ jobs:
             # A failed resolution leaves *.lastUpdated markers that make every
             # later attempt answer "absent" without contacting Central again.
             find ~/.m2/repository -name "*.lastUpdated" -delete 2>/dev/null || true
-            if ./mvnw -B -q -DskipTests package -pl ${{ matrix.module }} -Pexamples -am; then
+            if ./mvnw -B -q -DskipTests package -pl ${{ matrix.module }} -Pexamples; then
               exit 0
             fi
             # Central throttles by burst: a flat 15s does not outlast the window.
